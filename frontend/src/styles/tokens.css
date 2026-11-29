@@ -1,0 +1,44 @@
+@theme {
+  --color-brand: #2563eb;
+  --color-brand-hover: #1d4ed8;
+  --color-ink: #0f172a;
+  --color-soft-blue: #eff6ff;
+  --color-blue-line: #bfdbfe;
+  --color-page: #f8fafc;
+  --color-paper: #fff;
+  --color-secondary: #64748b;
+  --color-body: #334155;
+  --color-muted-surface: #f1f5f9;
+  --color-rule: #e2e8f0;
+  --color-control-line: #94a3b8;
+  --color-risk: #b91c1c;
+  --color-risk-surface: #fef2f2;
+  --color-caution: #b45309;
+  --color-caution-surface: #fffbeb;
+  --font-sans:
+    Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  --spacing: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-surface: 0.625rem;
+}
+:root {
+  --action: var(--color-brand);
+  --action-hover: var(--color-brand-hover);
+  --background: var(--color-page);
+  --surface: var(--color-paper);
+  --text: var(--color-ink);
+  --body: var(--color-body);
+  --muted: var(--color-secondary);
+  --border: var(--color-rule);
+  --consistent: var(--action-hover);
+  --consistent-bg: var(--color-soft-blue);
+  --button-bg: var(--action);
+  --button-fg: var(--surface);
+  --focus-ring: var(--action);
+  --control-height: 2.75rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --section-gap: 2.5rem;
+  --pad: clamp(1rem, 2.8vw, 2.5rem);
+  --measure: 72rem;
+  --shadow: 0 2px 6px rgb(15 23 42 / 0.04);
+}
