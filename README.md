@@ -98,13 +98,3 @@ uv run python scripts/try_investigation.py    # one full check in the terminal
 uv run python scripts/debug_gemini.py gemini-3.5-flash-lite   # test a model name
 uv run adk web playground                     # ADK practice agents in the browser
 ```
-
-## 8. Common problems
-
-| Problem | Fix |
-|---|---|
-| `No API key provided` | `.env` is missing or `GOOGLE_API_KEY` is empty |
-| `429 RESOURCE_EXHAUSTED` | Free quota used up. Wait, or set `GEMINI_MODEL=gemini-3.5-flash-lite` |
-| `404 NOT_FOUND` for a model | That model is not available to your key; try another with `debug_gemini.py` |
-| Checks are slow | The free tier allows 5 requests/minute; the server waits instead of failing |
-| Port 8000 in use | Use `--port 8001` |
