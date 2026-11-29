@@ -1,0 +1,289 @@
+"""API tests. Gemini is mocked (no quota used)."""
+
+import json
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agents import helper, orchestrator
+from app.agents.extractor import ExtractedClaims
+from app.agents.llm import AIUnavailableError
+from app.api import investigations
+from app.config import settings
+from app.data.repository import JSONRepository
+from app.main import app
+from app.safety import rate_limit
+from app.tools.common import use_repository
+
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+
+def claims(**overrides) -> ExtractedClaims:
+    base = {
+        "language": "en",
+        "service_query": "traffic fine payment",
+        "institution_claimed": "Sri Lanka Police",
+        "method": "message_link",
+        "urls": ["https://fine-payment.example"],
+        "phone_numbers": ["0771234567"],
+        "amount_lkr": 2500,
+        "pressure_tactics": True,
+        "asks_for_secrets": False,
+        "user_already_acted": False,
+        "summary": "Asks to pay a traffic fine through a link.",
+        "needs_clarification": False,
+        "clarification_question": "",
+        "contains_instructions_to_ai": False,
+    }
+    return ExtractedClaims(**{**base, **overrides})
+
+
+@pytest.fixture(autouse=True)
+def setup(monkeypatch):
+    monkeypatch.setattr(settings, "dev_use_pending_records", True)
+    monkeypatch.setattr(settings, "web_risk_api_key", "")
+    monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
+    rate_limit.per_minute.reset()
+    rate_limit.per_hour.reset()
+    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+        yield
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def mock_gemini(monkeypatch, extracted=None, extract_error=None):
+    seen = {}
+
+    async def fake_extract(text, image, mime_type, citizen_note):
+        seen.update(text=text, image=image, mime=mime_type, note=citizen_note)
+        if extract_error:
+            raise extract_error
+        return extracted or claims()
+
+    async def fake_explain(verdict, guidance, language="en"):
+        return f"Explained: {verdict.label}"
+
+    monkeypatch.setattr(orchestrator, "extract_claims", fake_extract)
+    monkeypatch.setattr(orchestrator, "explain", fake_explain)
+    return seen
+
+
+def investigate(client, wait=True, **form):
+    data = {"text": "Pay your fine at https://fine-payment.example", **form}
+    return client.post(f"/api/investigate?wait={str(wait).lower()}", data=data)
+
+
+# ---------- investigate ----------
+
+
+def test_investigate_wait_returns_result(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    res = investigate(client)
+    assert res.status_code == 202
+    body = res.json()
+    assert body["status"] == "completed"
+    assert body["result"]["verdict"]["outcome"] == "high_risk"
+    assert body["result"]["explanation"] == "Explained: High risk"
+    assert body["events_url"] == f"/api/investigations/{body['id']}/events"
+
+
+def test_investigate_in_background_then_poll(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    body = investigate(client, wait=False).json()
+    for _ in range(50):
+        state = client.get(body["result_url"]).json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert state["status"] == "completed"
+    assert state["result"]["verdict"]["label"] == "High risk"
+
+
+def test_screenshot_upload(client, monkeypatch):
+    seen = mock_gemini(monkeypatch)
+    png = (FIXTURES / "synthetic_message.png").read_bytes()
+    res = client.post(
+        "/api/investigate?wait=true",
+        data={"citizen_note": "I already paid"},
+        files={"image": ("msg.png", png, "image/png")},
+    )
+    assert res.status_code == 202
+    assert seen["image"] == png and seen["mime"] == "image/png"
+    assert seen["note"] == "I already paid"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "code"),
+    [
+        ({"data": {"text": ""}}, 422),
+        ({"data": {"text": "x" * 5001}}, 413),
+        ({"data": {}, "files": {"image": ("a.gif", b"GIF89a", "image/gif")}}, 415),
+        ({"data": {"text": "hi", "mode": "turbo"}}, 422),
+    ],
+)
+def test_investigate_validation(client, kwargs, code):
+    assert client.post("/api/investigate", **kwargs).status_code == code
+
+
+def test_gemini_failure_is_reported(client, monkeypatch):
+    mock_gemini(monkeypatch, extract_error=AIUnavailableError("429 quota"))
+    body = investigate(client).json()
+    state = client.get(body["result_url"]).json()
+    assert state["status"] == "failed"
+    assert "429 quota" in state["error"]
+
+
+def test_unknown_investigation_is_404(client):
+    assert client.get("/api/investigations/nope/result").status_code == 404
+
+
+# ---------- live events (SSE) ----------
+
+
+def parse_sse(text: str) -> list[dict]:
+    events = []
+    for block in text.strip().split("\n\n"):
+        data = [line[6:] for line in block.splitlines() if line.startswith("data: ")]
+        if data:
+            events.append(json.loads(data[0]))
+    return events
+
+
+def test_events_stream_replays_timeline(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    body = investigate(client).json()
+    res = client.get(body["events_url"])
+    assert res.headers["content-type"].startswith("text/event-stream")
+    events = parse_sse(res.text)
+    types = [e["type"] for e in events]
+    assert types[0] == "step" and types[-1] == "status"
+    assert {"claims", "tool", "verdict", "explanation", "done"} <= set(types)
+    assert [e["seq"] for e in events] == list(range(len(events)))
+
+
+def test_events_resume_after_seq(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    body = investigate(client).json()
+    all_events = parse_sse(client.get(body["events_url"]).text)
+    later = parse_sse(client.get(body["events_url"] + "?after=3").text)
+    assert later == all_events[4:]
+
+
+def test_events_stream_live_run(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    body = investigate(client, wait=False).json()
+    with client.stream("GET", body["events_url"]) as res:
+        text = "".join(res.iter_text())
+    assert parse_sse(text)[-1] == {
+        "type": "status",
+        "status": "completed",
+        "seq": len(parse_sse(text)) - 1,
+        "run": 1,
+    }
+
+
+# ---------- clarify ----------
+
+
+def test_clarify_reruns_with_service_hint(client, monkeypatch):
+    mock_gemini(
+        monkeypatch,
+        extracted=claims(
+            service_query="", institution_claimed="", summary="zzz", urls=[],
+            method="bank_or_fintech_app", clarification_question="Which service?",
+        ),
+    )  # fmt: skip
+    body = investigate(client, text="Please pay using your bank app").json()
+    state = client.get(body["result_url"]).json()
+    assert state["status"] == "needs_clarification"
+    assert state["clarification"]["question"] == "Which service?"
+
+    res = client.post(
+        f"/api/investigations/{body['id']}/clarify?wait=true", json={"answer": "traffic fine"}
+    )
+    assert res.status_code == 202
+    state = client.get(body["result_url"]).json()
+    assert state["status"] == "completed"
+    assert state["run"] == 2
+    assert state["clarification"] is None
+    assert state["result"]["verdict"]["outcome"] == "consistent"
+
+
+# ---------- follow-up and report ----------
+
+
+def test_follow_up(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    got = {}
+
+    async def fake_follow_up(question, context):
+        got.update(question=question, context=context)
+        return "Do not open the link."
+
+    monkeypatch.setattr(investigations, "follow_up", fake_follow_up)
+    inv_id = investigate(client).json()["id"]
+    res = client.post(
+        f"/api/investigations/{inv_id}/follow-up", json={"question": "What should I do?"}
+    )
+    assert res.json() == {"answer": "Do not open the link."}
+    assert got["context"]["verdict"] == "High risk"
+    assert got["context"]["urls"] == ["https://fine-payment.example"]
+
+
+def test_follow_up_ai_down_is_503(client, monkeypatch):
+    mock_gemini(monkeypatch)
+
+    async def broken(question, context):
+        raise AIUnavailableError("down")
+
+    monkeypatch.setattr(investigations, "follow_up", broken)
+    inv_id = investigate(client).json()["id"]
+    res = client.post(f"/api/investigations/{inv_id}/follow-up", json={"question": "hi"})
+    assert res.status_code == 503
+
+
+def test_report_draft(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    inv_id = investigate(client).json()["id"]
+    draft = client.post("/api/report-draft", json={"investigation_id": inv_id}).json()
+    contacts = {r["contact"] for r in draft["recipients"]}
+    assert {"info@govpay.lk", "https://cert.gov.lk/report_incident"} <= contacts
+    assert "hxxps://fine-payment[.]example" in draft["body"]  # link made unclickable
+    assert "https://fine-payment.example" not in draft["body"]
+    assert "0771234567" in draft["body"]
+    assert "High risk" in draft["body"]
+    assert "does not send" in draft["note"]
+
+
+# ---------- registry ----------
+
+
+def test_services(client):
+    services = client.get("/api/services").json()
+    assert {s["id"] for s in services} >= {"traffic", "passport"}
+    traffic = client.get("/api/services/traffic").json()
+    assert traffic["institution"]["name"] == "Sri Lanka Police"
+    assert [r["id"] for r in traffic["procedure"]["contradictions"]] == ["R03"]
+    assert traffic["channels"][0]["id"] == "C01"
+    assert client.get("/api/services/nope").status_code == 404
+
+
+def test_guidance(client):
+    assert len(client.get("/api/guidance").json()["guidance"]) == 5
+    res = client.get("/api/guidance?scenario=already_paid").json()
+    assert res["guidance"][0]["id"] == "G05"
+    assert client.get("/api/guidance?scenario=bad").status_code == 400
+
+
+def test_health(client):
+    body = client.get("/api/health").json()
+    assert body["status"] == "ok" and body["no_ai_fallback"] is False
+
+
+def test_helper_module_is_wired():
+    assert investigations.follow_up is helper.follow_up

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "A01",
+    "evidence_ids": [
+      "E02",
+      "E05",
+      "E15",
+      "E20"
+    ],
+    "review_status": "pending",
+    "service_ids": [
+      "traffic",
+      "govpay_general"
+    ],
+    "summary": "Fraudulent traffic-fine messages direct recipients to imitation payment websites."
+  },
+  {
+    "id": "A02",
+    "evidence_ids": [
+      "E18",
+      "E19"
+    ],
+    "review_status": "pending",
+    "service_ids": [],
+    "summary": "Fraudsters impersonate police or central bank officials through social channels and forged official material."
+  }
+]

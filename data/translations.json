@@ -1,0 +1,18 @@
+[
+  {
+    "id": "T01",
+    "key": "unverified",
+    "en": "Unverified",
+    "si": "තහවුරු කර නොමැත",
+    "ta": "சரிபார்க்கப்படவில்லை",
+    "review_status": "pending"
+  },
+  {
+    "id": "T02",
+    "key": "high_risk",
+    "en": "High risk",
+    "si": "ඉහළ අවදානම",
+    "ta": "அதிக ஆபத்து",
+    "review_status": "pending"
+  }
+]
