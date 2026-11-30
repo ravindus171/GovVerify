@@ -12,7 +12,7 @@
 
 ```bash
 git clone https://github.com/ravindus171/GovVerify.git
-cd GovVerify
+cd GovVerify/Backend
 uv sync
 ```
 
