@@ -1,0 +1,222 @@
+[
+  {
+    "id": "E01",
+    "url": "https://govpay.lk/en/spot-fine",
+    "publisher": "GovPay",
+    "summary": "Instructions for paying police spot fines through integrated banking services; named app guides and support contacts.",
+    "retrieved_on": "2026-11-28",
+    "access": "page_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E02",
+    "url": "https://govpay.lk/en/faq/",
+    "publisher": "GovPay",
+    "summary": "FAQ describes integrated banking payments, a LKR 15 bank-transfer convenience charge, receipts and post-payment notifications; warns against unsolicited payment links. Exact sender identifier not given.",
+    "retrieved_on": "2026-11-28",
+    "access": "page_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E03",
+    "url": "https://govpay.lk/en/",
+    "publisher": "GovPay",
+    "summary": "Platform overview and nationwide spot fine availability.",
+    "retrieved_on": "2026-11-28",
+    "access": "page_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E04",
+    "url": "https://govpay.lk/en/organizations-and-services",
+    "publisher": "GovPay",
+    "summary": "Connected organisation directory; service selection is dynamic.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text_and_page",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E05",
+    "url": "https://www.police.lk/?p=25484",
+    "publisher": "Sri Lanka Police",
+    "summary": "Police warning on imitation GovPay sites and SMS payment requests.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E06",
+    "url": "https://cert.gov.lk/report_incident",
+    "publisher": "Sri Lanka CERT",
+    "summary": "Incident portal and 101 hotline; financial and social media scams should not go to general email.",
+    "retrieved_on": "2026-11-28",
+    "access": "page_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E07",
+    "url": "https://www.police.lk/?page_id=907",
+    "publisher": "Sri Lanka Police",
+    "summary": "Clearance service and branch email.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E08",
+    "url": "https://eservices.police.lk/ClearanceCertificate/apply",
+    "publisher": "Sri Lanka Police",
+    "summary": "Application portal listing; direct page text unavailable.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E09",
+    "url": "https://www.police.lk/?p=25975",
+    "publisher": "Sri Lanka Police",
+    "summary": "Temporary procedure notice; current applicability unresolved.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E10",
+    "url": "https://www.immigration.gov.lk/pages_e.php?id=65",
+    "publisher": "Department of Immigration and Emigration",
+    "summary": "Online passport application instructions; direct fetch timed out.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E11",
+    "url": "https://eservices.immigration.gov.lk/MakeAppointments/",
+    "publisher": "Department of Immigration and Emigration",
+    "summary": "Regional office appointment requirements.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E12",
+    "url": "https://web.erl2.gov.lk/",
+    "publisher": "eRevenue Licence Service",
+    "summary": "Online licence portal; direct page requires JavaScript.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E13",
+    "url": "https://www.gov.lk/services/erl/es/erl/view/index.action",
+    "publisher": "Government Portal",
+    "summary": "Older licence portal displays error notice and advises divisional secretariat.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E14",
+    "url": "https://www.gov.lk/government/eservices",
+    "publisher": "Government Portal",
+    "summary": "Directory lists municipal, utility, and police online services.",
+    "retrieved_on": "2026-11-28",
+    "access": "page_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E15",
+    "url": "https://www.mode.gov.lk/notices",
+    "publisher": "Ministry of Digital Economy",
+    "summary": "June 2026 traffic fine impersonation warning and credential protection advice.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E16",
+    "url": "https://www.police.lk/?p=21493",
+    "publisher": "Sri Lanka Police",
+    "summary": "Published overseas applicant clearance fee of LKR 5100; current applicability needs review.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E17",
+    "url": "https://govpay.lk/en/government",
+    "publisher": "GovPay",
+    "summary": "General service fee of LKR 15 published; exceptions and current applicability need review.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E18",
+    "url": "https://cert.gov.lk/media",
+    "publisher": "Sri Lanka CERT",
+    "summary": "Warning about fraudulent impersonation of police and central bank officials.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E19",
+    "url": "https://www.police.lk/?p=25259",
+    "publisher": "Sri Lanka Police",
+    "summary": "Warning about impersonation on social media.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E20",
+    "url": "https://www.police.lk/?p=24976",
+    "publisher": "Sri Lanka Police",
+    "summary": "Indexed advisory describes imitation GovPay sites and false speeding-fine messages; direct fetch failed.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E21",
+    "url": "https://www.cbsl.gov.lk/en/news/beware-of-online-scams-protect-your-bank-passwords-and-pin",
+    "publisher": "Central Bank of Sri Lanka",
+    "summary": "Indexed advisory recommends promptly notifying the financial institution about suspicious account activity.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  },
+  {
+    "id": "E22",
+    "url": "https://www.cbsl.gov.lk/en/node/11291",
+    "publisher": "Central Bank of Sri Lanka",
+    "summary": "Indexed warning advises against sharing confidential banking credentials; direct fetch returned 403.",
+    "retrieved_on": "2026-11-28",
+    "access": "indexed_text",
+    "review_status": "pending",
+    "last_verified_at": null
+  }
+]

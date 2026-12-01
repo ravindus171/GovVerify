@@ -1,0 +1,97 @@
+[
+  {
+    "id": "DS01",
+    "status": "partial",
+    "location": "institutions"
+  },
+  {
+    "id": "DS02",
+    "status": "partial",
+    "location": "services"
+  },
+  {
+    "id": "DS03",
+    "status": "partial",
+    "location": "institutions.observed_hosts"
+  },
+  {
+    "id": "DS04",
+    "status": "partial",
+    "location": "authorised_channels"
+  },
+  {
+    "id": "DS05",
+    "status": "partial",
+    "location": "procedure_rules"
+  },
+  {
+    "id": "DS06",
+    "status": "partial",
+    "location": "procedure_rules"
+  },
+  {
+    "id": "DS07",
+    "status": "partial",
+    "location": "procedure_rules"
+  },
+  {
+    "id": "DS08",
+    "status": "partial",
+    "location": "scam_advisories"
+  },
+  {
+    "id": "DS09",
+    "status": "partial",
+    "location": "guidance"
+  },
+  {
+    "id": "DS10",
+    "status": "partial",
+    "location": "guidance"
+  },
+  {
+    "id": "DS11",
+    "status": "partial",
+    "location": "sender_identities; exact identifier unavailable"
+  },
+  {
+    "id": "DS12",
+    "status": "runtime",
+    "location": "Google Web Risk API; not collected"
+  },
+  {
+    "id": "DS13",
+    "status": "draft",
+    "location": "evidence_sources"
+  },
+  {
+    "id": "DS14",
+    "status": "draft",
+    "location": "translations"
+  },
+  {
+    "id": "DS15",
+    "status": "draft synthetic",
+    "location": "test_cases"
+  },
+  {
+    "id": "DS16",
+    "status": "synthetic QR image and payload",
+    "location": "test_cases TC06; fixtures/synthetic_qr.png"
+  },
+  {
+    "id": "DS17",
+    "status": "runtime",
+    "location": "No fabricated trend data"
+  },
+  {
+    "id": "DS18",
+    "status": "not collected",
+    "location": "Evidence summaries are not full snapshots"
+  },
+  {
+    "id": "DS19",
+    "status": "excluded",
+    "location": "No citizen records"
+  }
+]

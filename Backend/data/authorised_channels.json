@@ -1,0 +1,103 @@
+[
+  {
+    "id": "C01",
+    "evidence_ids": [
+      "E01",
+      "E02"
+    ],
+    "review_status": "pending",
+    "service_id": "traffic",
+    "kind": "integrated_banking_or_fintech",
+    "purpose": "payment",
+    "destination": null,
+    "scope": "Use independently opened supported app; list not exhaustive"
+  },
+  {
+    "id": "C02",
+    "evidence_ids": [
+      "E02"
+    ],
+    "review_status": "pending",
+    "service_id": "govpay_general",
+    "kind": "integrated_banking_or_fintech",
+    "purpose": "payment",
+    "destination": null,
+    "scope": "Only for listed organisation and service"
+  },
+  {
+    "id": "C_clearance",
+    "evidence_ids": [
+      "E07",
+      "E08",
+      "E09"
+    ],
+    "review_status": "pending",
+    "service_id": "clearance",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://eservices.police.lk/ClearanceCertificate/apply",
+    "scope": "Not proof of current availability or payment authorisation"
+  },
+  {
+    "id": "C_passport",
+    "evidence_ids": [
+      "E10",
+      "E11"
+    ],
+    "review_status": "pending",
+    "service_id": "passport",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://www.immigration.gov.lk/pages_e.php?id=65",
+    "scope": "Not proof of current availability or payment authorisation"
+  },
+  {
+    "id": "C_revenue",
+    "evidence_ids": [
+      "E12",
+      "E13"
+    ],
+    "review_status": "pending",
+    "service_id": "revenue",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://web.erl2.gov.lk/",
+    "scope": "Not proof of current availability or payment authorisation"
+  },
+  {
+    "id": "C_cmc_rates",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "service_id": "cmc_rates",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://eservice.colombo.mc.gov.lk/cmc-citizen-web/Payments/GoToPayOnline.action",
+    "scope": "Not proof of current availability or payment authorisation"
+  },
+  {
+    "id": "C_water_bill",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "service_id": "water_bill",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://ebis.waterboard.lk/smartzone/English/OnlinePayments",
+    "scope": "Not proof of current availability or payment authorisation"
+  },
+  {
+    "id": "C_electricity",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "service_id": "electricity",
+    "kind": "published_web_reference",
+    "purpose": "discovery_only",
+    "destination": "https://payment.ceb.lk/instantpay",
+    "scope": "Not proof of current availability or payment authorisation"
+  }
+]

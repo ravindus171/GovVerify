@@ -1,0 +1,156 @@
+[
+  {
+    "id": "police",
+    "evidence_ids": [
+      "E05",
+      "E07",
+      "E08"
+    ],
+    "review_status": "pending",
+    "name": "Sri Lanka Police",
+    "observed_hosts": [
+      "police.lk",
+      "eservices.police.lk"
+    ],
+    "aliases": [
+      "Sri Lanka Police",
+      "Police"
+    ]
+  },
+  {
+    "id": "govpay",
+    "evidence_ids": [
+      "E01",
+      "E03"
+    ],
+    "review_status": "pending",
+    "name": "GovPay",
+    "observed_hosts": [
+      "govpay.lk"
+    ],
+    "aliases": [
+      "GovPay",
+      "Gov Pay"
+    ]
+  },
+  {
+    "id": "cert",
+    "evidence_ids": [
+      "E06"
+    ],
+    "review_status": "pending",
+    "name": "Sri Lanka CERT",
+    "observed_hosts": [
+      "cert.gov.lk"
+    ],
+    "aliases": [
+      "Sri Lanka CERT",
+      "CERT"
+    ]
+  },
+  {
+    "id": "immigration",
+    "evidence_ids": [
+      "E10",
+      "E11"
+    ],
+    "review_status": "pending",
+    "name": "Department of Immigration and Emigration",
+    "observed_hosts": [
+      "immigration.gov.lk",
+      "eservices.immigration.gov.lk"
+    ],
+    "aliases": [
+      "Immigration and Emigration",
+      "Immigration Department"
+    ]
+  },
+  {
+    "id": "erl",
+    "evidence_ids": [
+      "E12"
+    ],
+    "review_status": "pending",
+    "name": "eRevenue Licence Service",
+    "observed_hosts": [
+      "web.erl2.gov.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "portal",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "name": "Sri Lanka Government Portal",
+    "observed_hosts": [
+      "gov.lk",
+      "www.gov.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "mode",
+    "evidence_ids": [
+      "E15"
+    ],
+    "review_status": "pending",
+    "name": "Ministry of Digital Economy",
+    "observed_hosts": [
+      "www.mode.gov.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "cmc",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "name": "Colombo Municipal Council",
+    "observed_hosts": [
+      "eservice.colombo.mc.gov.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "water",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "name": "National Water Supply and Drainage Board",
+    "observed_hosts": [
+      "ebis.waterboard.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "ceb",
+    "evidence_ids": [
+      "E14"
+    ],
+    "review_status": "pending",
+    "name": "Ceylon Electricity Board",
+    "observed_hosts": [
+      "payment.ceb.lk"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "cbsl",
+    "name": "Central Bank of Sri Lanka",
+    "observed_hosts": [
+      "www.cbsl.gov.lk"
+    ],
+    "aliases": [
+      "CBSL"
+    ],
+    "evidence_ids": [
+      "E21",
+      "E22"
+    ],
+    "review_status": "pending"
+  }
+]

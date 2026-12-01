@@ -1,0 +1,162 @@
+[
+  {
+    "id": "R01",
+    "evidence_ids": [
+      "E01"
+    ],
+    "review_status": "pending",
+    "service_id": "traffic",
+    "kind": "procedure",
+    "claim": "Open a connected banking or fintech service, select GovPay and choose Police traffic fines.",
+    "conditions": "Non-court spot fines",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R02",
+    "evidence_ids": [
+      "E01"
+    ],
+    "review_status": "pending",
+    "service_id": "traffic",
+    "kind": "procedure",
+    "claim": "Enter ticket, vehicle, licence, station, officer contact and offence details from the actual fine documentation. Verify before confirming.",
+    "conditions": "Within independently opened supported service",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R03",
+    "evidence_ids": [
+      "E05",
+      "E02"
+    ],
+    "review_status": "pending",
+    "service_id": "traffic",
+    "kind": "contradiction",
+    "claim": "Unsolicited text-message payment links contradict published GovPay guidance.",
+    "conditions": "Claim purports to collect a GovPay fine",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R04",
+    "evidence_ids": [
+      "E01"
+    ],
+    "review_status": "pending",
+    "service_id": "traffic",
+    "kind": "procedure",
+    "claim": "Officer receives confirmation by SMS before returning the driving licence.",
+    "conditions": "On-the-spot transaction",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R05",
+    "evidence_ids": [
+      "E02"
+    ],
+    "review_status": "pending",
+    "service_id": "govpay_general",
+    "kind": "procedure",
+    "claim": "Select organisation and service, supply applicable reference and amount; retain electronic receipt.",
+    "conditions": "Integrated banking service",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R06",
+    "evidence_ids": [
+      "E08",
+      "E09"
+    ],
+    "review_status": "pending",
+    "service_id": "clearance",
+    "kind": "unresolved",
+    "claim": "Online application and temporary alternative procedure are both documented; establish which is currently applicable.",
+    "conditions": "Do not automatically reject alternative process",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R07",
+    "evidence_ids": [
+      "E16"
+    ],
+    "review_status": "pending",
+    "service_id": "clearance",
+    "kind": "fee",
+    "claim": "Published fee for Sri Lankan citizens residing abroad.",
+    "conditions": "Reconfirm current fee and temporary procedure",
+    "amount_lkr": 5100,
+    "enabled": false
+  },
+  {
+    "id": "R08",
+    "evidence_ids": [
+      "E10"
+    ],
+    "review_status": "pending",
+    "service_id": "passport",
+    "kind": "procedure",
+    "claim": "Department publishes an online passport application option.",
+    "conditions": "Current availability not independently established",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R09",
+    "evidence_ids": [
+      "E11"
+    ],
+    "review_status": "pending",
+    "service_id": "passport",
+    "kind": "procedure",
+    "claim": "Regional office normal and one-day applications require an appointment and original relevant documents.",
+    "conditions": "Matara, Kandy, Kurunegala, Vavuniya, Jaffna",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R10",
+    "evidence_ids": [
+      "E12",
+      "E13"
+    ],
+    "review_status": "pending",
+    "service_id": "revenue",
+    "kind": "unresolved",
+    "claim": "Legacy portal displays an outage warning; current newer portal availability needs confirmation.",
+    "conditions": "Do not generalise warning across systems",
+    "amount_lkr": null,
+    "enabled": false
+  },
+  {
+    "id": "R11",
+    "evidence_ids": [
+      "E02",
+      "E17"
+    ],
+    "review_status": "pending",
+    "service_id": "govpay_general",
+    "kind": "fee",
+    "claim": "Published general service charge.",
+    "conditions": "Bank-to-bank convenience fee only; verify applicability, not the fine amount.",
+    "amount_lkr": 15,
+    "enabled": false
+  },
+  {
+    "id": "R12",
+    "evidence_ids": [
+      "E02"
+    ],
+    "review_status": "pending",
+    "service_id": "govpay_general",
+    "kind": "procedure",
+    "claim": "Post-payment bank and government confirmations are documented; the exact sender identifier is not established.",
+    "conditions": "After successful payment; sender name alone does not authenticate a message.",
+    "amount_lkr": null,
+    "enabled": false
+  }
+]

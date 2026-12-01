@@ -1,0 +1,52 @@
+[
+  {
+    "id": "G01",
+    "evidence_ids": [
+      "E06"
+    ],
+    "review_status": "pending",
+    "scenario": "financial_or_social_media_scam",
+    "action": "Use CERT incident reporting portal; not the general CERT email.",
+    "url": "https://cert.gov.lk/report_incident"
+  },
+  {
+    "id": "G02",
+    "evidence_ids": [
+      "E06"
+    ],
+    "review_status": "pending",
+    "scenario": "urgent_cyber_incident",
+    "action": "Contact CERT hotline",
+    "phone": "101"
+  },
+  {
+    "id": "G03",
+    "evidence_ids": [
+      "E02"
+    ],
+    "review_status": "pending",
+    "scenario": "suspicious_govpay_message",
+    "action": "Report suspicious communication to GovPay",
+    "email": "info@govpay.lk"
+  },
+  {
+    "id": "G04",
+    "evidence_ids": [
+      "E15",
+      "E22"
+    ],
+    "review_status": "pending",
+    "scenario": "unsolicited_link",
+    "action": "Avoid opening unexpected message links and do not disclose OTP, PIN or CVV."
+  },
+  {
+    "id": "G05",
+    "evidence_ids": [
+      "E21"
+    ],
+    "review_status": "pending",
+    "scenario": "already_paid",
+    "action": "Notify your bank promptly using independently verified contact details. Preserve transaction evidence as a general safety precaution.",
+    "origin": "source_plus_general_safety_guidance"
+  }
+]

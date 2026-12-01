@@ -1,0 +1,14 @@
+[
+  {
+    "id": "S01",
+    "service_id": "govpay_general",
+    "exact_sender_id": null,
+    "channel": "SMS",
+    "purpose": "post_payment_confirmation",
+    "evidence_ids": [
+      "E02"
+    ],
+    "review_status": "pending",
+    "status": "exact_identifier_unavailable"
+  }
+]
