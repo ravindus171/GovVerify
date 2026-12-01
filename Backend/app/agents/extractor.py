@@ -44,7 +44,7 @@ class ExtractedClaims(BaseModel):
     method: Method = Field(description="How the message asks the reader to pay or act.")
     urls: list[str] = Field(description="Every link or web address in the message, exactly.")
     phone_numbers: list[str] = Field(description="Phone numbers in the message.")
-    amount_lkr: float | None = Field(description="Amount demanded in LKR, or null.")
+    amount_lkr: float | None = Field(default=None, description="Amount demanded in LKR, or null.")
     pressure_tactics: bool = Field(
         description="Threats, deadlines or urgency (e.g. licence suspended, pay within 24h)."
     )
