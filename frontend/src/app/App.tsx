@@ -1,19 +1,26 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChevronDown,
   Globe2,
-  Landmark,
-  LifeBuoy,
   Menu,
+  Moon,
   ScanLine,
+  Sun,
   X,
 } from "lucide-react";
 import Home from "../pages/Home";
 
 import { SessionContext, type TemporarySession } from "./session";
-import { DemoLabel, ErrorBox, Loading } from "../components/common";
+import { ErrorBox, Loading } from "../components/common";
 import { api, configured, demo } from "../api";
 const Investigation = lazy(() => import("../pages/Investigation"));
 const Services = lazy(() =>
@@ -45,27 +52,94 @@ function Brand() {
     </Link>
   );
 }
+function ThemeToggle() {
+  const { t } = useTranslation();
+  const [light, setLight] = useState(
+    () => document.documentElement.dataset.theme === "light",
+  );
+  const label = t(light ? "switchToDark" : "switchToLight");
+  const Icon = light ? Moon : Sun;
+
+  function toggle() {
+    const root = document.documentElement;
+    const theme = light ? "dark" : "light";
+    root.dataset.theme = theme;
+    setLight(theme === "light");
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", getComputedStyle(root).backgroundColor);
+    try {
+      localStorage.setItem("govverify.theme", theme);
+    } catch {
+      // The theme still applies for the current page.
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="theme-toggle icon-button"
+      aria-label={label}
+      title={label}
+      onClick={toggle}
+    >
+      <Icon size={17} aria-hidden="true" />
+    </button>
+  );
+}
 function Header() {
   const { t, i18n } = useTranslation(),
     [open, setOpen] = useState(false),
     loc = useLocation();
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const measure = () => {
+      root.style.setProperty(
+        "--site-header-height",
+        `${element.getBoundingClientRect().height}px`,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--site-header-height");
+    };
+  }, []);
   useEffect(() => setOpen(false), [loc.pathname]);
+  useEffect(() => {
+    if (open)
+      header.current?.querySelector<HTMLAnchorElement>("nav a")?.focus({
+        preventScroll: true,
+      });
+  }, [open]);
   return (
-    <header className="site-header">
+    <header className="site-header" ref={header}>
       <div className="header-inner">
         <Brand />
         <nav
           id="navigation"
           aria-label={t("menu")}
           className={open ? "nav open" : "nav"}
+          onKeyDown={(event) => {
+            if (open && event.key === "Escape") {
+              setOpen(false);
+              menuButton.current?.focus();
+            }
+          }}
         >
           {(
             [
-              ["/", "verify", ScanLine],
-              ["/services", "services", Landmark],
-              ["/emergency", "emergency", LifeBuoy],
+              ["/", "verify"],
+              ["/services", "services"],
+              ["/emergency", "emergency"],
             ] as const
-          ).map(([to, key, Icon]) => (
+          ).map(([to, key]) => (
             <NavLink
               key={key}
               to={to}
@@ -78,13 +152,12 @@ function Header() {
                   : ""
               }
             >
-              <Icon size={16} />
               {t(key)}
             </NavLink>
           ))}
         </nav>
         <div className="header-tools">
-          {configured && <DemoLabel />}
+          <ThemeToggle />
           <label className="language">
             <Globe2 size={16} />
             <select
@@ -99,6 +172,8 @@ function Header() {
             <ChevronDown size={13} />
           </label>
           <button
+            ref={menuButton}
+            type="button"
             className="nav-toggle icon-button"
             aria-label={t("menu")}
             aria-controls="navigation"
@@ -163,7 +238,12 @@ export default function App() {
         {t("main")}
       </a>
       <Header />
-      <main className="shell" id="content" tabIndex={-1} ref={main}>
+      <main
+        className={loc.pathname === "/" ? "shell home-shell" : "shell"}
+        id="content"
+        tabIndex={-1}
+        ref={main}
+      >
         {active &&
           (loc.pathname.startsWith("/services") ||
             loc.pathname === "/emergency") && (
@@ -194,24 +274,70 @@ export default function App() {
           <ErrorBox code="notConfigured" />
         )}
       </main>
-      <footer>
+      <footer className="civic-footer">
         <div className="footer-inner">
-          <div>
+          <div className="footer-identity">
             <Brand />
-            <p>{t("independent")}</p>
+            <p>{t("legalCopyright", { year: new Date().getFullYear() })}</p>
+            <p>
+              {t("legalAffiliation")}{" "}
+              <Link to="/about#independence">{t("projectAffiliation")}</Link>
+            </p>
           </div>
+          <nav aria-label={t("citizenResources")}>
+            <h2>{t("citizenResources")}</h2>
+            <Link to="/">{t("verify")}</Link>
+            <Link to="/services">{t("services")}</Link>
+            <Link to="/emergency">{t("emergency")}</Link>
+          </nav>
           <nav aria-label={t("about")}>
+            <h2>{t("about")}</h2>
             {[
               ["/about", "about"],
               ["/about#methodology", "method"],
               ["/about#privacy", "privacy"],
               ["/about#limitations", "limits"],
-              ["/emergency", "emergency"],
             ].map(([url, k]) => (
               <Link to={url} key={k}>
                 {t(k)}
               </Link>
             ))}
+          </nav>
+          <nav aria-label={t("legalNavigation")}>
+            <h2>{t("legalNavigation")}</h2>
+            <Link to="/about#privacy">{t("privacyPolicy")}</Link>
+            <Link to="/about#terms">{t("termsOfService")}</Link>
+            <Link to="/about#limitations">{t("disclaimerLimitations")}</Link>
+          </nav>
+          <nav aria-label={t("emergencyContacts")}>
+            <h2>{t("emergencyContacts")}</h2>
+            <div className="footer-contact">
+              <a
+                href="https://cert.gov.lk/report_incident"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("certContact")}
+              </a>
+              <a href="tel:101" aria-label={t("certContact") + " 101"}>
+                101
+              </a>
+            </div>
+            <div className="footer-contact">
+              <a
+                href="https://www.police.lk/wp-content/uploads/2026/01/Media-on-2026.01.18-at-1710-_compressed.pdf#page=3"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("policeContact")}
+              </a>
+              <a
+                href="tel:+94112300638"
+                aria-label={t("policeContact") + " 011 230 0638"}
+              >
+                011 230 0638
+              </a>
+            </div>
           </nav>
         </div>
       </footer>

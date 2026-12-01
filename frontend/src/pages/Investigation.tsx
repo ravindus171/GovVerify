@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
+  ChevronDown,
   CircleCheck,
   CircleDashed,
   CircleAlert,
@@ -137,7 +138,7 @@ function Clarify({
 }
 const statusIcons = {
   pending: CircleDashed,
-  running: LoaderCircle,
+  running: Activity,
   done: CircleCheck,
   toolError: CircleAlert,
   unavailable: CircleMinus,
@@ -158,13 +159,16 @@ function Timeline({ s }: { s: InvestigationSession }) {
           return (
             <li key={e.id}>
               <span className="timeline-icon">
-                <Icon size={14} />
+                <Icon size={14} aria-hidden="true" />
               </span>
-              <div className="spread">
-                <strong>{e.tool}</strong>
-                <span className="pill">{t(e.status)}</span>
-              </div>
-              <p>{e.detail}</p>
+              <details className="event-details">
+                <summary>
+                  <strong>{e.tool}</strong>
+                  <span className="pill">{t(e.status)}</span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
+                <p>{e.detail || t("notAvailable")}</p>
+              </details>
             </li>
           );
         })}
@@ -255,6 +259,12 @@ function Workspace({ id }: { id: string }) {
   );
   const expired = s?.status === "expired" || err === "expired",
     missing = err === "unknownSession" || err === "notFound";
+  const watching =
+    s &&
+    !terminal(s.status) &&
+    s.status !== "clarification" &&
+    !stopped &&
+    !err;
   return (
     <>
       <div className="page-heading">
@@ -286,7 +296,15 @@ function Workspace({ id }: { id: string }) {
             <div className="workspace-grid">
               <div className="stack">
                 <div className="progress-state" role="status">
-                  <History size={17} />
+                  {watching ? (
+                    <LoaderCircle
+                      className="progress-spinner"
+                      size={17}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <History size={17} aria-hidden="true" />
+                  )}
                   {t(stopped ? "cancelled" : s.status)}
                 </div>
                 <LanguageNote language={s.language} />

@@ -8,7 +8,7 @@ Home keeps independent text and URL values in component state. Changing a value 
 
 The image editor checks declared type, signature, byte limit, actual browser decoding and a 24-megapixel pixel-count limit. Temporary decode URLs are revoked. Pointer coordinates use the current canvas bounding box and normalised values. The keyboard alternative accepts percentage rectangles. The renderer floors the top-left and rounds the far edges outward, paints opaque pixels, and re-encodes the composed canvas to PNG. Only that PNG enters the session or the multipart request. The original decoded image is needed while undo remains possible and is released with the editor.
 
-The public sample action is controlled by `VITE_ENABLE_EXAMPLES` independently of API mode. With the flag unset, development enables it and production hides it. The competition build deliberately enables it. A replacement dialog checks text, URL and image editor state before loading the sample. The development scenario route carries a fixture ID and format in navigation state, never citizen input. Production omits this route.
+The public sample action is controlled by `VITE_ENABLE_EXAMPLES` independently of API mode. The sample action requires the flag to be explicitly true in either development or production. The competition build deliberately enables it. A replacement dialog checks text, URL and image editor state before loading the sample. The development scenario route carries a fixture ID and format in navigation state, never citizen input. Production omits this route.
 
 ## Investigation ownership
 

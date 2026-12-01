@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { useState, useCallback, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Banknote,
@@ -110,7 +110,17 @@ export function Emergency() {
   );
 }
 export function About() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(hash.slice(1));
+      section?.scrollIntoView({ block: "start" });
+      section?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, key, i18n.language]);
   return (
     <div className="article-page">
       <div className="page-heading">
@@ -129,12 +139,14 @@ export function About() {
           {[
             ["methodology", "method"],
             ["outcomes", "outcomes"],
-            ["limitations", "limits"],
-            ["privacy", "privacy"],
+            ["limitations", "disclaimerLimitations"],
+            ["privacy", "privacyPolicy"],
+            ["terms", "termsOfService"],
+            ["independence", "projectAffiliation"],
           ].map(([id, key]) => (
-            <a key={id} href={"#" + id}>
+            <Link key={id} to={"#" + id}>
               {t(key)}
-            </a>
+            </Link>
           ))}
         </nav>
         <article className="article">
@@ -156,21 +168,30 @@ export function About() {
               </div>
             ))}
           </section>
-          <section id="limitations">
-            <h2>{t("limits")}</h2>
+          <section id="limitations" className="legal-section" tabIndex={-1}>
+            <h2>{t("disclaimerLimitations")}</h2>
             <p>{t("aboutLimits")}</p>
+            <p>{t("legalLimitations")}</p>
             <Link className="text-link" to="/services">
               {t("browseServices")}
               <ChevronRight size={15} />
             </Link>
           </section>
-          <section id="privacy">
-            <h2>{t("privacy")}</h2>
+          <section id="privacy" className="legal-section" tabIndex={-1}>
+            <h2>{t("privacyPolicy")}</h2>
+            <Notice>{t("legalReview")}</Notice>
             <p>{t("aboutPrivacy")}</p>
+            <p>{t("legalPrivacyReview")}</p>
           </section>
-          <section>
-            <h2>GovVerify</h2>
-            <p>{t("independent")}</p>
+          <section id="terms" className="legal-section" tabIndex={-1}>
+            <h2>{t("termsOfService")}</h2>
+            <Notice>{t("legalReview")}</Notice>
+            <p>{t("legalTermsBody")}</p>
+            <p>{t("legalTermsReview")}</p>
+          </section>
+          <section id="independence" className="legal-section" tabIndex={-1}>
+            <h2>{t("projectAffiliation")}</h2>
+            <p>{t("legalAffiliation")}</p>
             <p>{t("translations")}</p>
           </section>
         </article>

@@ -1,8 +1,21 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleHelp, OctagonAlert, ShieldCheck } from "lucide-react";
+import {
+  CircleHelp,
+  ExternalLink,
+  OctagonAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { demo } from "../../api";
-import { Disclosure, Evidence, References } from "../../components/common";
+import { api, demo } from "../../api";
+import {
+  Disclosure,
+  Evidence,
+  References,
+  useResource,
+} from "../../components/common";
+import { trustedSource } from "../../domain/safety";
+import { locale } from "../../i18n";
 import type {
   InvestigationSession,
   VerificationFinding,
@@ -14,6 +27,47 @@ const priority: Record<VerificationFinding["status"], number> = {
   unavailable: 3,
   supported: 4,
 };
+function RelatedChannels({ serviceId }: { serviceId: string }) {
+  const { t } = useTranslation();
+  const lang = locale();
+  const { data: service } = useResource(
+    useCallback(
+      (signal) => api.service(serviceId, lang, signal),
+      [serviceId, lang],
+    ),
+  );
+  if (!service?.covered) return null;
+
+  const channels = service.channels.flatMap((channel) => {
+    const source = service.evidence.find(
+      (item) => item.id === channel.sourceId && item.freshness === "current",
+    );
+    const href = source && trustedSource(source);
+    return href && source ? [{ channel, href, source }] : [];
+  });
+  if (!channels.length) return null;
+
+  return (
+    <section className="report-section">
+      <h2>{t("channels")}</h2>
+      <ul className="report-channels">
+        {channels.map(({ channel, href, source }) => (
+          <li key={`${channel.name}-${source.id}`}>
+            <strong>{channel.name}</strong>
+            <a
+              className="text-link"
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title} <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 export function Results({
   result,
 }: {
@@ -137,6 +191,9 @@ export function Results({
           ))}
         </ul>
       </section>
+      {!demo && result.serviceId && (
+        <RelatedChannels serviceId={result.serviceId} />
+      )}
     </article>
   );
 }

@@ -1,44 +1,126 @@
 @theme {
-  --color-brand: #2563eb;
-  --color-brand-hover: #1d4ed8;
-  --color-ink: #0f172a;
-  --color-soft-blue: #eff6ff;
-  --color-blue-line: #bfdbfe;
-  --color-page: #f8fafc;
-  --color-paper: #fff;
-  --color-secondary: #64748b;
-  --color-body: #334155;
-  --color-muted-surface: #f1f5f9;
-  --color-rule: #e2e8f0;
-  --color-control-line: #94a3b8;
-  --color-risk: #b91c1c;
-  --color-risk-surface: #fef2f2;
-  --color-caution: #b45309;
-  --color-caution-surface: #fffbeb;
+  --color-ink: #000000;
+  --color-surface: #080808;
+  --color-raised: #0c0c0e;
+  --color-white: #ffffff;
+  --color-secondary: #a3a3ad;
+  --color-body: #ccccd2;
+  --color-rule: #262626;
+  --color-control-line: #65656e;
+  --color-violet: #c4b5fd;
+  --color-violet-pale: #ddd6fe;
+  --color-violet-deep: #a78bfa;
+  --color-accent-surface: #161120;
+  --color-accent-line: #392d51;
+  --color-electric-blue: #0000ff;
+  --color-film-violet: #7327f1;
+  --color-film-magenta: #b32693;
+  --color-risk: #fda4af;
+  --color-risk-surface: #1d0d13;
+  --color-caution: #f8cc86;
+  --color-caution-surface: #1b130a;
+  --color-consistent: #9de4c0;
+  --color-consistent-surface: #0c1712;
   --font-sans:
     Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
   --spacing: 0.25rem;
-  --radius-control: 0.375rem;
-  --radius-surface: 0.625rem;
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
 }
 :root {
-  --action: var(--color-brand);
-  --action-hover: var(--color-brand-hover);
-  --background: var(--color-page);
-  --surface: var(--color-paper);
-  --text: var(--color-ink);
+  color-scheme: dark;
+  --action: var(--color-violet);
+  --action-hover: var(--color-white);
+  --background: var(--color-ink);
+  --surface: var(--color-surface);
+  --composer-surface: var(--color-raised);
+  --cinematic-opacity: 0.86;
+  --mesh-color: #beb4f4;
+  --mesh-opacity: 0.23;
+  --header-glass: rgb(0 0 0 / 0.76);
+  --overlay-glass: rgb(8 8 8 / 0.94);
+  --font-display: "Space Grotesk", var(--font-sans);
+  --text: var(--color-white);
   --body: var(--color-body);
   --muted: var(--color-secondary);
   --border: var(--color-rule);
-  --consistent: var(--action-hover);
-  --consistent-bg: var(--color-soft-blue);
-  --button-bg: var(--action);
-  --button-fg: var(--surface);
+  --consistent: var(--color-consistent);
+  --consistent-bg: var(--color-consistent-surface);
+  --button-bg: linear-gradient(
+    115deg,
+    var(--color-violet-pale),
+    var(--color-violet-deep)
+  );
+  --composer-button-bg: linear-gradient(
+    115deg,
+    var(--color-violet),
+    var(--color-violet-deep)
+  );
+  --button-fg: var(--color-ink);
   --focus-ring: var(--action);
   --control-height: 2.75rem;
-  --gutter: clamp(1rem, 4vw, 3rem);
-  --section-gap: 2.5rem;
+  --space-8: 0.5rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+  --space-64: 4rem;
+  --space-80: 5rem;
+  --space-96: 6rem;
+  --space-120: 7.5rem;
+  --gutter: var(--space-16);
+  --space-page: clamp(var(--space-48), 6.67vw, var(--space-96));
+  --space-page-end: clamp(var(--space-64), 8.33vw, var(--space-120));
+  --space-section: clamp(var(--space-64), 8.33vw, var(--space-120));
+  --space-content: clamp(var(--space-32), 4vw, var(--space-64));
+  --space-group: clamp(var(--space-24), 3.33vw, var(--space-48));
+  --space-panel-block: clamp(var(--space-24), 3.2vw, var(--space-48));
+  --space-panel-inline: clamp(var(--space-16), 2.8vw, var(--space-48));
+  --site-header-height: 0px;
   --pad: clamp(1rem, 2.8vw, 2.5rem);
   --measure: 72rem;
-  --shadow: 0 2px 6px rgb(15 23 42 / 0.04);
+  --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+@media (min-width: 600px) {
+  :root {
+    --gutter: var(--space-24);
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --gutter: var(--space-32);
+  }
+}
+@media (min-width: 1200px) {
+  :root {
+    --gutter: var(--space-48);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #fcfbfe;
+  --surface: var(--color-white);
+  --composer-surface: var(--surface);
+  --cinematic-opacity: 0.22;
+  --mesh-color: #7255c8;
+  --mesh-opacity: 0.22;
+  --header-glass: rgb(252 251 254 / 0.86);
+  --overlay-glass: rgb(252 251 254 / 0.96);
+  --text: #191620;
+  --color-body: #45404f;
+  --color-secondary: #61596c;
+  --color-rule: #e2dce9;
+  --color-control-line: #81768d;
+  --color-raised: #f3eff7;
+  --action: #5c389f;
+  --action-hover: #452779;
+  --color-accent-surface: #eee7f9;
+  --color-accent-line: #d9cbef;
+  --color-risk: #991537;
+  --color-risk-surface: #fcecf0;
+  --color-caution: #775016;
+  --color-caution-surface: #fcf3e3;
+  --color-consistent: #1a654a;
+  --color-consistent-surface: #eaf7ef;
+  --shadow: 0 14px 40px rgb(46 25 72 / 0.12);
 }
