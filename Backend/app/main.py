@@ -1,9 +1,5 @@
 """FastAPI entry point. Run: uv run uvicorn app.main:app --reload   (API docs: /docs)"""
 
-import utils.clients
-import utils.http_session
-import utils.transport
-import utils.session
 import logging
 from pathlib import Path
 
