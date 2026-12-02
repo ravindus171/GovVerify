@@ -65,6 +65,10 @@ def verify_domain(url: str) -> dict[str, Any]:
         punycode_host, ip_address_host. An official host does not prove that a specific page
         is authorised for payment, and an unknown host is not proof of fraud by itself.
     """
+    return {**_verify_domain(url), "url": url}
+
+
+def _verify_domain(url: str) -> dict[str, Any]:
     p = parse_url(url)
     if p is None:
         return result("verify_domain", "invalid_url", f"Could not read a host from '{url}'.")
@@ -102,6 +106,10 @@ def detect_lookalike(url: str) -> dict[str, Any]:
         brand_in_subdomain, brand_in_domain, different_suffix), "official", "no_lookalike",
         "no_reference_domains" or "invalid_url".
     """
+    return {**_detect_lookalike(url), "url": url}
+
+
+def _detect_lookalike(url: str) -> dict[str, Any]:
     p = parse_url(url)
     if p is None:
         return result("detect_lookalike", "invalid_url", f"Could not read a host from '{url}'.")

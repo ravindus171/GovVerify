@@ -91,10 +91,14 @@ function Clarify({
           <input
             id="answer"
             value={answer}
-            maxLength={1500}
+            maxLength={demo ? 1500 : 300}
+            list={s.question.candidates?.length ? "service-candidates" : undefined}
             onChange={(e) => setAnswer(e.target.value)}
           />
-          <Disclosure title={t("correct")}>
+          {s.question.candidates?.length ? <datalist id="service-candidates">
+            {s.question.candidates.map(name=><option key={name} value={name}/>)}
+          </datalist>:null}
+          {demo && <Disclosure title={t("correct")}>
             <select
               aria-label={t("correct")}
               value={field}
@@ -113,7 +117,7 @@ function Clarify({
               onChange={(e) => setCorrection(e.target.value)}
               maxLength={500}
             />
-          </Disclosure>
+          </Disclosure>}
           <div className="actions">
             <Button
               disabled={busy || (!answer.trim() && !correction.trim())}
@@ -121,13 +125,13 @@ function Clarify({
             >
               {t("resume")}
             </Button>
-            <Button
+            {demo && <Button
               variant="outline"
               disabled={busy}
               onClick={() => finish(true)}
             >
               {t("dontKnow")}
-            </Button>
+            </Button>}
           </div>
         </>
       ) : (
@@ -137,6 +141,7 @@ function Clarify({
   );
 }
 const statusIcons = {
+  observed: History,
   pending: CircleDashed,
   running: Activity,
   done: CircleCheck,
@@ -163,7 +168,7 @@ function Timeline({ s }: { s: InvestigationSession }) {
               </span>
               <details className="event-details">
                 <summary>
-                  <strong>{e.tool}</strong>
+                  <strong>{e.run !== undefined && <small>{t("runNumber", {n:e.run})} · </small>}{e.tool}</strong>
                   <span className="pill">{t(e.status)}</span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </summary>
@@ -209,10 +214,9 @@ function Workspace({ id }: { id: string }) {
         if (c.signal.aborted) return;
         accept(current);
         const cursor = latest.current!;
-        if (!terminal(cursor.status) && cursor.status !== "clarification")
+        if (!demo || (!terminal(cursor.status) && cursor.status !== "clarification"))
           await api.watch(
-            id,
-            cursor.revision,
+            cursor,
             (next) => {
               if (!c.signal.aborted) accept(next);
             },
@@ -231,13 +235,13 @@ function Workspace({ id }: { id: string }) {
     setAttempt((n) => n + 1);
   }
   async function clarify(data: ClarificationResponse) {
-    if (mutation.current) return;
+    if (mutation.current || !s) return;
     const c = new AbortController();
     mutation.current = c;
     setBusy(true);
     setErr("");
     try {
-      const snap = await api.clarify(id, data, locale(), c.signal);
+      const snap = await api.clarify(s, data, locale(), c.signal);
       if (!c.signal.aborted) {
         accept(snap);
         retry();
@@ -326,7 +330,7 @@ function Workspace({ id }: { id: string }) {
                         <Results result={s.result} />
                       )}{" "}
                     {s.status === "failed" && (
-                      <Notice>{t("networkFail")}</Notice>
+                      <Notice>{t(s.failureKey ?? "networkFail")}</Notice>
                     )}
                     {s.status === "clarification" && (
                       <Clarify s={s} send={clarify} busy={busy} />

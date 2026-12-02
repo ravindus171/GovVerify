@@ -89,8 +89,8 @@ class InvestigationStore:
                 if event["type"] == "done":
                     inv.result = event["result"]
                 inv.add_event(event)
-        except Exception as exc:  # noqa: BLE001 - never leave a run stuck in "running"
-            inv.error = f"Unexpected error: {exc}"
+        except Exception:  # noqa: BLE001 - never expose raw exceptions in the public event stream
+            inv.error = "The investigation could not be completed."
             inv.add_event({"type": "error", "step": "server", "message": inv.error})
             inv.add_event({"type": "done", "result": None})
 

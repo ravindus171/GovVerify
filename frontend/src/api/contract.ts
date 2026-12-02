@@ -9,7 +9,7 @@ import type {
   ReportDraft,
 } from "../domain/models";
 export interface VerificationApi {
-  health(signal: AbortSignal): Promise<{ status: "ok" | "degraded" }>;
+  health(signal: AbortSignal): Promise<{ status: "ok" | "degraded"; aiAvailable?: boolean; offlineChecks?: boolean }>;
   create(
     input: InvestigationInput,
     language: Locale,
@@ -18,13 +18,12 @@ export interface VerificationApi {
   ): Promise<InvestigationSession>;
   read(id: string, signal: AbortSignal): Promise<InvestigationSession>;
   watch(
-    id: string,
-    revision: number,
+    session: InvestigationSession,
     update: (s: InvestigationSession) => void,
     signal: AbortSignal,
   ): Promise<void>;
   clarify(
-    id: string,
+    session: InvestigationSession,
     data: ClarificationResponse,
     language: Locale,
     signal: AbortSignal,

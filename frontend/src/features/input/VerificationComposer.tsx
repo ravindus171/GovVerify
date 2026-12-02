@@ -20,12 +20,19 @@ import {
   TabsTrigger,
   TabsContent,
 } from "../../components/ui/tabs";
-import { ErrorBox, errorKey } from "../../components/common";
+import { ErrorBox, Notice, errorKey, useResource } from "../../components/common";
 import { ApiError, type InvestigationInput } from "../../domain/models";
 import { charLimit, webUrl } from "../../domain/safety";
 import { locale } from "../../i18n";
 import { ImageEditor, type EditorHandle } from "./ImageEditor";
 
+function BackendAvailability() {
+  const {t}=useTranslation();
+  const {data,error,retry}=useResource(api.health);
+  if(error) return <ErrorBox code={error} retry={retry}/>;
+  if(data?.aiAvailable===false) return <Notice>{t(data.offlineChecks?"basicChecksOnly":"aiUnavailable")}</Notice>;
+  return null;
+}
 export function VerificationComposer() {
   const { t, i18n } = useTranslation(),
     { setActive } = useSession(),
@@ -128,6 +135,7 @@ export function VerificationComposer() {
 
   return (
     <div className="home-workspace">
+      {!demo && <BackendAvailability/>}
       <form
         id="verification-form"
         className="verification-form"
@@ -238,7 +246,7 @@ export function VerificationComposer() {
           </div>
         </Tabs>
         <div className="form-actions">
-          {examplesEnabled && (
+          {demo && examplesEnabled && (
             <button
               type="button"
               className="text-action"

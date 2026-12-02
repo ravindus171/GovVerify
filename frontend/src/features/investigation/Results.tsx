@@ -24,6 +24,9 @@ import type {
   VerificationFinding,
 } from "../../domain/models";
 const priority: Record<VerificationFinding["status"], number> = {
+  riskFinding: 0,
+  cautionFinding: 1,
+  informational: 5,
   contradictory: 0,
   conflicting: 1,
   unresolved: 2,
@@ -31,6 +34,9 @@ const priority: Record<VerificationFinding["status"], number> = {
   supported: 4,
 };
 const findingIcons = {
+  riskFinding: OctagonAlert,
+  cautionFinding: TriangleAlert,
+  informational: CircleHelp,
   contradictory: OctagonAlert,
   conflicting: TriangleAlert,
   unresolved: CircleHelp,
@@ -145,10 +151,10 @@ export function Results({
                 </span>
               </div>
               <small>
-                {f.group} · {t("findRelated")} · {f.claim ?? t("unknown")}
+                {f.group}{f.claim && <> · {t("findRelated")} · {f.claim}</>}
               </small>
               <p>{f.explanation}</p>
-              <p className="muted">{f.limitations}</p>
+              {f.limitations && <p className="muted">{f.limitations}</p>}
               <References ids={f.evidence} sources={result.evidence} />
             </article>
           );
@@ -189,7 +195,7 @@ export function Results({
                   ].map(([key, value]) => (
                     <div key={key}>
                       <dt>{t(key)}</dt>
-                      <dd>{value}</dd>
+                      <dd>{value || t("notAvailable")}</dd>
                     </div>
                   ))}
                 </dl>

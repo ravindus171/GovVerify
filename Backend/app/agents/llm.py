@@ -77,7 +77,7 @@ async def run_agent(factory: AgentFactory, parts: list[types.Part]) -> AgentRun:
             run.model = name
             return run
         except Exception as exc:  # noqa: BLE001 - any model/network error falls through
-            log.warning("Gemini model %s failed: %s", name, exc)
+            log.warning("Gemini model %s failed (%s)", name, type(exc).__name__)
             last_error = exc
     raise AIUnavailableError(safe_error(last_error)) from last_error
 

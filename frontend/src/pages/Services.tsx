@@ -20,6 +20,14 @@ import {
   useResource,
 } from "../components/common";
 import { Button } from "../components/ui/button";
+import type { GovernmentService } from "../domain/models";
+function Coverage({ service }: { service: GovernmentService }) {
+  const { t } = useTranslation();
+  return <span className="pill">
+    <span className="sr-only">{t("coverage")} · </span>
+    {service.coverage ? service.coverage + " · " + t(service.reviewed ? "approved" : "unreviewed") : t(service.covered ? "covered" : "unavailable")}
+  </span>;
+}
 export function Services() {
   const { t } = useTranslation(),
     lang = locale();
@@ -64,7 +72,7 @@ export function Services() {
         <label>
           {t("category")}
           <select value={cat} onChange={(e) => setCat(e.target.value)}>
-            {["all", "transport", "identity", "police", "payments"].map((v) => (
+            {["all", "transport", "identity", "police", "payments", ...(data?.some(s=>s.category==="otherServices")?["otherServices"]:[])].map((v) => (
               <option key={v} value={v}>
                 {t(v)}
               </option>
@@ -107,16 +115,7 @@ export function Services() {
                 <p>{s.institution}</p>
                 <LanguageNote language={s.language} />
               </div>
-              <span className="pill">
-                <span className="sr-only">{t("coverage")} · </span>
-                {t(
-                  s.covered
-                    ? demo
-                      ? "covered"
-                      : "coveredReal"
-                    : "unavailable",
-                )}
-              </span>
+              <Coverage service={s}/>
             </article>
           ))}
         </div>
@@ -156,11 +155,7 @@ export function Service() {
               <h1>{s.title}</h1>
               <p>{s.institution}</p>
             </div>
-            <span className="pill">
-              {t(
-                s.covered ? (demo ? "covered" : "coveredReal") : "unavailable",
-              )}
-            </span>
+            <Coverage service={s}/>
           </div>
           {demo && <Notice>{t("reviewedOnly")}</Notice>}
           <LanguageNote language={s.language} />

@@ -11,6 +11,8 @@ from app.api import investigations, registry
 from app.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+# HTTPX request URLs can contain the backend's Web Risk key and the submitted URL.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 app = FastAPI(
     title="GovVerify API",

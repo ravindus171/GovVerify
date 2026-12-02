@@ -147,7 +147,11 @@ async def investigate_stream(
     results: list[dict[str, Any]] = []
     if mode == "agent" and ai_ok:
         try:
-            results = await investigate_with_agent(extracted)
+            agent_claims = (
+                extracted.model_copy(update={"service_query": clean_text(service_hint).text})
+                if service_hint else extracted
+            )
+            results = await investigate_with_agent(agent_claims)
             ev = evidence_ids_in(results)
             if ev:
                 results.append(check_freshness(ev))

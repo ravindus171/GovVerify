@@ -60,7 +60,7 @@ export const mockApi: VerificationApi = {
     signal.throwIfAborted();
     return get(id).s;
   },
-  async watch(id, _revision, update, signal) {
+  async watch({ id }, update, signal) {
     const a = get(id);
     while (!terminal(a.s.status) && a.s.status !== "clarification") {
       await delay(480, signal);
@@ -170,7 +170,7 @@ export const mockApi: VerificationApi = {
       update(a.s);
     }
   },
-  async clarify(id, data, _language, signal) {
+  async clarify({ id }, data, _language, signal) {
     signal.throwIfAborted();
     const a = get(id);
     if (

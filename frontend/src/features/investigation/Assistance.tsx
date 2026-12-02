@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, FilePenLine, MessageCircle, Share2 } from "lucide-react";
-import { api } from "../../api";
+import { api, demo } from "../../api";
 import { locale } from "../../i18n";
 import { Button } from "../../components/ui/button";
 import { ErrorBox, LanguageNote, errorKey } from "../../components/common";
 import type {
   FollowUpMessage,
+  ReportDraft,
   InvestigationSession,
   Locale,
 } from "../../domain/models";
@@ -18,6 +19,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
     [kind, setKind] = useState<"report" | "family">("report"),
     [draft, setDraft] = useState(""),
     [draftLang, setDraftLang] = useState<Locale>(),
+    [draftDetails, setDraftDetails] = useState<ReportDraft>(),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(""),
     [err, setErr] = useState<{ key: string; area: string } | null>(null);
@@ -53,6 +55,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
       const d = await api.draft(s.id, kind, locale(), signal);
       if (!signal.aborted) {
         setDraft(draftText(d.text));
+        setDraftDetails(d);
         setDraftLang(d.language);
         setNote("");
       }
@@ -105,7 +108,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
               <input
                 id="follow"
                 value={q}
-                maxLength={2000}
+                maxLength={demo ? 2000 : 1000}
                 onChange={(e) => setQ(e.target.value)}
               />
               <Button disabled={!q.trim() || !!busy}>
@@ -141,7 +144,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
                 }}
               >
                 <option value="report">{t("report")}</option>
-                <option value="family">{t("family")}</option>
+                {demo && <option value="family">{t("family")}</option>}
               </select>
               <Button
                 variant="outline"
@@ -156,6 +159,8 @@ export function Assistance({ s }: { s: InvestigationSession }) {
             )}{" "}
             {draftLang && (
               <>
+                {draftDetails?.recipients?.map(r=><p key={r.name+r.contact}>{r.name} · {r.contact}</p>)}
+                {draftDetails?.note && <p>{draftDetails.note}</p>}
                 <label htmlFor="draft">{t("draftPreview")}</label>
                 <textarea
                   id="draft"

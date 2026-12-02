@@ -1,10 +1,10 @@
 import type { EvidenceSource } from "./models";
 function limit(value: unknown, fallback: number) {
   const n = Number(value);
-  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+  return Number.isSafeInteger(n) && n > 0 ? Math.min(n, fallback) : fallback;
 }
-export const charLimit = limit(import.meta.env.VITE_MAX_CHARACTERS, 10000);
-export const imageMB = limit(import.meta.env.VITE_MAX_IMAGE_MB, 10);
+export const charLimit = limit(import.meta.env.VITE_MAX_CHARACTERS, 5000);
+export const imageMB = limit(import.meta.env.VITE_MAX_IMAGE_MB, 5);
 export function webUrl(raw: string) {
   try {
     if (!/^https?:\/\//i.test(raw) || /[\s\\]/.test(raw)) return null;
