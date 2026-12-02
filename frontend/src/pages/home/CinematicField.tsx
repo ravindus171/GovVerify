@@ -18,6 +18,20 @@ const mesh = [
   ...Array.from({ length: 45 }, (_, i) => gridLine(i / 44, true)),
 ].join(" ");
 
+export function CurvedMesh({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 1440 880"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={mesh} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function CinematicField() {
   const backdrop = useRef<HTMLDivElement>(null);
 
@@ -26,68 +40,97 @@ export function CinematicField() {
     if (!field) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement;
     let frame = 0;
-    let target = 0;
-    let position = 0;
-    let velocity = 0;
-    let lastTime = 0;
+    let visible = true;
+    let enabled = false;
+    let height = Math.max(1, field.offsetHeight);
+    let previousY = window.scrollY;
+    let sampleTime = performance.now();
+    let lastFrame = 0;
+    let impulse = 0;
+    let bend = 0;
+    let speed = 0;
 
-    const step = (time: number) => {
-      const elapsed = lastTime
-        ? Math.min((time - lastTime) / 1000, 1 / 30)
-        : 1 / 60;
-      lastTime = time;
-      velocity =
-        (velocity + (target - position) * 120 * elapsed) *
-        Math.exp(-18 * elapsed);
-      position += velocity * elapsed;
+    const step = (now: number) => {
+      const dt = Math.min((now - lastFrame) / 1000, 1 / 30);
+      lastFrame = now;
+      // Scroll velocity excites the spring. Its resting shape is always zero.
+      impulse *= Math.exp(-9 * dt);
+      speed += ((impulse - bend) * 145 - speed * 21) * dt;
+      bend += speed * dt;
       const settled =
-        Math.abs(target - position) < 0.001 && Math.abs(velocity) < 0.003;
+        Math.abs(bend) + Math.abs(speed) + Math.abs(impulse) < 0.002;
+      field.style.setProperty("--mesh-bend", settled ? "0" : bend.toFixed(4));
       field.style.setProperty(
         "--hero-scroll",
-        (settled ? target : position).toFixed(4),
+        Math.min(1, Math.max(0, previousY / height)).toFixed(4),
       );
       if (settled) {
-        position = target;
-        velocity = 0;
-        frame = 0;
+        bend = speed = impulse = frame = 0;
       } else {
-        frame = window.requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
       }
     };
 
-    const updateTarget = () => {
-      if (motion.matches) return;
-      target = Math.min(
-        1,
-        Math.max(0, window.scrollY / Math.max(1, field.offsetHeight)),
+    const onScroll = () => {
+      if (!enabled) return;
+      const now = performance.now();
+      const y = window.scrollY;
+      const pixelsPerMs = (y - previousY) / Math.max(8, now - sampleTime);
+      impulse = Math.max(-1, Math.min(1, pixelsPerMs / 2.4));
+      previousY = y;
+      sampleTime = now;
+      if (!frame) {
+        lastFrame = now - 16;
+        frame = requestAnimationFrame(step);
+      }
+    };
+
+    const sync = () => {
+      enabled =
+        visible &&
+        !document.hidden &&
+        !motion.matches &&
+        root.dataset.motion !== "paused";
+      cancelAnimationFrame(frame);
+      frame = bend = speed = impulse = 0;
+      previousY = window.scrollY;
+      sampleTime = performance.now();
+      field.style.setProperty(
+        "--hero-scroll",
+        enabled ? String(Math.min(1, Math.max(0, previousY / height))) : "0",
       );
-      if (frame || target === position) return;
-      lastTime = 0;
-      frame = window.requestAnimationFrame(step);
+      field.style.removeProperty("--mesh-bend");
     };
 
-    const updateMotion = () => {
-      if (!motion.matches) {
-        updateTarget();
-        return;
-      }
-      window.cancelAnimationFrame(frame);
-      frame = 0;
-      position = 0;
-      velocity = 0;
-      field.style.removeProperty("--hero-scroll");
-    };
-
-    updateTarget();
-    window.addEventListener("scroll", updateTarget, { passive: true });
-    window.addEventListener("resize", updateTarget);
-    motion.addEventListener("change", updateMotion);
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const resize = new ResizeObserver(() => {
+      height = Math.max(1, field.offsetHeight);
+      sync();
+    });
+    const preference = new MutationObserver(sync);
+    preference.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-motion"],
+    });
+    intersection.observe(field);
+    resize.observe(field);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    sync();
     return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateTarget);
-      window.removeEventListener("resize", updateTarget);
-      motion.removeEventListener("change", updateMotion);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      intersection.disconnect();
+      resize.disconnect();
+      preference.disconnect();
     };
   }, []);
 
@@ -97,9 +140,7 @@ export function CinematicField() {
         <div className="cinematic-light" />
       </div>
       <div className="cinematic-mesh">
-        <svg viewBox="0 0 1440 880" preserveAspectRatio="none" focusable="false">
-          <path d={mesh} vectorEffect="non-scaling-stroke" />
-        </svg>
+        <CurvedMesh />
       </div>
     </div>
   );

@@ -8,13 +8,13 @@ export function HeroSection() {
     <section className="home-hero" aria-labelledby="hero-heading">
       <CinematicField />
       <div className="hero-layout">
-        <div className="hero-content">
+        <header className="hero-content">
           <h1 id="hero-heading">
             {t("hero1")}
             {t("hero2")}
           </h1>
           <p>{t("heroBody")}</p>
-        </div>
+        </header>
         <VerificationComposer />
       </div>
     </section>

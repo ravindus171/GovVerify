@@ -13,6 +13,8 @@ import {
   Globe2,
   Menu,
   Moon,
+  Pause,
+  Play,
   ScanLine,
   Sun,
   X,
@@ -45,11 +47,33 @@ const DevScenarios =
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="GovVerify">
-      <img src="/shield.svg" width="34" height="38" alt="" />
-      <span>
-        Gov<span>Verify</span>
-      </span>
+      <span>GovVerify</span>
     </Link>
+  );
+}
+function MotionToggle() {
+  const { t } = useTranslation();
+  const root = document.documentElement;
+  const [paused, setPaused] = useState(root.dataset.motion === "paused");
+  const Icon = paused ? Play : Pause;
+  return (
+    <button
+      type="button"
+      className="motion-toggle text-action"
+      onClick={() => {
+        const value = paused ? "auto" : "paused";
+        root.dataset.motion = value;
+        setPaused(!paused);
+        try {
+          localStorage.setItem("govverify.motion", value);
+        } catch {
+          // The choice still applies until the page is reloaded.
+        }
+      }}
+    >
+      <Icon size={14} aria-hidden="true" />
+      {t(paused ? "resumeMotion" : "pauseMotion")}
+    </button>
   );
 }
 function ThemeToggle() {
@@ -278,11 +302,8 @@ export default function App() {
         <div className="footer-inner">
           <div className="footer-identity">
             <Brand />
-            <p>{t("legalCopyright", { year: new Date().getFullYear() })}</p>
-            <p>
-              {t("legalAffiliation")}{" "}
-              <Link to="/about#independence">{t("projectAffiliation")}</Link>
-            </p>
+            <p>{t("footerIndependence")}</p>
+            <MotionToggle />
           </div>
           <nav aria-label={t("citizenResources")}>
             <h2>{t("citizenResources")}</h2>
@@ -295,19 +316,12 @@ export default function App() {
             {[
               ["/about", "about"],
               ["/about#methodology", "method"],
-              ["/about#privacy", "privacy"],
-              ["/about#limitations", "limits"],
+              ["/about#independence", "projectAffiliation"],
             ].map(([url, k]) => (
               <Link to={url} key={k}>
                 {t(k)}
               </Link>
             ))}
-          </nav>
-          <nav aria-label={t("legalNavigation")}>
-            <h2>{t("legalNavigation")}</h2>
-            <Link to="/about#privacy">{t("privacyPolicy")}</Link>
-            <Link to="/about#terms">{t("termsOfService")}</Link>
-            <Link to="/about#limitations">{t("disclaimerLimitations")}</Link>
           </nav>
           <nav aria-label={t("emergencyContacts")}>
             <h2>{t("emergencyContacts")}</h2>
@@ -338,6 +352,14 @@ export default function App() {
                 011 230 0638
               </a>
             </div>
+          </nav>
+        </div>
+        <div className="footer-bottom">
+          <span>{t("legalCopyright", { year: new Date().getFullYear() })}</span>
+          <nav aria-label={t("legalNavigation")}>
+            <Link to="/about#privacy">{t("privacyPolicy")}</Link>
+            <Link to="/about#terms">{t("termsOfService")}</Link>
+            <Link to="/about#limitations">{t("disclaimerLimitations")}</Link>
           </nav>
         </div>
       </footer>

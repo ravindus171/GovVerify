@@ -1,4 +1,7 @@
 {
+  "pauseMotion": "Pause visual effects",
+  "resumeMotion": "Resume visual effects",
+  "footerIndependence": "An independent civic technology project for Sri Lanka.",
   "verify": "Verify",
   "services": "Government services",
   "emergency": "Emergency help",

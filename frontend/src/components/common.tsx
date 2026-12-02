@@ -18,13 +18,15 @@ export const errorKey = (e: unknown) =>
 export function ErrorBox({
   code,
   retry,
+  id,
 }: {
   code: string;
   retry?: () => void;
+  id?: string;
 }) {
   const { t } = useTranslation();
   return (
-    <div role="alert" className="notice error">
+    <div role="alert" className="notice error" id={id}>
       <AlertCircle size={18} />
       <div>
         {t(code)}{" "}
@@ -188,7 +190,12 @@ export function Evidence({ items }: { items: EvidenceSource[] }) {
               </dl>
             </Disclosure>
             {href ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
+              <a
+                className="text-link"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {t("openSource")} <ExternalLink size={13} />
               </a>
             ) : (

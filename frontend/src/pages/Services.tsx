@@ -48,7 +48,7 @@ export function Services() {
         </div>
       </div>
       {demo && <Notice>{t("reviewedOnly")}</Notice>}
-      <section className="panel filter-panel">
+      <section className="filter-panel" aria-label={t("search")}>
         <label>
           <span>{t("search")}</span>
           <span className="search-field">
@@ -92,13 +92,12 @@ export function Services() {
         </section>
       ) : (
         <div className="directory">
-          <div className="directory-head" aria-hidden="true">
-            <span>{t("service")}</span>
-            <span>{t("category")}</span>
-            <span>{t("coverage")}</span>
-          </div>
           {visible.map((s) => (
             <article className="service-card" key={s.id}>
+              <div className="service-meta">
+                <span className="service-category">{t(s.category)}</span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </div>
               <div>
                 <h2>
                   <Link to={"/services/" + encodeURIComponent(s.id)}>
@@ -108,8 +107,8 @@ export function Services() {
                 <p>{s.institution}</p>
                 <LanguageNote language={s.language} />
               </div>
-              <span className="service-category">{t(s.category)}</span>
               <span className="pill">
+                <span className="sr-only">{t("coverage")} · </span>
                 {t(
                   s.covered
                     ? demo
@@ -118,7 +117,6 @@ export function Services() {
                     : "unavailable",
                 )}
               </span>
-              <ChevronRight aria-hidden="true" />
             </article>
           ))}
         </div>
@@ -184,32 +182,41 @@ export function Service() {
                     ["fees", s.fees ? [s.fees] : []],
                     ["advisories", s.advisories],
                   ] as [string, string[]][]
-                ).map(([k, items]) => (
-                  <section className="record-section" key={k}>
-                    <h3>{t(k)}</h3>
-                    {items.length ? (
-                      <ol>
-                        {items.map((v, i) => (
-                          <li key={i}>{v}</li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p>{t("emptyData")}</p>
-                    )}
-                  </section>
-                ))}
+                )
+                  .filter(([, items]) => items.length > 0)
+                  .map(([k, items]) => {
+                    const List = k === "steps" ? "ol" : "ul";
+                    return (
+                      <section className="record-section" key={k}>
+                        <h3>{t(k)}</h3>
+                        <List
+                          className={
+                            k === "steps" ? "procedure-list" : undefined
+                          }
+                        >
+                          {items.map((v, i) => (
+                            <li key={i}>{v}</li>
+                          ))}
+                        </List>
+                      </section>
+                    );
+                  })}
               </section>
-              <section className="panel">
-                <Evidence items={s.evidence} />
-              </section>
+              {s.evidence.length > 0 && (
+                <section className="panel">
+                  <Evidence items={s.evidence} />
+                </section>
+              )}
             </div>
             <aside className="stack">
-              <section className="panel">
-                <h2>{t("conditions")}</h2>
-                {s.limitations.map((v, i) => (
-                  <p key={i}>{v}</p>
-                ))}
-              </section>
+              {s.limitations.length > 0 && (
+                <section className="panel">
+                  <h2>{t("conditions")}</h2>
+                  {s.limitations.map((v, i) => (
+                    <p key={i}>{v}</p>
+                  ))}
+                </section>
+              )}
               <Button asChild>
                 <Link to="/" state={{ service: s.title }}>
                   <ScanLine size={18} />

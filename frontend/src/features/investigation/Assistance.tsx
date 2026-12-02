@@ -74,18 +74,20 @@ export function Assistance({ s }: { s: InvestigationSession }) {
         <p>{t("followHint")}</p>
         {s.capabilities.followUp ? (
           <>
-            {messages.map((m, i) => (
-              <div key={i} className="conversation">
-                <strong>{m.q}</strong>
-                <p>{m.a.text}</p>
-                <LanguageNote language={m.a.language} />
-                {m.a.references.length > 0 && (
-                  <small>
-                    {t("reference")} · {m.a.references.join(", ")}
-                  </small>
-                )}
-              </div>
-            ))}
+            <div role="log" aria-label={t("follow")} aria-live="polite">
+              {messages.map((m, i) => (
+                <div key={i} className="conversation">
+                  <strong>{m.q}</strong>
+                  <p>{m.a.text}</p>
+                  <LanguageNote language={m.a.language} />
+                  {m.a.references.length > 0 && (
+                    <small>
+                      {t("reference")} · {m.a.references.join(", ")}
+                    </small>
+                  )}
+                </div>
+              ))}
+            </div>
             <div className="actions prompts">
               {["why", "whatNext"].map((k) => (
                 <Button variant="outline" key={k} onClick={() => setQ(t(k))}>

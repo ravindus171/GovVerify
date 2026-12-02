@@ -157,7 +157,7 @@ function Timeline({ s }: { s: InvestigationSession }) {
         {s.events.map((e) => {
           const Icon = statusIcons[e.status];
           return (
-            <li key={e.id}>
+            <li key={e.id} data-status={e.status}>
               <span className="timeline-icon">
                 <Icon size={14} aria-hidden="true" />
               </span>
@@ -295,7 +295,11 @@ function Workspace({ id }: { id: string }) {
           {s && (
             <div className="workspace-grid">
               <div className="stack">
-                <div className="progress-state" role="status">
+                <div
+                  className="progress-state"
+                  role="status"
+                  data-active={!!watching}
+                >
                   {watching ? (
                     <LoaderCircle
                       className="progress-spinner"

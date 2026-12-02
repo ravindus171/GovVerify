@@ -170,8 +170,12 @@ export function VerificationComposer() {
                 value={content}
                 disabled={busy}
                 maxLength={charLimit}
-                rows={4}
-                aria-describedby="privacy-hint"
+                rows={3}
+                aria-describedby={
+                  error === "badText"
+                    ? "form-error privacy-hint"
+                    : "privacy-hint"
+                }
                 aria-invalid={error === "badText"}
                 placeholder={
                   serviceName
@@ -191,7 +195,11 @@ export function VerificationComposer() {
                 id="url"
                 type="url"
                 maxLength={charLimit}
-                aria-describedby="url-help privacy-hint"
+                aria-describedby={
+                  error === "badUrl"
+                    ? "form-error url-help privacy-hint"
+                    : "url-help privacy-hint"
+                }
                 aria-invalid={error === "badUrl"}
                 value={url}
                 disabled={busy}
@@ -226,7 +234,7 @@ export function VerificationComposer() {
               <LockKeyhole size={16} />
               <p>{t("privacyHint")}</p>
             </div>
-            {error && <ErrorBox code={error} />}
+            {error && <ErrorBox id="form-error" code={error} />}
           </div>
         </Tabs>
         <div className="form-actions">

@@ -1,10 +1,13 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  CircleCheck,
+  CircleMinus,
   CircleHelp,
   ExternalLink,
   OctagonAlert,
   ShieldCheck,
+  TriangleAlert,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, demo } from "../../api";
@@ -26,6 +29,13 @@ const priority: Record<VerificationFinding["status"], number> = {
   unresolved: 2,
   unavailable: 3,
   supported: 4,
+};
+const findingIcons = {
+  contradictory: OctagonAlert,
+  conflicting: TriangleAlert,
+  unresolved: CircleHelp,
+  unavailable: CircleMinus,
+  supported: CircleCheck,
 };
 function RelatedChannels({ serviceId }: { serviceId: string }) {
   const { t } = useTranslation();
@@ -123,20 +133,26 @@ export function Results({
       </section>
       <section className="report-section">
         <h2>{t("findings")}</h2>
-        {findings.map((f) => (
-          <article className="finding" key={f.id}>
-            <div className="spread">
-              <h3>{f.title}</h3>
-              <span className={"pill " + f.status}>{t(f.status)}</span>
-            </div>
-            <small>
-              {f.group} · {t("findRelated")} · {f.claim ?? t("unknown")}
-            </small>
-            <p>{f.explanation}</p>
-            <p className="muted">{f.limitations}</p>
-            <References ids={f.evidence} sources={result.evidence} />
-          </article>
-        ))}
+        {findings.map((f) => {
+          const FindingIcon = findingIcons[f.status];
+          return (
+            <article className="finding" key={f.id}>
+              <div className="spread">
+                <h3>{f.title}</h3>
+                <span className={"pill " + f.status}>
+                  <FindingIcon size={14} aria-hidden="true" />
+                  {t(f.status)}
+                </span>
+              </div>
+              <small>
+                {f.group} · {t("findRelated")} · {f.claim ?? t("unknown")}
+              </small>
+              <p>{f.explanation}</p>
+              <p className="muted">{f.limitations}</p>
+              <References ids={f.evidence} sources={result.evidence} />
+            </article>
+          );
+        })}
       </section>
       <section className="report-section">
         <Evidence items={result.evidence} />

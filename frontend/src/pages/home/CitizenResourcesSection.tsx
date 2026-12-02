@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { HomeSection } from "./HomeSection";
+import { CurvedMesh } from "./CinematicField";
 import {
   BookOpenCheck,
   ChevronRight,
@@ -16,6 +17,7 @@ export function CitizenResourcesSection() {
       contentClassName="resource-layout"
       aria-labelledby="resources-heading"
     >
+      <CurvedMesh className="resource-mesh" />
       <div className="resources-intro">
         <h2 id="resources-heading">{t("citizenResources")}</h2>
         <p>{t("homeResourcesIntro")}</p>

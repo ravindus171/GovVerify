@@ -164,53 +164,58 @@ export function ImageEditor({
               </button>
             </div>
           </div>
-          <p className="muted">{t("redactHelp")}</p>
-          <canvas
-            ref={canvas}
-            width={img.width}
-            height={img.height}
-            aria-label={t("imgAlt")}
-            role="img"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              anchor.current = position(
-                e.clientX,
-                e.clientY,
-                e.currentTarget.getBoundingClientRect(),
-              );
-            }}
-            onPointerMove={(e) => {
-              if (anchor.current)
-                setDrag(
-                  rectangle(
-                    anchor.current,
-                    position(
-                      e.clientX,
-                      e.clientY,
-                      e.currentTarget.getBoundingClientRect(),
-                    ),
-                  ),
-                );
-            }}
-            onPointerUp={(e) => {
-              if (!anchor.current) return;
-              const r = rectangle(
-                anchor.current,
-                position(
+          <p className="muted" id="redact-help">
+            {t("redactHelp")}
+          </p>
+          <div className="canvas-stage">
+            <canvas
+              ref={canvas}
+              width={img.width}
+              height={img.height}
+              aria-label={t("imgAlt")}
+              aria-describedby="redact-help"
+              role="img"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                anchor.current = position(
                   e.clientX,
                   e.clientY,
                   e.currentTarget.getBoundingClientRect(),
-                ),
-              );
-              if (r.w > 0 && r.h > 0) setRects((prev) => [...prev, r]);
-              anchor.current = null;
-              setDrag(null);
-            }}
-            onPointerCancel={() => {
-              anchor.current = null;
-              setDrag(null);
-            }}
-          />
+                );
+              }}
+              onPointerMove={(e) => {
+                if (anchor.current)
+                  setDrag(
+                    rectangle(
+                      anchor.current,
+                      position(
+                        e.clientX,
+                        e.clientY,
+                        e.currentTarget.getBoundingClientRect(),
+                      ),
+                    ),
+                  );
+              }}
+              onPointerUp={(e) => {
+                if (!anchor.current) return;
+                const r = rectangle(
+                  anchor.current,
+                  position(
+                    e.clientX,
+                    e.clientY,
+                    e.currentTarget.getBoundingClientRect(),
+                  ),
+                );
+                if (r.w > 0 && r.h > 0) setRects((prev) => [...prev, r]);
+                anchor.current = null;
+                setDrag(null);
+              }}
+              onPointerCancel={() => {
+                anchor.current = null;
+                setDrag(null);
+              }}
+            />
+          </div>
           <div className="actions">
             <button
               type="button"

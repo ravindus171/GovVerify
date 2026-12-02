@@ -10,7 +10,6 @@ import {
   LifeBuoy,
   Link2,
   MessageSquare,
-  ShieldCheck,
 } from "lucide-react";
 import { api, demo } from "../api";
 import {
@@ -125,10 +124,6 @@ export function About() {
     <div className="article-page">
       <div className="page-heading">
         <div>
-          <span className="section-kicker">
-            <ShieldCheck size={17} />
-            GovVerify
-          </span>
           <h1>{t("about")}</h1>
           <p>{t("aboutIntro")}</p>
         </div>
@@ -144,18 +139,22 @@ export function About() {
             ["terms", "termsOfService"],
             ["independence", "projectAffiliation"],
           ].map(([id, key]) => (
-            <Link key={id} to={"#" + id}>
+            <Link
+              key={id}
+              to={"#" + id}
+              aria-current={hash === "#" + id ? "location" : undefined}
+            >
               {t(key)}
             </Link>
           ))}
         </nav>
         <article className="article">
-          <section id="methodology">
+          <section id="methodology" tabIndex={-1}>
             <h2>{t("method")}</h2>
             <p>{t("aboutMethod")}</p>
             <Notice>{t(demo ? "aboutDemo" : "aboutReal")}</Notice>
           </section>
-          <section id="outcomes">
+          <section id="outcomes" tabIndex={-1}>
             <h2>{t("outcomes")}</h2>
             {[
               ["high_risk", "highRiskExplain"],

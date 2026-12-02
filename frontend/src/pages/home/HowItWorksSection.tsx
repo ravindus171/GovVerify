@@ -6,7 +6,10 @@ import {
   ChevronRight,
   FileSearch,
   Globe2,
+  Layers2,
   ListChecks,
+  MessageCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { Disclosure } from "../../components/common";
 
@@ -26,13 +29,22 @@ export function HowItWorksSection() {
         </Link>
       </div>
       <ol className="process-steps" role="list">
-        {(["how1", "how2", "how3"] as const).map((key, index) => (
+        {(
+          [
+            ["how1", MessageCircle],
+            ["how2", Layers2],
+            ["how3", ShieldCheck],
+          ] as const
+        ).map(([key, Icon], index) => (
           <li key={key}>
-            <span className="process-index" aria-hidden="true">
-              {(index + 1).toLocaleString(i18n.language, {
-                minimumIntegerDigits: 2,
-              })}
-            </span>
+            <div className="process-symbols" aria-hidden="true">
+              <span className="process-index">
+                {(index + 1).toLocaleString(i18n.language, {
+                  minimumIntegerDigits: 2,
+                })}
+              </span>
+              <Icon size={27} strokeWidth={1.5} />
+            </div>
             <h3>{t(key)}</h3>
             <p>{t(key + "Desc")}</p>
           </li>

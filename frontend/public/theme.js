@@ -4,7 +4,10 @@ try {
     document.documentElement.dataset.theme = "light";
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", "#fcfbfe");
+      ?.setAttribute("content", "#faf9ff");
+  }
+  if (localStorage.getItem("govverify.motion") === "paused") {
+    document.documentElement.dataset.motion = "paused";
   }
 } catch {
   // Dark remains the default when browser storage is unavailable.

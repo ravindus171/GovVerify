@@ -1,31 +1,33 @@
 # GovVerify design system
 
-The current homepage uses a monochrome palette, black primary actions and electric blue for links, selected input modes and evidence references. The split hero pairs bold type with an original document-inspection visual. Its CTA focuses the active verification field. The form stays close to the introduction, with the process alongside it on desktop and below it on smaller screens.
+The shared shell aligns navigation, page content and footer to a 76rem maximum width. At 1024px and above, the hero pairs a left-aligned introduction with the verification composer in a 42:58 split. Below that width, the introduction is centered above a full-width composer. Investigation, service and guidance pages use quieter surfaces so that evidence, actions and limitations remain easy to read.
 
-## Central tokens
+## Theme and typography
 
-The Tailwind v4 theme and semantic tokens live in src/styles/tokens.css. Shared styles consume these variables. Homepage composition and illustration styles live in src/styles/home.css.
+The Tailwind theme and semantic CSS variables live in `src/styles/tokens.css`. Shared components use `src/styles.css`. Landing-page sections use `src/styles/home.css`.
 
-| Role                     | Value              |
-| ------------------------ | ------------------ |
-| Primary text and buttons | #09090B            |
-| Surface and page         | #FFFFFF            |
-| Neutral background       | #F4F4F5            |
-| Muted text               | #71717A            |
-| Electric blue accent     | #2563EB            |
-| Borders                  | #E4E4E7            |
-| High risk                | #B91C1C on #FEF2F2 |
-| Unverified               | #B45309 on #FFFBEB |
-| Consistent               | #1D4ED8 on #EFF6FF |
+| Role | Dark | Light |
+| --- | --- | --- |
+| Page | `#000000` | `#FAF9FF` |
+| Surface | `#101018` | `#FFFFFF` |
+| Primary text | `#F5F5FA` | `#171128` |
+| Action text | `#C4B5FD` | `#5B21B6` |
+| Mesh | `#B5B1F3` | `#7850D4` |
 
-Local Inter, Noto Sans Sinhala and Noto Sans Tamil continue to provide script-aware typography. The hero uses a compact two-line heading, with a smaller scale for Sinhala and Tamil. Controls retain visible focus indicators and a 44-pixel minimum primary action height. The new visual is decorative and excluded from the accessibility tree. It uses message, document and source shapes without implying a live investigation.
+Both themes use a pastel violet primary button with dark text. Risk, uncertainty and supported findings retain their own semantic tokens, icons and labels. The navbar and composer use glass treatments over opaque fallback surfaces.
 
-## Homepage interactions
+Space Grotesk provides display type. Inter and the local Noto Sans Sinhala and Tamil faces support body copy and translated headings. The hero heading scales from 2rem to 3.75rem. Cards reflow, navigation collapses, and translated input tabs can wrap onto a second row.
 
-The form keeps text, screenshot and URL modes, validation, privacy guidance and canvas redaction. The process explanation is visible alongside the form, followed by service and emergency links. The optional fictional example action requires VITE_ENABLE_EXAMPLES=true explicitly. The competition preset supplies it. Confirmation protects existing text, URL and image content before replacement.
+## Appearance and motion
 
-Below 860 pixels the form takes a full row. On narrow translated layouts, the input mode selector can scroll horizontally to preserve complete labels. Reduced-motion preferences disable transitions and smooth scrolling. The original routes, API adapters and domain models continue to supply investigation behaviour.
+`public/theme.js` restores appearance before first paint. Dark is the initial theme. The header toggle persists the chosen theme under `govverify.theme`.
 
-## Validation phase
+The GovVerify wordmark uses a ten-second gradient animation inside the letters. The hero mesh uses scroll position for parallax and signed scroll velocity for spring deformation. It relaxes to its original shape when scrolling stops. The resource section reuses the static mesh.
 
-Automated testing is deferred until stabilization. Removed sources and configuration are recoverable from Git commit b08e98b. This refinement uses TypeScript checking, the production build and focused manual browser review. Native-speaker review of Sinhala and Tamil copy remains pending.
+The footer control saves the decorative motion preference under `govverify.motion`. The operating system’s reduced-motion preference takes precedence. The hero stops updating outside the viewport and when the document is hidden.
+
+## Verification interfaces
+
+The composer supports messages, screenshots and URLs through Radix tabs. Screenshot editing supports pointer selection and keyboard coordinate entry. The example action requires `VITE_ENABLE_EXAMPLES=true` and asks before replacing content.
+
+The investigation timeline renders the session’s events. Findings link to their evidence records. Follow-up and draft controls follow the capabilities returned with the session. Demo labels, privacy guidance and verdict limitations remain visible in context.
