@@ -73,7 +73,7 @@ def test_agents_build():
     assert build_extractor(model).output_schema is ExtractedClaims
     assert build_explainer(model).name == "explainer"
     assert len(build_follow_up(model).tools) == 3
-    assert len(build_investigator(model).tools) == 10
+    assert len(build_investigator(model).tools) == 11
 
 
 # ---------- end-to-end with mocked Gemini ----------

@@ -101,6 +101,7 @@ def decide(
     *,
     user_already_acted: bool = False,
     message_signals: dict[str, bool] | None = None,
+    manipulation: list[dict[str, Any]] | None = None,
     accept_unverified_evidence: bool | None = None,
 ) -> Verdict:
     """Turn tool results into a verdict.
@@ -110,6 +111,8 @@ def decide(
         user_already_acted: The citizen says they already paid or shared OTP/card details.
         message_signals: Flags from the extract step: pressure_tactics, asks_for_secrets,
             contains_instructions_to_ai. They add warnings but never decide alone.
+        manipulation: Manipulation tactics whose quotes were found in the message
+            (app.engine.manipulation). A warning only, never a verdict on its own.
         accept_unverified_evidence: Allow never-verified evidence (development only).
             Defaults to the DEV_USE_PENDING_RECORDS setting.
     """
@@ -146,6 +149,22 @@ def decide(
                 f"({lk['technique'].replace('_', ' ')}).",
                 "detect_lookalike",
             )
+
+    for camp in f.all("check_active_campaigns"):
+        if camp["status"] != "campaign_match":
+            continue
+        top = max(camp["campaigns"], key=lambda c: c["report_count"])
+        matched = sorted({m for c in camp["campaigns"] for m in c["matched_on"]})
+        # A link host from an admin-approved campaign is a confirmed scam site. Sender IDs and
+        # phone numbers can be spoofed, so on their own they only warn.
+        severity = "high" if "host" in matched else "warning"
+        add(
+            "active_scam_campaign",
+            severity,
+            f"This matches an active scam campaign reported to GovVerify {top['report_count']} "
+            f"times ({top['title']}; same {', '.join(matched)}).",
+            "check_active_campaigns",
+        )
 
     domain_status = {d.get("host"): d["status"] for d in f.all("verify_domain")}
     procedure = f.first("lookup_procedure")
@@ -192,9 +211,19 @@ def decide(
 
     # ---------- 2. warnings ----------
     signals = message_signals or {}
+    tactics = list(dict.fromkeys(t["label"]["en"] for t in manipulation or []))
     for key, (code, message) in SIGNAL_WARNINGS.items():
+        if key == "pressure_tactics" and tactics:
+            continue  # the detailed tactics below replace the general pressure warning
         if signals.get(key):
             add(code, "warning", message, "extract")
+    if tactics:
+        add(
+            "manipulation_tactics",
+            "warning",
+            "The message uses manipulation tactics to push you to act: " + ", ".join(tactics) + ".",
+            "extract",
+        )
     for d in f.all("verify_domain"):
         if d["status"] == "unknown_host":
             add(

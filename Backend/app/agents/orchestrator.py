@@ -1,13 +1,17 @@
 """Runs the GovVerify multi-agent workflow (app/agents/workflow.py) and streams its progress.
 
 `investigate_stream` yields progress events (the API sends them over SSE for the live timeline):
-    {"type": "step", "step": "extract" | "investigate" | "decide" | "explain", "status": ...}
+    {"type": "step", "step": "extract" | "investigate" | "review" | "decide" | "explain",
+     "status": "started" | "done"}       ("investigate" started also has "mode" and "parallel")
     {"type": "qr", "payloads": [...]}           (QR codes decoded from the image)
     {"type": "claims", "claims": {...}}
+    {"type": "manipulation", "tactics": [...]}  (tactics whose quotes are in the message)
     {"type": "tool", "tool": ..., "status": ..., "summary": ...}
+    {"type": "review", "round": n, "enough": bool, "reason": ..., "gaps"?, "requests"?}
     {"type": "notice", "message": ...}           (no-AI backup used; ALLOW_NO_AI_FALLBACK=true)
     {"type": "error", "step": ..., "message": ...} (Gemini failed; ALLOW_NO_AI_FALLBACK=false)
-    {"type": "clarification_needed", "question": ..., "candidates": [...]}
+    {"type": "clarification_needed", "field": "service" | "sender", "question": ...,
+     "candidates": [...]}
     {"type": "verdict", "verdict": {...}}
     {"type": "explanation", "text": ..., "source": "gemini" | "template" | "template_guarded"}
     {"type": "done", "result": {...}}
@@ -28,21 +32,36 @@ from app.agents.workflow import STEP_OF, StepFailed, StopInvestigation
 log = logging.getLogger(__name__)
 Mode = Literal["fast", "agent"]
 
-# Shown when the next workflow step starts (the step's own events arrive when it finishes).
-STARTS_AFTER = {"reader": "investigate", "rule_engine": "explain"}
-NEXT_NODE = {
-    "intake": "reader",
-    "reader": "investigator",
-    "investigator": "rule_engine",
-    "rule_engine": "helper",
-}
-
 
 def _node_name(event: Any) -> str:
     """Top-level workflow step that produced `event` ('' for agents inside a step)."""
     path = getattr(getattr(event, "node_info", None), "path", "") or ""
     parts = path.split("/")
     return parts[1].split("@")[0] if len(parts) == 2 else ""
+
+
+def _started_after(name: str, state: dict[str, Any], mode: str, explain: bool) -> list[dict]:
+    """Step events to show once workflow step `name` finishes (a step's own events arrive
+    only when it ends, so the next step's "started" is announced here)."""
+    if name == "reader":
+        parallel = not (mode == "agent" and state.get("ai_ok"))  # same test as the reader's route
+        return [
+            {
+                "type": "step",
+                "step": "investigate",
+                "status": "started",
+                "mode": mode,
+                "parallel": parallel,
+            }
+        ]
+    if name in {"gather", "investigator"}:
+        return [
+            {"type": "step", "step": "investigate", "status": "done"},
+            {"type": "step", "step": "review", "status": "started"},
+        ]
+    if name == "rule_engine" and explain and state.get("ai_ok"):
+        return [{"type": "step", "step": "explain", "status": "started"}]
+    return []
 
 
 async def investigate_stream(
@@ -74,7 +93,7 @@ async def investigate_stream(
     )
     yield {"type": "step", "step": "extract", "status": "started"}
     state: dict[str, Any] = {}
-    sent = 0
+    sent: dict[str, int] = {}
     current = "extract"
     # The agents never see this message: each step gives its agent only the input it prepares.
     start = types.Content(role="user", parts=[types.Part(text="Check the message in state.")])
@@ -85,18 +104,16 @@ async def investigate_stream(
             name = _node_name(event)
             if not name:
                 continue
-            state.update(event.actions.state_delta if event.actions else {})
-            timeline = state.get("timeline", [])
-            for item in timeline[sent:]:
-                yield item
-            sent = len(timeline)
-            current = STEP_OF.get(NEXT_NODE.get(name, ""), current)
-            nxt = STARTS_AFTER.get(name)
-            if nxt == "explain" and not (explain_result and state.get("ai_ok")):
-                nxt = None
-            if nxt:
-                step = {"type": "step", "step": nxt, "status": "started"}
-                yield step | ({"mode": mode} if nxt == "investigate" else {})
+            delta = event.actions.state_delta if event.actions else {}
+            state.update(delta)
+            for key in [k for k in delta if k.startswith("timeline:")]:
+                for item in state[key][sent.get(key, 0) :]:
+                    yield item
+                sent[key] = len(state[key])
+            current = STEP_OF.get(name, current)
+            for step in _started_after(name, state, mode, explain_result):
+                current = step["step"]
+                yield step
     except StepFailed as exc:
         yield {"type": "error", "step": exc.step, "message": str(exc)}
         yield {"type": "done", "result": None}
@@ -115,11 +132,17 @@ async def investigate_stream(
         "type": "done",
         "result": {
             "claims": state["claims"],
+            "manipulation": state.get("manipulation", []),
             "verdict": state["verdict"],
             "guidance": state["guidance"],
             "explanation": state["explanation"],
             "explanation_source": state["explanation_source"],
             "tool_results": state["tool_results"],
+            "review": {
+                "rounds": state.get("review_rounds", 0),
+                "searches_tried": state.get("review_tried", []),
+                "question": state.get("review_question"),
+            },
             "mode": mode,
         },
     }

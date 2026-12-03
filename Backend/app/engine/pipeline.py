@@ -1,15 +1,29 @@
 """Run the standard checks in plain code (no LLM calls), then decide.
 
-This keeps Gemini usage to about 2 calls per investigation (extract + explain), which fits the
-free-tier limit. The ADK agent can still call extra tools for unusual cases.
+This keeps Gemini usage low (extract + explain), which fits the free-tier limit. The ADK agent
+can still call extra tools for unusual cases.
+
+Parallel investigation: checks that do not depend on each other run at the same time.
+
+    lookup_service ─┬─ lookup_procedure          link checks (per link, no service needed):
+                    ├─ verify_channel (per link)     verify_domain, detect_lookalike,
+                    ├─ match_advisories              check_web_risk
+                    └─ check_sender_identity
+                              all results ──> check_freshness ──> rule engine
+
+`run_checks` is the same thing run one by one (scripts and tests); results come back in the
+same order either way, so the verdict does not depend on which finished first.
 """
 
+import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.engine.models import Verdict
 from app.engine.rules import decide, evidence_ids_in
 from app.tools import (
+    check_active_campaigns,
     check_freshness,
     check_sender_identity,
     check_web_risk,
@@ -20,6 +34,17 @@ from app.tools import (
     verify_channel,
     verify_domain,
 )
+
+# Results that belong to the identified service (replaced when a re-check finds a better one).
+SERVICE_TOOLS = {
+    "lookup_service",
+    "lookup_procedure",
+    "verify_channel",
+    "match_advisories",
+    "check_sender_identity",
+}
+LINK_TOOLS = (verify_domain, detect_lookalike, check_web_risk)
+Call = tuple[Callable[..., dict[str, Any]], tuple[Any, ...]]
 
 
 @dataclass
@@ -33,34 +58,92 @@ class Claims:
     user_already_acted: bool = False  # already paid / shared OTP or card details
     sender: str = ""  # SMS sender ID / account name shown on the message
     claims_to_be_confirmation: bool = False  # presents itself as a payment confirmation
+    phone_numbers: list[str] = field(default_factory=list)
     signals: dict[str, bool] = field(default_factory=dict)  # pressure_tactics, asks_for_secrets
 
 
-def run_checks(claims: Claims, today: str = "") -> list[dict[str, Any]]:
-    results: list[dict[str, Any]] = []
-    service = lookup_service(claims.service_query)
-    results.append(service)
-    service_id = service["service"]["id"] if service["status"] == "matched" else ""
+# ---------- what to run ----------
 
-    if service_id:
-        results.append(lookup_procedure(service_id))
-        if claims.urls:
-            results += [verify_channel(service_id, claims.method, u) for u in claims.urls]
-        else:
-            results.append(verify_channel(service_id, claims.method))
-        results.append(match_advisories(service_id, claims.summary))
-        if claims.sender or claims.claims_to_be_confirmation:
-            results.append(check_sender_identity(service_id, claims.sender))
 
-    for url in claims.urls:
-        results.append(verify_domain(url))
-        results.append(detect_lookalike(url))
-        results.append(check_web_risk(url))
+def _service_detail_calls(claims: Claims, service_id: str) -> list[Call]:
+    """Checks that need the identified service; independent of each other."""
+    calls: list[Call] = [(lookup_procedure, (service_id,))]
+    if claims.urls:
+        calls += [(verify_channel, (service_id, claims.method, u)) for u in claims.urls]
+    else:
+        calls.append((verify_channel, (service_id, claims.method)))
+    calls.append((match_advisories, (service_id, claims.summary)))
+    if claims.sender or claims.claims_to_be_confirmation:
+        calls.append((check_sender_identity, (service_id, claims.sender)))
+    return calls
 
+
+def _link_calls(claims: Claims) -> list[Call]:
+    calls: list[Call] = [(tool, (u,)) for u in claims.urls for tool in LINK_TOOLS]
+    if claims.urls or claims.sender or claims.phone_numbers:
+        calls.append((check_active_campaigns, (claims.urls, claims.sender, claims.phone_numbers)))
+    return calls
+
+
+def _matched_service_id(service: dict[str, Any]) -> str:
+    return service["service"]["id"] if service["status"] == "matched" else ""
+
+
+def _keep(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # check_active_campaigns says "radar_idle" when no campaign is approved yet: nothing to show
+    return [r for r in results if r.get("status") != "radar_idle"]
+
+
+def with_freshness(results: list[dict[str, Any]], today: str = "") -> list[dict[str, Any]]:
+    """Add one check_freshness result covering every evidence ID (replacing any earlier one)."""
+    results = [r for r in results if r.get("tool") != "check_freshness"]
     evidence = evidence_ids_in(results)
-    if evidence:
-        results.append(check_freshness(evidence, today=today))
-    return results
+    return results + [check_freshness(evidence, today=today)] if evidence else results
+
+
+# ---------- one by one ----------
+
+
+def service_checks(claims: Claims) -> list[dict[str, Any]]:
+    service = lookup_service(claims.service_query)
+    service_id = _matched_service_id(service)
+    calls = _service_detail_calls(claims, service_id) if service_id else []
+    return [service] + [fn(*args) for fn, args in calls]
+
+
+def link_checks(claims: Claims) -> list[dict[str, Any]]:
+    return _keep([fn(*args) for fn, args in _link_calls(claims)])
+
+
+def run_checks(claims: Claims, today: str = "") -> list[dict[str, Any]]:
+    return with_freshness(service_checks(claims) + link_checks(claims), today=today)
+
+
+# ---------- in parallel ----------
+
+
+async def _run_together(calls: list[Call]) -> list[dict[str, Any]]:
+    """Run blocking tool calls on worker threads at the same time; keep their order."""
+    return list(await asyncio.gather(*(asyncio.to_thread(fn, *args) for fn, args in calls)))
+
+
+async def service_checks_parallel(claims: Claims) -> list[dict[str, Any]]:
+    service = await asyncio.to_thread(lookup_service, claims.service_query)
+    service_id = _matched_service_id(service)
+    if not service_id:
+        return [service]
+    return [service] + _keep(await _run_together(_service_detail_calls(claims, service_id)))
+
+
+async def link_checks_parallel(claims: Claims) -> list[dict[str, Any]]:
+    return _keep(await _run_together(_link_calls(claims)))
+
+
+async def run_checks_parallel(claims: Claims, today: str = "") -> list[dict[str, Any]]:
+    services, links = await asyncio.gather(
+        service_checks_parallel(claims), link_checks_parallel(claims)
+    )
+    return with_freshness(services + links, today=today)
 
 
 def investigate(

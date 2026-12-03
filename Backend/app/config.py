@@ -33,6 +33,23 @@ class Settings(BaseSettings):
     dev_use_pending_records: bool = True
     evidence_max_age_days: int = 180  # older reviews count as stale
     web_risk_timeout_seconds: float = 5.0
+    # Evidence Reviewer: at most this many re-check rounds per investigation.
+    review_max_rounds: int = 2
+    # Scam Campaign Radar (background agent across investigations).
+    radar_enabled: bool = True
+    radar_store_path: str = "runtime/radar.json"  # anonymised cases + campaigns; "" = memory
+    radar_min_cases: int = 3  # similar reports needed before a campaign can be proposed
+    radar_window_hours: int = 48
+    radar_keep_days: int = 30
+    # Admin API (campaign approval). Empty = admin endpoints are switched off.
+    admin_token: str = ""
+
+    @property
+    def radar_path(self) -> Path | None:
+        if not self.radar_store_path:
+            return None
+        p = Path(self.radar_store_path)
+        return p if p.is_absolute() else BASE_DIR / p
 
     @property
     def data_path(self) -> Path:

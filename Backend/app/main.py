@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.api import investigations, registry
+from app.api import admin, investigations, registry
 from app.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -43,6 +43,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(investigations.router)
 app.include_router(registry.router)
+app.include_router(admin.router)
 
 
 @app.get("/api/health", tags=["health"])
@@ -56,6 +57,8 @@ def health() -> dict:
         "web_risk_key_set": bool(settings.web_risk_api_key),
         "dev_use_pending_records": settings.dev_use_pending_records,
         "data_dir_found": settings.data_path.is_dir(),
+        "radar_enabled": settings.radar_enabled,
+        "admin_api_enabled": bool(settings.admin_token),
     }
 
 
