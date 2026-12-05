@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agents import orchestrator
+from app.agents import orchestrator, workflow
 from app.agents.extractor import ExtractedClaims, _wrap
 from app.agents.llm import safe_error
 from app.config import settings
@@ -152,8 +152,8 @@ def test_guard_replaces_bad_gemini_explanation(monkeypatch):
     async def drifting_explain(verdict, guidance, language="en"):
         return "Consistent with official information\nIt is safe to pay."
 
-    monkeypatch.setattr(orchestrator, "extract_claims", fake_extract)
-    monkeypatch.setattr(orchestrator, "explain", drifting_explain)
+    monkeypatch.setattr(workflow, "extract_claims", fake_extract)
+    monkeypatch.setattr(workflow, "explain", drifting_explain)
     with use_repository(JSONRepository(settings.data_path, include_pending=True)):
         result = asyncio.run(orchestrator.investigate(text="x"))
     assert result["explanation_source"] == "template_guarded"
@@ -170,7 +170,7 @@ def test_masking_and_hidden_chars_reach_the_verdict(monkeypatch):
         raise orchestrator.AIUnavailableError("stop here")
 
     monkeypatch.setattr(settings, "allow_no_ai_fallback", True)
-    monkeypatch.setattr(orchestrator, "extract_claims", fake_extract)
+    monkeypatch.setattr(workflow, "extract_claims", fake_extract)
     with use_repository(JSONRepository(settings.data_path, include_pending=True)):
         events = asyncio.run(
             _collect(text="Pay traffic fine at gov\u200bpay-lk.com/x card 4111111111111111")
