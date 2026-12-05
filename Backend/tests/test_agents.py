@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.agents import llm, orchestrator
+from app.agents import llm, orchestrator, workflow
 from app.agents.extractor import ExtractedClaims, basic_extract, build_extractor
 from app.agents.helper import build_explainer, build_follow_up, template_explanation
 from app.agents.investigator import build_investigator
@@ -56,8 +56,8 @@ def fake_ai(monkeypatch, extracted=None, extract_error=None, explain_error=None)
             raise explain_error
         return f"[{language}] {verdict.label}"
 
-    monkeypatch.setattr(orchestrator, "extract_claims", fake_extract)
-    monkeypatch.setattr(orchestrator, "explain", fake_explain)
+    monkeypatch.setattr(workflow, "extract_claims", fake_extract)
+    monkeypatch.setattr(workflow, "explain", fake_explain)
     return calls
 
 
@@ -73,7 +73,7 @@ def test_agents_build():
     assert build_extractor(model).output_schema is ExtractedClaims
     assert build_explainer(model).name == "explainer"
     assert len(build_follow_up(model).tools) == 3
-    assert len(build_investigator(model).tools) == 10
+    assert len(build_investigator(model).tools) == 11
 
 
 # ---------- end-to-end with mocked Gemini ----------
@@ -170,7 +170,7 @@ async def test_agent_mode_uses_agent_tool_results(monkeypatch):
     async def fake_agent(extracted):
         return [lookup_service("traffic fine"), verify_domain("https://fine-payment.example")]
 
-    monkeypatch.setattr(orchestrator, "investigate_with_agent", fake_agent)
+    monkeypatch.setattr(workflow, "investigate_with_agent", fake_agent)
     result = await orchestrator.investigate(text="x", mode="agent")
     tools = [r["tool"] for r in result["tool_results"]]
     assert tools == ["lookup_service", "verify_domain", "check_freshness"]
@@ -184,7 +184,7 @@ async def test_agent_mode_failure_falls_back_to_fast_checks(monkeypatch):
     async def broken_agent(extracted):
         raise AIUnavailableError("429")
 
-    monkeypatch.setattr(orchestrator, "investigate_with_agent", broken_agent)
+    monkeypatch.setattr(workflow, "investigate_with_agent", broken_agent)
     result = await orchestrator.investigate(text="x", mode="agent")
     assert "lookup_procedure" in [r["tool"] for r in result["tool_results"]]
 
@@ -259,6 +259,6 @@ async def test_no_backup_agent_mode_error(monkeypatch):
     async def broken_agent(extracted):
         raise AIUnavailableError("429")
 
-    monkeypatch.setattr(orchestrator, "investigate_with_agent", broken_agent)
+    monkeypatch.setattr(workflow, "investigate_with_agent", broken_agent)
     events = await collect(text="x", mode="agent")
     assert [e["step"] for e in events if e["type"] == "error"] == ["investigate"]

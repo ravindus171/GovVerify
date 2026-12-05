@@ -90,7 +90,9 @@ function add(cls, text) {
 
 function describe(e) {
   switch (e.type) {
-    case "step": return `[${e.step}] ${e.status}${e.mode ? " (" + e.mode + ")" : ""}`;
+    case "step": return `[${e.step}] ${e.status}${e.mode ? " (" + e.mode + (e.parallel ? ", parallel checks" : "") + ")" : ""}`;
+    case "manipulation": return "Manipulation tactics: " + e.tactics.map(t => `${t.label.en} ("${t.quote}")`).join(", ");
+    case "review": return e.enough ? `Evidence Reviewer: enough. ${e.reason}` : `Evidence Reviewer round ${e.round}: ${e.reason} -> ` + e.requests.map(r => `${r.check}("${r.value}")`).join(", ");
     case "qr": return "QR decoded: " + e.payloads.join(", ");
     case "claims": return `Claims: service="${e.claims.service_query}", method=${e.claims.method}, urls=${e.claims.urls.length}, language=${e.claims.language}`;
     case "tool": return `${e.tool} -> ${e.status}: ${e.summary}`;
@@ -107,7 +109,7 @@ function describe(e) {
 function listen() {
   if (source) source.close();
   source = new EventSource(`/api/investigations/${invId}/events?after=${lastSeq}`);
-  const types = ["step","qr","claims","tool","notice","error","clarification_needed","verdict","explanation","done","status"];
+  const types = ["step","qr","claims","manipulation","tool","review","notice","error","clarification_needed","verdict","explanation","done","status"];
   types.forEach(t => source.addEventListener(t, (msg) => {
     const e = JSON.parse(msg.data);
     lastSeq = e.seq;
@@ -129,6 +131,9 @@ function showResult(r) {
   $("verdict").innerHTML = `<div class="verdict ${v.outcome}">${esc(v.label)}</div>
     <div class="box"><b>Reasons</b><ul>${reasons}</ul><b>Disclosures</b><ul>${disc}</ul>
     <span class="muted">Evidence: ${v.evidence_ids.join(", ") || "none"}</span></div>`;
+  const tactics = (r.manipulation || []).map(t =>
+    `<li><mark>${esc(t.quote)}</mark> <b>${esc(t.label.en)}</b>: ${esc(t.explanation.en)}</li>`).join("");
+  if (tactics) $("verdict").innerHTML += `<div class="box"><b>Manipulation tactics</b><ul>${tactics}</ul></div>`;
   $("explanation").hidden = false;
   $("explanation").innerHTML = `<b>Explanation</b> <span class="muted">(${r.explanation_source})</span><p style="white-space:pre-wrap">${esc(r.explanation)}</p>`;
   $("guidance").innerHTML = r.guidance.length ? "<div class='box'><b>Guidance</b><ul>" +

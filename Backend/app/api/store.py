@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from app.agents import orchestrator
+from app.radar import service as radar
 
 Status = Literal["running", "needs_clarification", "completed", "failed"]
 MAX_INVESTIGATIONS = 200  # oldest are dropped first
@@ -32,6 +33,7 @@ class Investigation:
     error: str | None = None
     created_at: float = field(default_factory=time.time)
     run: int = 0  # increases on each (re)run, e.g. after a clarification
+    radar_case: str | None = None  # anonymised case given to the Campaign Radar (once)
     _changed: asyncio.Event = field(default_factory=asyncio.Event, repr=False)
     _task: asyncio.Task | None = field(default=None, repr=False)
 
@@ -100,6 +102,9 @@ class InvestigationStore:
             inv.status = "needs_clarification"
         else:
             inv.status = "completed"
+        if inv.result and inv.radar_case is None:  # background; the citizen never waits
+            case = radar.schedule_case(inv.result)
+            inv.radar_case = case.id if case else ""
         inv.add_event({"type": "status", "status": inv.status})
 
 

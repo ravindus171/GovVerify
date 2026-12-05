@@ -1,8 +1,16 @@
-"""Running ADK agents: model setup, retries and the fallback model."""
+"""Running ADK agents: model setup, retries and the fallback model.
 
+Inside the GovVerify workflow (app/agents/workflow.py) an agent runs as a child of the current
+workflow node, so it shows up in the agent graph. Outside it (follow-up chat, scripts) it runs
+on its own runner. Either way the agent sees only the input given here, never the raw session.
+"""
+
+import json
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,6 +25,19 @@ from app.safety.rate_limit import pace_model_call
 log = logging.getLogger(__name__)
 
 AgentFactory = Callable[[Gemini], LlmAgent]
+
+# The workflow node currently running (set by app/agents/workflow.py).
+_node_ctx: ContextVar[Any] = ContextVar("govverify_node_ctx", default=None)
+
+
+@contextmanager
+def inside_node(ctx: Any) -> Iterator[None]:
+    """Agents run while this is active become children of the workflow node `ctx`."""
+    token = _node_ctx.set(ctx)
+    try:
+        yield
+    finally:
+        _node_ctx.reset(token)
 
 
 class AIUnavailableError(RuntimeError):
@@ -63,6 +84,32 @@ async def _run_once(agent: LlmAgent, parts: list[types.Part]) -> AgentRun:
     return run
 
 
+async def _run_in_node(ctx: Any, agent: LlmAgent, parts: list[types.Part]) -> AgentRun:
+    """Run `agent` as a child node of the current workflow node."""
+    run = AgentRun(text="")
+
+    def record_tool(tool, args, tool_context, tool_response):
+        run.tool_calls.append({"name": tool.name, "args": dict(args or {})})
+        if isinstance(tool_response, dict):
+            run.tool_results.append(tool_response)
+
+    agent.after_tool_callback = record_tool
+    agent.include_contents = "none"  # never the session history or the raw user message
+    if all(p.text is not None for p in parts):
+        node_input = "\n".join(p.text for p in parts)
+    else:  # images: ADK ignores Content node inputs, so set the first turn directly
+        node_input = "(see attached content)"
+
+        def give_input(callback_context, llm_request):
+            if llm_request.contents:
+                llm_request.contents[0] = types.Content(role="user", parts=parts)
+
+        agent.before_model_callback = [pace_model_call, give_input]
+    out = await ctx.run_node(agent, node_input=node_input)
+    run.text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False)
+    return run
+
+
 async def run_agent(factory: AgentFactory, parts: list[types.Part]) -> AgentRun:
     """Run an agent on the main model, then the fallback model if the main one fails."""
     if not settings.google_api_key:
@@ -73,7 +120,8 @@ async def run_agent(factory: AgentFactory, parts: list[types.Part]) -> AgentRun:
         try:
             agent = factory(make_model(name))
             agent.before_model_callback = pace_model_call  # queue under the per-minute limit
-            run = await _run_once(agent, parts)
+            ctx = _node_ctx.get()
+            run = await (_run_in_node(ctx, agent, parts) if ctx else _run_once(agent, parts))
             run.model = name
             return run
         except Exception as exc:  # noqa: BLE001 - any model/network error falls through

@@ -185,11 +185,17 @@ async def investigation_result(investigation_id: str) -> InvestigationState:
 async def clarify(
     investigation_id: str, body: ClarifyRequest, wait: bool = Query(False)
 ) -> InvestigationCreated:
-    """Answer the clarification question (e.g. which service) and re-run the investigation."""
+    """Answer the clarification question (which service, or the sender shown on the message)
+    and re-run the investigation."""
     inv = _get(investigation_id)
     if inv.status == "running":
         raise HTTPException(409, "The investigation is still running.")
-    inv.service_hint = body.answer.strip()
+    asked = next((e for e in reversed(inv.events) if e["type"] == "clarification_needed"), {})
+    if asked.get("field") == "sender":
+        note = f"Sender shown on the message: {body.answer.strip()}"
+        inv.citizen_note = f"{inv.citizen_note}\n{note}".strip()
+    else:
+        inv.service_hint = body.answer.strip()
     inv.status = "running"
     if wait:
         await store.execute(inv)
