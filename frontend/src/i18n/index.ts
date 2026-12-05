@@ -21,7 +21,7 @@ void i18n.use(initReactI18next).init({
   lng: ["si", "ta"].includes(initial) ? initial : "en",
   fallbackLng: "en",
   interpolation: { escapeValue: false },
-  initImmediate: false,
+  initAsync: false,
 });
 document.documentElement.lang = locale();
 i18n.on("languageChanged", () => {
