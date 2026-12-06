@@ -26,6 +26,7 @@ export function reconcile(
   if (prev) {
     if (prev.id !== next.id || prev.revision >= next.revision) return prev;
     if (
+      prev.status !== next.status &&
       ["completed", "partial", "expired", "failed", "cancelled"].includes(
         prev.status,
       )
@@ -38,7 +39,42 @@ export function reconcile(
     )
       return prev;
   }
-  const events = new Map((prev?.events ?? []).map((e) => [e.id, e]));
+  const previousEvents =
+    next.run !== undefined && next.run !== prev?.run
+      ? []
+      : (prev?.events ?? []);
+  const events = new Map(previousEvents.map((e) => [e.id, e]));
   next.events.forEach((e) => events.set(e.id, e));
+  if (
+    [
+      "completed",
+      "partial",
+      "failed",
+      "expired",
+      "cancelled",
+      "clarification",
+    ].includes(next.status)
+  ) {
+    for (const [id, event] of events) {
+      if (event.status === "running") {
+        const failed =
+          next.status === "failed" &&
+          [...events.values()].some(
+            (e) => e.tool === event.tool && e.status === "toolError",
+          );
+        events.set(id, {
+          ...event,
+          status: failed
+            ? "toolError"
+            : next.status === "clarification"
+              ? "pending"
+              : "skipped",
+          detail: failed
+            ? (next.failure ?? "providerUnavailable")
+            : event.detail,
+        });
+      }
+    }
+  }
   return { ...next, events: [...events.values()] };
 }

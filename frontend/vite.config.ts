@@ -4,10 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   build: {
     rollupOptions: {
       output: {
-        manualChunks: { framework: ["react", "react-dom", "react-router-dom"] },
+        manualChunks: {
+          framework: ["react", "react-dom/client", "react-router-dom"],
+          validation: ["zod"],
+        },
       },
     },
   },

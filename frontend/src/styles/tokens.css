@@ -1,109 +1,50 @@
 @theme {
-  --color-ink: #000000;
-  --color-surface: #101018;
-  --color-raised: #171522;
-  --color-white: #ffffff;
-  --color-secondary: #aaa6bb;
-  --color-body: #c5c2d3;
-  --color-rule: #302c3e;
-  --color-control-line: #746c85;
-  --color-violet: #c4b5fd;
-  --color-violet-pale: #ddd6fe;
-  --color-violet-deep: #a78bfa;
-  --color-accent-surface: #231d35;
-  --color-accent-line: #4d405f;
-  --color-electric-blue: #354dff;
-  --color-film-violet: #8238fd;
-  --color-risk: #fda4af;
-  --color-risk-surface: #1d0d13;
-  --color-caution: #f8cc86;
-  --color-caution-surface: #1b130a;
-  --color-consistent: #9de4c0;
-  --color-consistent-surface: #0c1712;
+  --color-ink: #0b1b3f;
+  --color-white: #fff;
+  --color-orange: #ff8a1f;
+  --color-body: #314365;
+  --color-secondary: #51607f;
+  --color-rule: #e3ded5;
+  --color-control-line: #8492ac;
+  --color-raised: #f1f4f8;
+  --color-accent-surface: #fff0df;
+  --color-accent-line: #c9d1e3;
+  --color-risk: #9f1b2e;
+  --color-risk-surface: #fff0f1;
+  --color-caution: #794610;
+  --color-caution-surface: #fff3cf;
+  --color-consistent: #166344;
+  --color-consistent-surface: #e9f5ed;
   --font-sans:
     Inter, "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
   --spacing: 0.25rem;
-  --radius-control: 0.5rem;
-  --radius-surface: 0.875rem;
+  --radius-control: 0.75rem;
+  --radius-surface: 1.25rem;
 }
 :root {
-  color-scheme: dark;
-  --action: var(--color-violet);
-  --action-hover: var(--color-white);
-  --background: var(--color-ink);
-  --surface: var(--color-surface);
-  --secondary-background: #08080d;
-  --composer-surface: rgb(16 15 25 / 0.9);
-  --header-glass: rgb(12 11 18 / 0.88);
-  --overlay-glass: rgb(20 18 29 / 0.98);
-  --mesh-color: #b5b1f3;
-  --mesh-opacity: 0.27;
-  --cinematic-opacity: 0.86;
-  --grain-opacity: 0.045;
-  --wordmark-gradient: linear-gradient(
-    90deg,
-    #f5f5fa,
-    #ddd6fe,
-    #a78bfa,
-    #93c5fd,
-    #f5f5fa
-  );
-  --glass-edge: color-mix(in srgb, var(--action) 44%, var(--border));
-  --glass-border: linear-gradient(
-    125deg,
-    var(--glass-edge),
-    var(--border) 35%,
-    var(--border) 62%,
-    var(--glass-edge)
-  );
-  --glint: inset 0 1px rgb(255 255 255 / 0.065);
-  --aurora:
-    radial-gradient(
-      ellipse 29% 11% at 87% 36%,
-      var(--color-film-violet),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 37% 12% at 12% 67%,
-      var(--color-electric-blue),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 45% 22% at 70% 49%,
-      color-mix(in srgb, var(--color-film-violet) 42%, transparent),
-      transparent
-    );
-  --callout-glow:
-    radial-gradient(
-      ellipse at 100% 0%,
-      color-mix(in srgb, var(--color-film-violet) 23%, transparent),
-      transparent 66%
-    ),
-    radial-gradient(
-      ellipse at 0% 100%,
-      color-mix(in srgb, var(--color-electric-blue) 14%, transparent),
-      transparent 64%
-    );
-  --font-display: "Space Grotesk", var(--font-sans);
-  --text: #f5f5fa;
+  color-scheme: light;
+  --background: #fbf8f3;
+  --surface: var(--color-white);
+  --secondary-background: #f1f4f8;
+  --text: var(--color-ink);
   --body: var(--color-body);
   --muted: var(--color-secondary);
   --border: var(--color-rule);
+  --action: #1d4ed8;
+  --action-hover: #133583;
+  --focus-ring: #3068d5;
+  --button-bg: var(--color-orange);
+  --button-fg: var(--color-ink);
+  --glass-edge: #a5b3c9;
+  --overlay-glass: var(--surface);
   --consistent: var(--color-consistent);
   --consistent-bg: var(--color-consistent-surface);
-  --button-bg: linear-gradient(
-    115deg,
-    var(--color-violet-pale),
-    var(--color-violet-deep)
-  );
-  --composer-button-bg: linear-gradient(
-    115deg,
-    var(--color-violet),
-    var(--color-violet-deep)
-  );
-  --button-fg: var(--color-ink);
-  --focus-ring: var(--action);
-  --control-height: 2.75rem;
+  --font-display: "Space Grotesk", var(--font-sans);
+  --control-height: 3rem;
+  --on-navy: #b7c2dd;
+  --glint: none;
+  --shadow: none;
+  --radius-callout: 1.25rem;
   --space-4: 0.25rem;
   --space-8: 0.5rem;
   --space-12: 0.75rem;
@@ -116,79 +57,21 @@
   --space-80: 5rem;
   --space-96: 6rem;
   --space-120: 7.5rem;
-  --gutter: var(--space-16);
-  --space-page: clamp(var(--space-48), 6.67vw, var(--space-96));
-  --space-page-end: clamp(var(--space-64), 8.33vw, var(--space-120));
+  --gutter: clamp(1.25rem, 4.45vw, 4rem);
+  --space-page: clamp(2rem, 4vw, 4rem);
+  --space-page-end: clamp(3rem, 6vw, 5rem);
   --space-section: clamp(var(--space-48), 6.7vw, var(--space-96));
-  --space-content: clamp(var(--space-32), 4vw, var(--space-64));
-  --space-group: clamp(var(--space-24), 3.33vw, var(--space-48));
-  --space-panel-block: clamp(var(--space-24), 3.2vw, var(--space-48));
-  --space-panel-inline: clamp(var(--space-16), 2.8vw, var(--space-48));
+  --space-content: clamp(1.5rem, 3vw, 2rem);
+  --space-group: clamp(1rem, 2.2vw, 1.5rem);
+  --space-panel-block: clamp(1.5rem, 2.5vw, 2rem);
+  --space-panel-inline: clamp(1.5rem, 2.5vw, 2rem);
   --site-header-height: 0px;
   --pad: clamp(1rem, 2.8vw, 2.5rem);
-  --measure: 76rem;
+  --measure: 80rem;
   --radius-callout: 1.125rem;
-  --type-page: clamp(2rem, 3.5vw, 2.75rem);
+  --type-page: clamp(2rem, 3.5vw, 3rem);
   --type-section: clamp(1.5rem, 3vw, 2.25rem);
   --ease: cubic-bezier(0.2, 0.7, 0.25, 1);
   --motion-fast: 160ms;
   --motion-standard: 240ms;
-  --wordmark-period: 10s;
-  --shadow: 0 12px 36px -16px rgb(0 0 0 / 0.65);
-}
-@media (min-width: 600px) {
-  :root {
-    --gutter: var(--space-24);
-  }
-}
-@media (min-width: 900px) {
-  :root {
-    --gutter: var(--space-32);
-  }
-}
-@media (min-width: 1200px) {
-  :root {
-    --gutter: var(--space-48);
-  }
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --background: #faf9ff;
-  --secondary-background: #f4f1fc;
-  --surface: var(--color-white);
-  --composer-surface: rgb(255 255 255 / 0.91);
-  --cinematic-opacity: 0.42;
-  --mesh-color: #7850d4;
-  --mesh-opacity: 0.38;
-  --grain-opacity: 0.025;
-  --color-film-violet: #8544fa;
-  --color-electric-blue: #6585ff;
-  --header-glass: rgb(255 255 255 / 0.88);
-  --overlay-glass: rgb(252 250 255 / 0.98);
-  --wordmark-gradient: linear-gradient(
-    90deg,
-    #312e81,
-    #5b21b6,
-    #7c3aed,
-    #1d4ed8,
-    #312e81
-  );
-  --text: #171128;
-  --color-body: #49435d;
-  --color-secondary: #625b75;
-  --color-rule: #d9d0eb;
-  --color-control-line: #81768d;
-  --color-raised: #f0ebfa;
-  --action: #5b21b6;
-  --action-hover: #451c8a;
-  --color-accent-surface: #eee6ff;
-  --color-accent-line: #d9cbef;
-  --color-risk: #991537;
-  --color-risk-surface: #fcecf0;
-  --color-caution: #775016;
-  --color-caution-surface: #fcf3e3;
-  --color-consistent: #1a654a;
-  --color-consistent-surface: #eaf7ef;
-  --shadow: 0 12px 36px -16px rgb(61 36 103 / 0.27);
-  --glint: inset 0 1px rgb(255 255 255 / 0.8);
 }

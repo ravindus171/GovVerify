@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
@@ -14,8 +14,11 @@ import {
   History,
   LockKeyhole,
   Plus,
+  Link2,
+  Landmark,
   Square,
 } from "lucide-react";
+import { Overlay } from "../components/Overlay";
 import { api, demo } from "../api";
 import { useSession } from "../app/session";
 import { Button } from "../components/ui/button";
@@ -37,9 +40,23 @@ import { reconcile } from "../features/investigation/reducer";
 import { Results } from "../features/investigation/Results";
 import { Assistance } from "../features/investigation/Assistance";
 import { locale } from "../i18n";
-function Content({ input }: { input?: InvestigationInput }) {
+import {
+  quoteParts,
+  type QuoteSpan,
+} from "../features/investigation/highlights";
+function Content({
+  input,
+  spans = [],
+  screenshotText,
+  summary,
+}: {
+  input?: InvestigationInput;
+  spans?: QuoteSpan[];
+  screenshotText?: string;
+  summary?: string | null;
+}) {
   const { t } = useTranslation();
-  const file = input?.kind === "image" ? input.file : null;
+  const file = input?.file;
   const [url, setUrl] = useState("");
   useEffect(() => {
     if (!file) return;
@@ -47,14 +64,32 @@ function Content({ input }: { input?: InvestigationInput }) {
     setUrl(u);
     return () => URL.revokeObjectURL(u);
   }, [file]);
-  return file ? (
-    url ? (
-      <img className="review-image" alt={t("imgAlt")} src={url} />
-    ) : null
-  ) : (
+  const renderText = (value: string, source: QuoteSpan["source"]) => (
     <p className="submitted">
-      {input && input.kind !== "image" ? input.value : t("notAvailable")}
+      {quoteParts(value, source, spans).map((p, i) =>
+        p.highlighted ? <mark key={i}>{p.text}</mark> : p.text,
+      )}
     </p>
+  );
+  return (
+    <>
+      {input?.value && renderText(input.value, "message")}
+      {screenshotText && (
+        <Disclosure title={t("screenshotText")}>
+          {renderText(screenshotText, "screenshot_text")}
+        </Disclosure>
+      )}
+      {file && url && (
+        <img className="review-image" alt={t("imgAlt")} src={url} />
+      )}{" "}
+      {!input && <p>{t("originalUnavailable")}</p>}
+      {!input && summary && (
+        <div>
+          <h3>{t("extractedSummary")}</h3>
+          <p>{summary}</p>
+        </div>
+      )}
+    </>
   );
 }
 function Clarify({
@@ -83,51 +118,70 @@ function Clarify({
   }
   return (
     <section className="panel">
-      <h2>{t("question")}</h2>
-      <p>{s.question.prompt}</p>
+      <span className="section-kicker">{t("question")}</span>
+      <h2>{s.question.prompt}</h2>
       {s.capabilities.clarify ? (
         <>
+          <div className="actions">
+            {s.question.candidates?.map((x) => (
+              <button
+                type="button"
+                className="filter-chip"
+                disabled={busy}
+                aria-pressed={answer === x}
+                key={x}
+                onClick={() => setAnswer(x)}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
           <label htmlFor="answer">{t("answer")}</label>
           <input
             id="answer"
             value={answer}
-            maxLength={1500}
+            maxLength={demo ? 1500 : 300}
+            disabled={busy}
             onChange={(e) => setAnswer(e.target.value)}
           />
-          <Disclosure title={t("correct")}>
-            <select
-              aria-label={t("correct")}
-              value={field}
-              onChange={(e) => setField(e.target.value as typeof field)}
-            >
-              {["sender", "institution", "service", "action"].map((k) => (
-                <option key={k} value={k}>
-                  {t(k)}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="correction">{t(field)}</label>
-            <input
-              id="correction"
-              value={correction}
-              onChange={(e) => setCorrection(e.target.value)}
-              maxLength={500}
-            />
-          </Disclosure>
+          {demo && (
+            <Disclosure title={t("correct")}>
+              <select
+                aria-label={t("correct")}
+                value={field}
+                onChange={(e) => setField(e.target.value as typeof field)}
+              >
+                {["sender", "institution", "service", "action"].map((k) => (
+                  <option key={k} value={k}>
+                    {t(k)}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor="correction">{t(field)}</label>
+              <input
+                id="correction"
+                value={correction}
+                onChange={(e) => setCorrection(e.target.value)}
+                maxLength={500}
+              />
+            </Disclosure>
+          )}
           <div className="actions">
             <Button
               disabled={busy || (!answer.trim() && !correction.trim())}
               onClick={() => finish(false)}
             >
-              {t("resume")}
+              {t(busy ? "loading" : "resume")}
             </Button>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => finish(true)}
-            >
-              {t("dontKnow")}
-            </Button>
+            {demo && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => finish(true)}
+              >
+                {t("dontKnow")}
+              </Button>
+            )}
           </div>
         </>
       ) : (
@@ -144,6 +198,48 @@ const statusIcons = {
   unavailable: CircleMinus,
   skipped: SkipForward,
 };
+function CheckCards({ s }: { s: InvestigationSession }) {
+  const { t } = useTranslation();
+  const phase = s.events.find((e) => e.id === "step-investigate")?.status;
+  return (
+    <div className="check-cards">
+      {(
+        [
+          [
+            Link2,
+            "websiteCheck",
+            ["verify_domain", "detect_lookalike", "check_web_risk"],
+          ],
+          [
+            Landmark,
+            "serviceCheckTitle",
+            [
+              "lookup_service",
+              "lookup_institution",
+              "lookup_procedure",
+              "verify_channel",
+            ],
+          ],
+        ] as const
+      ).map(([Icon, key, tools]) => {
+        const events = s.events.filter((e) =>
+          (tools as readonly string[]).includes(e.tool),
+        );
+        let status = phase === "done" ? "notAvailable" : "pending";
+        if (events.length) status = phase === "done" ? "done" : "running";
+        if (events.some((e) => e.status === "unavailable")) status = "limited";
+        return (
+          <section className="panel" key={key}>
+            <Icon size={22} />
+            <h3>{t(key)}</h3>
+            <span className="pill">{t(status)}</span>
+            {events.length > 0 && <p>{events[events.length - 1].detail}</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 function Timeline({ s }: { s: InvestigationSession }) {
   const { t } = useTranslation();
   return (
@@ -163,11 +259,41 @@ function Timeline({ s }: { s: InvestigationSession }) {
               </span>
               <details className="event-details">
                 <summary>
-                  <strong>{e.tool}</strong>
+                  <strong>
+                    {t(e.tool, { defaultValue: e.tool.replaceAll("_", " ") })}
+                  </strong>
                   <span className="pill">{t(e.status)}</span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </summary>
-                <p>{e.detail || t("notAvailable")}</p>
+                <p>
+                  {e.status === "toolError"
+                    ? t(e.detail || "providerUnavailable")
+                    : e.detail || t("notAvailable")}
+                </p>
+                {e.parallel !== undefined && (
+                  <p>{t(e.parallel ? "parallelChecks" : "agentChecks")}</p>
+                )}
+                {e.reviewRound !== undefined && (
+                  <p>
+                    {t("reviewRounds")} · {e.reviewRound} ·{" "}
+                    {t(e.reviewEnough ? "reviewEnough" : "reviewContinues")}
+                  </p>
+                )}
+                {!!e.reviewGaps?.length && (
+                  <p>
+                    {t("reviewGaps")} ·{" "}
+                    {e.reviewGaps.map((g) => g.replaceAll("_", " ")).join(", ")}
+                  </p>
+                )}
+                {!!e.reviewRequests?.length && (
+                  <ul>
+                    {e.reviewRequests.map((r, i) => (
+                      <li key={i}>
+                        {r.check.replaceAll("_", " ")} · {r.value}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </details>
             </li>
           );
@@ -180,6 +306,8 @@ function Timeline({ s }: { s: InvestigationSession }) {
 function Workspace({ id }: { id: string }) {
   const { t } = useTranslation(),
     { active } = useSession();
+  const navigate = useNavigate(),
+    [confirm, setConfirm] = useState("");
   const cache = active?.initial.id === id ? active.cache : null;
   const [initial] = useState(() => cache?.current ?? null);
   const [s, dispatch] = useReducer(reconcile, initial),
@@ -209,14 +337,25 @@ function Workspace({ id }: { id: string }) {
         if (c.signal.aborted) return;
         accept(current);
         const cursor = latest.current!;
-        if (!terminal(cursor.status) && cursor.status !== "clarification")
+        const replay = !demo && !cursor.events.length;
+        if (
+          replay ||
+          (!terminal(cursor.status) && cursor.status !== "clarification")
+        )
           await api.watch(
             id,
             cursor.revision,
             (next) => {
-              if (!c.signal.aborted) accept(next);
+              if (
+                !c.signal.aborted &&
+                ((!terminal(cursor.status) &&
+                  cursor.status !== "clarification") ||
+                  next.status === cursor.status)
+              )
+                accept(next);
             },
             c.signal,
+            cursor,
           );
       } catch (e) {
         if (!c.signal.aborted) setErr(errorKey(e));
@@ -250,11 +389,9 @@ function Workspace({ id }: { id: string }) {
     }
   }
   const newLink = (
-    <Button asChild variant="outline">
-      <Link to="/">
-        <Plus size={16} />
-        {t("startNew")}
-      </Link>
+    <Button variant="outline" onClick={() => setConfirm("new")}>
+      <Plus size={16} />
+      {t(s?.status === "clarification" ? "leave" : "startNew")}
     </Button>
   );
   const expired = s?.status === "expired" || err === "expired",
@@ -273,10 +410,43 @@ function Workspace({ id }: { id: string }) {
             <FileSearch size={17} />
             {t("localSession")}
           </span>
-          <h1>{t("workspace")}</h1>
+          <h1>
+            {t(
+              s?.status === "clarification"
+                ? "clarification"
+                : s?.result
+                  ? "investigationResult"
+                  : "checking",
+            )}
+          </h1>
         </div>
         {newLink}
       </div>
+      {confirm && (
+        <Overlay
+          title={t(confirm === "stop" ? "waitStop" : "startNew")}
+          onClose={() => setConfirm("")}
+        >
+          <p>{t(confirm === "stop" ? "stopInfo" : "leaveInfo")}</p>
+          <div className="actions">
+            <Button variant="outline" onClick={() => setConfirm("")}>
+              {t("cancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                setConfirm("");
+                if (confirm === "new") navigate("/verify");
+                else {
+                  ctrl.current?.abort();
+                  setStopped(true);
+                }
+              }}
+            >
+              {t(confirm === "stop" ? "waitStop" : "leave")}
+            </Button>
+          </div>
+        </Overlay>
+      )}
       {expired || missing ? (
         <section className="panel">
           <h2>{t(expired ? "expired" : "unknownSession")}</h2>
@@ -292,6 +462,27 @@ function Workspace({ id }: { id: string }) {
             />
           )}{" "}
           {!s && !err && <Loading />}
+          {s && !demo && !s.result && s.status !== "clarification" && (
+            <ol className="process-tracker" aria-label={t("activity")}>
+              {["extract", "investigate", "review", "decide", "explain"].map(
+                (k) => {
+                  const status =
+                    s.events.find((e) => e.id === "step-" + k)?.status ??
+                    "pending";
+                  return (
+                    <li
+                      key={k}
+                      data-state={status}
+                      aria-current={status === "running" ? "step" : undefined}
+                    >
+                      {t(k)}
+                      <small className="sr-only"> · {t(status)}</small>
+                    </li>
+                  );
+                },
+              )}
+            </ol>
+          )}
           {s && (
             <div className="workspace-grid">
               <div className="stack">
@@ -323,14 +514,24 @@ function Workspace({ id }: { id: string }) {
                   <>
                     {s.result &&
                       ["completed", "partial"].includes(s.status) && (
-                        <Results result={s.result} />
+                        <Results result={s.result}>
+                          <Assistance s={s} />
+                        </Results>
                       )}{" "}
                     {s.status === "failed" && (
-                      <Notice>{t("networkFail")}</Notice>
+                      <Notice>{t(s.failure ?? "providerUnavailable")}</Notice>
                     )}
                     {s.status === "clarification" && (
                       <Clarify s={s} send={clarify} busy={busy} />
                     )}
+                    {!s.result && s.status === "investigating" && !demo && (
+                      <CheckCards s={s} />
+                    )}
+                    {s.events
+                      .filter((e) => e.tool === "notice")
+                      .map((e) => (
+                        <Notice key={e.id}>{e.detail}</Notice>
+                      ))}
                     {s.result ? (
                       <div className="activity-done">
                         <Disclosure title={t("activity")}>
@@ -343,16 +544,12 @@ function Workspace({ id }: { id: string }) {
                     {!terminal(s.status) && s.status !== "clarification" && (
                       <Button
                         variant="outline"
-                        onClick={() => {
-                          ctrl.current?.abort();
-                          setStopped(true);
-                        }}
+                        onClick={() => setConfirm("stop")}
                       >
                         <Square size={14} />
                         {t("waitStop")}
                       </Button>
                     )}
-                    {s.result && <Assistance s={s} />}
                   </>
                 )}
               </div>
@@ -360,8 +557,14 @@ function Workspace({ id }: { id: string }) {
                 <section>
                   <h2>{t("submitted")}</h2>
                   <Content
+                    summary={s.claims?.context}
+                    spans={s.result?.spans}
+                    screenshotText={s.claims?.screenshotText}
                     input={active?.initial.id === id ? active.input : undefined}
                   />
+                  <p>
+                    <Link to="/emergency">{t("emergency")}</Link>
+                  </p>
                   <small className="icon-line">
                     <LockKeyhole size={14} />
                     {t("localSession")}
@@ -371,15 +574,40 @@ function Workspace({ id }: { id: string }) {
                   <section>
                     <h2>{t("claims")}</h2>
                     <dl className="spec">
-                      {Object.entries(s.claims).map(([k, v]) => (
-                        <div key={k}>
-                          <dt>{t(k)}</dt>
-                          <dd>
-                            {(Array.isArray(v) ? v.join("\n") : v) ||
-                              t("unknown")}
-                          </dd>
-                        </div>
-                      ))}
+                      {Object.entries(s.claims)
+                        .filter(
+                          ([k, v]) =>
+                            (k !== "screenshotText" &&
+                              typeof v !== "boolean" &&
+                              v !== undefined) ||
+                            ((k === "alreadyActed" || k === "confirmation") &&
+                              v === true),
+                        )
+                        .map(([k, v]) => (
+                          <div key={k}>
+                            <dt>
+                              {t(
+                                k === "alreadyActed"
+                                  ? "interactionReported"
+                                  : k,
+                              )}
+                            </dt>
+                            <dd>
+                              {(Array.isArray(v)
+                                ? v.join("\n")
+                                : typeof v === "boolean"
+                                  ? t("yes")
+                                  : k === "messageLanguage"
+                                    ? t("language_" + v, {
+                                        defaultValue: String(v),
+                                      })
+                                    : v === "pressureDetected" ||
+                                        v === "detailsRequested"
+                                      ? t(v)
+                                      : v) || t("unknown")}
+                            </dd>
+                          </div>
+                        ))}
                     </dl>
                   </section>
                 )}

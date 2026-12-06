@@ -9,7 +9,14 @@ import type {
   ReportDraft,
 } from "../domain/models";
 export interface VerificationApi {
-  health(signal: AbortSignal): Promise<{ status: "ok" | "degraded" }>;
+  health(
+    signal: AbortSignal,
+  ): Promise<{
+    status: "ok" | "degraded";
+    aiConfigured?: boolean;
+    riskConfigured?: boolean;
+    basicFallback?: boolean;
+  }>;
   create(
     input: InvestigationInput,
     language: Locale,
@@ -22,6 +29,7 @@ export interface VerificationApi {
     revision: number,
     update: (s: InvestigationSession) => void,
     signal: AbortSignal,
+    snapshot?: InvestigationSession,
   ): Promise<void>;
   clarify(
     id: string,

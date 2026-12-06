@@ -1,239 +1,100 @@
 import { z } from "zod";
-import {
-  ApiError,
-  draftSchema,
-  followSchema,
-  guidanceSchema,
-  serviceSchema,
-  sessionSchema,
-  type InvestigationSession,
-  type Locale,
-} from "../domain/models";
-import { terminal } from "../domain/safety";
-import { delay, type VerificationApi } from "./contract";
-const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
-const path = (id: string, suffix: string) =>
-  "/api/investigations/" + encodeURIComponent(id) + "/" + suffix;
-const sessionDTO = z.object({ session: sessionSchema });
-export function mapSession(value: unknown) {
-  const parsed = sessionDTO.safeParse(value);
-  if (!parsed.success) throw new ApiError("badResponse");
-  return parsed.data.session;
-}
-async function request<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  signal: AbortSignal,
-  body?: FormData | object,
-  language?: Locale,
-): Promise<T> {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  signal.throwIfAborted();
-  signal.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(abort, 15000);
-  try {
-    const json = body !== undefined && !(body instanceof FormData);
-    const response = await fetch(base + path, {
-      method: body === undefined ? "GET" : "POST",
-      credentials: "include",
-      cache: "no-store",
-      redirect: "error",
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        ...(language ? { "Accept-Language": language } : {}),
-        ...(json ? { "Content-Type": "application/json" } : {}),
-        ...(body !== undefined ? { "X-GovVerify-Request": "1" } : {}),
-      },
-      body:
-        body instanceof FormData
-          ? body
-          : body === undefined
-            ? undefined
-            : JSON.stringify(body),
-    });
-    if (!response.ok)
-      throw new ApiError(
-        response.status === 410
-          ? "expired"
-          : response.status === 404
-            ? "notFound"
-            : response.status === 501
-              ? "unavailableFeature"
-              : "networkFail",
-      );
-    const value: unknown = await response.json().catch(() => {
-      throw new ApiError("badResponse");
-    });
-    const parsed = schema.safeParse(value);
-    if (!parsed.success) throw new ApiError("badResponse");
-    return parsed.data;
-  } catch (err) {
-    if (signal.aborted) throw err;
-    if (controller.signal.aborted) throw new ApiError("timeout");
-    throw err instanceof ApiError ? err : new ApiError("networkFail");
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", abort);
-  }
-}
-function stream(
-  id: string,
-  revision: number,
-  update: (s: InvestigationSession) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    signal.throwIfAborted();
-    let source: EventSource | undefined;
-    let retries = 0;
-    let reconnect: ReturnType<typeof setTimeout>;
-    let latest = revision;
-    const cleanup = () => {
-      source?.close();
-      clearTimeout(reconnect);
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", abort);
-    };
-    const fail = (err: unknown) => {
-      cleanup();
-      reject(err);
-    };
-    const abort = () => fail(new DOMException("Aborted", "AbortError"));
-    const timeout = setTimeout(() => fail(new ApiError("timeout")), 90000);
-    signal.addEventListener("abort", abort, { once: true });
-    function connect() {
-      source = new EventSource(base + path(id, "events") + "?after=" + latest, {
-        withCredentials: true,
-      });
-      source.onmessage = (e) => {
-        try {
-          const s = mapSession(JSON.parse(e.data));
-          if (s.id !== id) throw new ApiError("badResponse");
-          if (s.revision <= latest) return;
-          latest = s.revision;
-          update(s);
-          if (terminal(s.status) || s.status === "clarification") {
-            cleanup();
-            resolve();
-          }
-        } catch {
-          fail(new ApiError("badResponse"));
-        }
-      };
-      source.onerror = () => {
-        source?.close();
-        if (++retries > 2) {
-          fail(new ApiError("networkFail"));
-          return;
-        }
-        reconnect = setTimeout(connect, retries * 600);
-      };
-    }
-    connect();
-  });
-}
+import { ApiError } from "../domain/models";
+import type { VerificationApi } from "./contract";
+import { charLimit, imageMB } from "../domain/safety";
+import { created, initial, path, read, watch } from "./investigation";
+import { guidance, serviceDetail, services } from "./registry";
+import { request } from "./transport";
+
 export const httpApi: VerificationApi = {
-  health(signal) {
-    return request(
+  async health(signal) {
+    const data = await request(
       "/api/health",
-      z.object({ status: z.enum(["ok", "degraded"]) }),
+      z.object({
+        status: z.enum(["ok", "degraded"]),
+        gemini_key_set: z.boolean(),
+        web_risk_key_set: z.boolean(),
+        no_ai_fallback: z.boolean(),
+      }),
       signal,
     );
+    return {
+      status: data.status,
+      aiConfigured: data.gemini_key_set,
+      riskConfigured: data.web_risk_key_set,
+      basicFallback: data.no_ai_fallback,
+    };
   },
-  async create(input, language, _fixture, signal) {
-    let body: FormData | object;
-    if (input.kind === "image") {
-      const f = new FormData();
-      f.append("image", input.file, "reviewed.png");
-      f.append("preferred_language", language);
-      f.append("kind", "image");
-      body = f;
-    } else {
-      body = {
-        kind: input.kind,
-        content: input.value,
-        preferred_language: language,
-      };
-    }
-    return (
-      await request("/api/investigate", sessionDTO, signal, body, language)
-    ).session;
-  },
-  async read(id, signal) {
-    const s = (await request(path(id, "result"), sessionDTO, signal)).session;
-    if (s.id !== id) throw new ApiError("badResponse");
-    return s;
-  },
-  async watch(id, revision, update, signal) {
-    if (import.meta.env.VITE_API_SSE === "true")
-      return stream(id, revision, update, signal);
-    for (let i = 0; i < 40; i++) {
-      await delay(1500, signal);
-      const s = await this.read(id, signal);
-      if (s.revision <= revision) continue;
-      revision = s.revision;
-      update(s);
-      if (terminal(s.status) || s.status === "clarification") return;
-    }
-    throw new ApiError("timeout");
-  },
-  async clarify(id, data, language, signal) {
-    const s = (
-      await request(path(id, "clarify"), sessionDTO, signal, {
-        question_id: data.questionId,
-        answer: data.answer,
-        corrections: data.corrections,
-        preferred_language: language,
-      })
-    ).session;
-    if (s.id !== id) throw new ApiError("badResponse");
-    return s;
-  },
-  follow(id, question, language, signal) {
-    return request(path(id, "follow-up"), followSchema, signal, {
-      question,
-      preferred_language: language,
-    });
-  },
-  draft(id, kind, language, signal) {
-    return request("/api/report-draft", draftSchema, signal, {
-      investigation_id: id,
-      kind,
-      preferred_language: language,
-    });
-  },
-  async services(language, signal) {
-    return (
-      await request(
-        "/api/services",
-        z.object({ services: z.array(serviceSchema) }),
-        signal,
-        undefined,
-        language,
+  async create(input, _lang, _fixture, signal) {
+    if (
+      (!input.value?.trim() && !input.file) ||
+      Array.from(input.value ?? "").length > charLimit ||
+      Array.from(input.serviceHint ?? "").length > 300 ||
+      Array.from(input.citizenNote ?? "").length > 1000
+    )
+      throw new ApiError("invalidInput");
+    if (input.file) {
+      if (input.file.size > imageMB * 1024 * 1024)
+        throw new ApiError("tooLarge");
+      if (
+        !input.file.size ||
+        !["image/png", "image/jpeg", "image/webp"].includes(input.file.type)
       )
-    ).services;
-  },
-  service(id, language, signal) {
-    return request(
-      "/api/services/" + encodeURIComponent(id),
-      serviceSchema,
-      signal,
-      undefined,
-      language,
+        throw new ApiError("invalidImage");
+    }
+    const body = new FormData();
+    if (input.value) body.set("text", input.value);
+    if (input.file) body.set("image", input.file, "reviewed.png");
+    body.set("mode", input.mode ?? "fast");
+    if (input.serviceHint) body.set("service_hint", input.serviceHint);
+    if (input.citizenNote) body.set("citizen_note", input.citizenNote);
+    return initial(
+      (await request("/api/investigate", created, signal, body)).id,
     );
   },
-  guidance(scenario, language, signal) {
-    return request(
-      "/api/guidance?scenario=" + encodeURIComponent(scenario),
-      guidanceSchema,
-      signal,
-      undefined,
-      language,
-    );
+  read,
+  watch,
+  async clarify(id, data, _lang, signal) {
+    if (!data.answer?.trim() || Array.from(data.answer.trim()).length > 300)
+      throw new ApiError("clearQuestion");
+    const next = await request(path(id, "clarify"), created, signal, {
+      answer: data.answer.trim(),
+    });
+    if (next.id !== id) throw new ApiError("badResponse");
+    return initial(id);
   },
+  async follow(id, question, _lang, signal) {
+    if (!question.trim() || Array.from(question).length > 1000)
+      throw new ApiError("invalidInput");
+    const data = await request(
+      path(id, "follow-up"),
+      z.object({ answer: z.string() }),
+      signal,
+      { question },
+    );
+    return { text: data.answer, references: [] };
+  },
+  async draft(id, kind, _lang, signal) {
+    if (kind !== "report") throw new ApiError("unavailableFeature");
+    const data = await request(
+      "/api/report-draft",
+      z.object({
+        subject: z.string(),
+        body: z.string(),
+        note: z.string(),
+        recipients: z.array(
+          z.object({ name: z.string(), contact: z.string() }),
+        ),
+      }),
+      signal,
+      { investigation_id: id },
+    );
+    return { ...data, text: data.body, language: "en" };
+  },
+  services: (_lang, signal) => services(signal),
+  service: (id, _lang, signal) => serviceDetail(id, signal),
+  guidance: (scenario, _lang, signal) => guidance(scenario, signal),
   release() {
-    /* Temporary state is held by the consumer. No server cancellation endpoint is assumed. */
+    /* The backend owns expiry. */
   },
 };

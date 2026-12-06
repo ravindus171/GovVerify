@@ -180,6 +180,14 @@ export function Evidence({ items }: { items: EvidenceSource[] }) {
                   [t("reviewed"), date(e.reviewed)],
                   [t("version"), e.version ?? t("unknown")],
                   [t("approval"), t(e.approval)],
+                  ...(e.directlyFetched === undefined
+                    ? []
+                    : [
+                        [
+                          t("evidenceAccess"),
+                          t(e.directlyFetched ? "directFetch" : "indexedOnly"),
+                        ],
+                      ]),
                   [t("related"), e.related.join(", ") || t("unknown")],
                 ].map(([a, b]) => (
                   <div key={a}>

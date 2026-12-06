@@ -2,288 +2,263 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowUpRight,
-  FileSearch,
-  Image,
+  ArrowRight,
   Link2,
   LockKeyhole,
-  MessageSquareText,
+  SlidersHorizontal,
+  Zap,
+  Layers,
 } from "lucide-react";
 import { api, demo } from "../../api";
-import { cases, exampleURL, type CaseId } from "../../api/fixtures";
 import { examplesEnabled } from "../../app/config";
+import { cases, exampleURL } from "../../api/fixtures";
 import { useSession } from "../../app/session";
 import { Button } from "../../components/ui/button";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "../../components/ui/tabs";
 import { ErrorBox, errorKey } from "../../components/common";
+import { Overlay } from "../../components/Overlay";
 import { ApiError, type InvestigationInput } from "../../domain/models";
 import { charLimit, webUrl } from "../../domain/safety";
 import { locale } from "../../i18n";
 import { ImageEditor, type EditorHandle } from "./ImageEditor";
+import { LeaveGuard } from "../../components/LeaveGuard";
 
+const actedNote = "I already paid or clicked";
 export function VerificationComposer() {
   const { t, i18n } = useTranslation(),
     { setActive } = useSession(),
     navigate = useNavigate(),
     location = useLocation();
   const seed =
-    import.meta.env.DEV && demo
+    demo && import.meta.env.DEV
       ? cases.find(([id]) => id === location.state?.devScenario)
       : undefined;
-  const initialKind: InvestigationInput["kind"] =
-    seed && ["url", "image"].includes(location.state?.format)
-      ? location.state.format
-      : "text";
-  const [kind, setKind] = useState(initialKind),
-    [content, setContent] = useState(
-      seed && initialKind === "text" ? seed[1] : "",
-    ),
-    [url, setUrl] = useState(seed && initialKind === "url" ? exampleURL : ""),
-    [fixture, setFixture] = useState<CaseId | null>(seed?.[0] ?? null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const request = useRef<AbortController | null>(null),
-    editor = useRef<EditorHandle>(null),
-    input = useRef<HTMLTextAreaElement>(null),
-    confirm = useRef<HTMLDialogElement>(null);
-  const [imageVersion, setImageVersion] = useState(0);
-  const [seedImage, setSeedImage] = useState(!!seed && initialKind === "image");
+  const [text, setText] = useState(
+    seed
+      ? location.state?.format === "url"
+        ? exampleURL
+        : location.state?.format === "image"
+          ? ""
+          : seed[1]
+      : "",
+  );
+  const [mode, setMode] = useState<"fast" | "agent">("fast"),
+    [hint, setHint] = useState<string>(location.state?.service ?? ""),
+    [acted, setActed] = useState(false);
+  const [citizenNote, setCitizenNote] = useState("");
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [version, setVersion] = useState(0),
+    [modal, setModal] = useState(""),
+    [attached, setAttached] = useState(
+      !!seed && location.state?.format === "image",
+    );
+  const editor = useRef<EditorHandle>(null),
+    syntheticImage = useRef(!!seed && location.state?.format === "image"),
+    submitted = useRef(false),
+    request = useRef<AbortController | null>(null),
+    field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => () => request.current?.abort(), []);
-  function switchKind(next: InvestigationInput["kind"]) {
-    setKind(next);
-    setFixture(null);
-    setSeedImage(false);
+  const dirty = !!(
+    text.trim() ||
+    attached ||
+    acted ||
+    hint ||
+    citizenNote.trim()
+  );
+  function sample() {
+    setVersion((v) => v + 1);
+    setAttached(false);
+    setText(cases[0][1]);
+    setModal("");
     setError("");
-  }
-  function loadExample() {
-    confirm.current?.close();
-    setImageVersion((n) => n + 1);
-    setKind("text");
-    setSeedImage(false);
-    setContent(cases[0][1]);
-    setUrl("");
-    setFixture(cases[0][0]);
-    setError("");
-    requestAnimationFrame(() => input.current?.focus());
-  }
-  function tryExample() {
-    if (content.length || url.length || editor.current?.hasContent())
-      confirm.current?.showModal();
-    else loadExample();
+    field.current?.focus();
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
+    const c = new AbortController();
+    request.current = c;
     setBusy(true);
     setError("");
     try {
-      let value: InvestigationInput;
-      if (kind === "image") {
-        if (!editor.current) throw new ApiError("noImage");
-        value = { kind, file: await editor.current.export() };
-      } else {
-        const raw = kind === "text" ? content : url;
-        if (
-          !raw.trim() ||
-          raw.length > charLimit ||
-          (kind === "url" && !webUrl(raw))
-        )
-          throw new ApiError(kind === "text" ? "badText" : "badUrl");
-        value = { kind, value: raw };
+      const raw = text.trim(),
+        file = editor.current?.hasContent()
+          ? await editor.current.export()
+          : undefined;
+      if ((!raw && !file) || text.length > charLimit)
+        throw new ApiError("invalidInput");
+      const value: InvestigationInput = raw
+        ? { kind: webUrl(raw) ? "url" : "text", value: raw, file }
+        : { kind: "image", file: file! };
+      value.mode = mode;
+      value.serviceHint = hint.trim();
+      value.citizenNote = [acted ? actedNote : "", citizenNote.trim()]
+        .filter(Boolean)
+        .join("\n");
+      const fixture = file
+        ? syntheticImage.current && !raw
+          ? (seed?.[0] ?? null)
+          : null
+        : (cases.find(([, message]) => message === raw)?.[0] ??
+          (raw === exampleURL ? (seed?.[0] ?? "traffic") : null));
+      const initial = await api.create(value, locale(), fixture, c.signal);
+      if (!c.signal.aborted) {
+        submitted.current = true;
+        setActive({ initial, input: value, cache: { current: initial } });
+        navigate("/investigation/" + initial.id);
       }
-      const selectedCase =
-        fixture ??
-        (value.kind === "text"
-          ? cases.find(([, message]) => message === value.value)?.[0]
-          : value.kind === "url" && value.value === exampleURL
-            ? "traffic"
-            : null);
-      if (demo && !selectedCase)
-        throw new ApiError(examplesEnabled ? "unmatched" : "mockUnavailable");
-      const initial = await api.create(
-        value,
-        locale(),
-        selectedCase ?? null,
-        controller.signal,
-      );
-      if (controller.signal.aborted) return;
-      setActive({ initial, input: value, cache: { current: initial } });
-      navigate("/investigation/" + initial.id);
-    } catch (err) {
-      if (!controller.signal.aborted) setError(errorKey(err));
+    } catch (e) {
+      if (!c.signal.aborted) setError(errorKey(e));
     } finally {
       request.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (!c.signal.aborted) setBusy(false);
     }
   }
-  const serviceName =
-    typeof location.state?.service === "string" ? location.state.service : "";
-
   return (
     <div className="home-workspace">
       <form
-        id="verification-form"
         className="verification-form"
+        id="verification-form"
         onSubmit={submit}
         noValidate
-        aria-labelledby="verification-heading"
+        aria-label={t("beginCheck")}
       >
-        <h2 id="verification-heading" className="sr-only">
-          {t("formHeading")}
-        </h2>
-        <Tabs value={kind} onValueChange={(v) => switchKind(v as typeof kind)}>
-          <TabsList className="mode-list" aria-label={t("formIntro")}>
-            {(
-              [
-                ["text", MessageSquareText],
-                ["image", Image],
-                ["url", Link2],
-              ] as const
-            ).map(([k, Icon]) => (
-              <TabsTrigger disabled={busy} value={k} key={k}>
-                <Icon size={15} aria-hidden="true" />
-                {t(k)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div className="input-body">
-            <TabsContent value="text">
-              <div className="field-head">
-                <label htmlFor="message">{t("paste")}</label>
-                <small className="counter">
-                  {t("formatCount", {
-                    countText: content.length.toLocaleString(i18n.language),
-                    limit: charLimit.toLocaleString(i18n.language),
-                  })}
-                </small>
-              </div>
-              <textarea
-                ref={input}
-                id="message"
-                value={content}
-                disabled={busy}
-                maxLength={charLimit}
-                rows={3}
-                aria-describedby={
-                  error === "badText"
-                    ? "form-error privacy-hint"
-                    : "privacy-hint"
-                }
-                aria-invalid={error === "badText"}
-                placeholder={
-                  serviceName
-                    ? t("serviceMsg", { service: serviceName })
-                    : t("placeholder")
-                }
-                onChange={(e) => {
-                  setContent(e.target.value);
-                  setFixture(null);
-                  setError("");
-                }}
-              />
-            </TabsContent>
-            <TabsContent value="url">
-              <label htmlFor="url">{t("urlLabel")}</label>
-              <input
-                id="url"
-                type="url"
-                maxLength={charLimit}
-                aria-describedby={
-                  error === "badUrl"
-                    ? "form-error url-help privacy-hint"
-                    : "url-help privacy-hint"
-                }
-                aria-invalid={error === "badUrl"}
-                value={url}
-                disabled={busy}
-                placeholder={t("urlHint")}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  setFixture(null);
-                  setError("");
-                }}
-              />
-              <small id="url-help">{t("safeLink")}</small>
-            </TabsContent>
-            <TabsContent value="image" forceMount hidden={kind !== "image"}>
-              <ImageEditor
-                key={imageVersion}
-                ref={editor}
-                seedExample={seedImage}
-                busy={busy}
-                onReplace={() => {
-                  setFixture(null);
-                  setError("");
-                }}
-              />
-            </TabsContent>
-            {fixture && (
-              <small className="sample-label" role="status">
-                <FileSearch size={15} />
-                {t("sampleIndicator")}
-              </small>
-            )}
-            <div className="privacy-strip" id="privacy-hint">
-              <LockKeyhole size={16} />
-              <p>{t("privacyHint")}</p>
+        <div className="composer-head">
+          <label htmlFor="message">{t("messageLink")}</label>
+          <small>
+            {text.length.toLocaleString(i18n.language)} /{" "}
+            {charLimit.toLocaleString(i18n.language)}
+          </small>
+        </div>
+        <textarea
+          id="message"
+          ref={field}
+          value={text}
+          maxLength={charLimit}
+          disabled={busy}
+          rows={2}
+          placeholder={t("placeholder")}
+          aria-invalid={error === "invalidInput"}
+          aria-describedby={error ? "form-error privacy-hint" : "privacy-hint"}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError("");
+          }}
+        />
+        {/https?:\/\/|www\.|\[\.\]|\b\w+\.(?:com|lk|org|net)\b/i.test(text) && (
+          <small className="icon-line">
+            <Link2 size={15} />
+            {t("detectedLink")}
+          </small>
+        )}
+        <div className="composer-controls">
+          <ImageEditor
+            ref={editor}
+            key={version}
+            seedExample={
+              version === 0 && !!seed && location.state?.format === "image"
+            }
+            busy={busy}
+            onReplace={(hasImage) => {
+              setError("");
+              syntheticImage.current = false;
+              setAttached(hasImage);
+            }}
+          />
+          <Button type="submit" disabled={busy}>
+            {t(busy ? "starting" : "beginCheck")}
+            <ArrowRight size={18} />
+          </Button>
+        </div>
+        <details className="options" open={hint ? true : undefined}>
+          <summary>
+            <SlidersHorizontal size={15} />
+            {t("options")}
+            <span>{t(mode)}</span>
+          </summary>
+          <fieldset disabled={busy}>
+            <legend className="sr-only">{t("options")}</legend>
+            <div className="mode-options">
+              {(["fast", "agent"] as const).map((k) => {
+                const Icon = k === "fast" ? Zap : Layers;
+                return (
+                  <label key={k}>
+                    <input
+                      type="radio"
+                      name="mode"
+                      checked={mode === k}
+                      onChange={() => setMode(k)}
+                    />
+                    <Icon size={17} />
+                    {t(k)}
+                  </label>
+                );
+              })}
             </div>
-            {error && <ErrorBox id="form-error" code={error} />}
-          </div>
-        </Tabs>
-        <div className="form-actions">
+            <label>
+              {t("optionalService")}
+              <input
+                maxLength={300}
+                value={hint}
+                onChange={(e) => setHint(e.target.value)}
+              />
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={acted}
+                onChange={(e) => setActed(e.target.checked)}
+              />
+              {t("alreadyActed")}
+            </label>
+            <label>
+              {t("citizenNote")}
+              <textarea
+                value={citizenNote}
+                maxLength={1000 - (acted ? actedNote.length + 1 : 0)}
+                rows={3}
+                onChange={(e) => setCitizenNote(e.target.value)}
+              />
+            </label>
+            <Link to="/emergency">{t("emergency")}</Link>
+          </fieldset>
+        </details>
+        <div className="composer-help">
+          <button
+            type="button"
+            onClick={() => setModal("privacy")}
+            id="privacy-hint"
+          >
+            <LockKeyhole size={15} />
+            {t("privacyTitle")}
+          </button>
           {examplesEnabled && (
             <button
               type="button"
-              className="text-action"
               disabled={busy}
-              onClick={tryExample}
+              onClick={() => (dirty ? setModal("sample") : sample())}
             >
               {t("examples")}
             </button>
           )}
-          <Button type="submit" disabled={busy}>
-            {t(
-              busy
-                ? "starting"
-                : ["networkFail", "timeout", "error"].includes(error)
-                  ? "retry"
-                  : "start",
-            )}
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </Button>
         </div>
+        {demo && <small>{t("demoNote")}</small>}
+        {error && <ErrorBox id="form-error" code={error} />}
       </form>
-      <p className="workspace-note">
-        {t("noAccount")}
-        <span aria-hidden="true">·</span>
-        <Link to="/about#privacy">{t("privacyPolicy")}</Link>
-      </p>
-      {demo && <small className="workspace-demo">{t("demoNote")}</small>}
-      <dialog
-        ref={confirm}
-        aria-labelledby="replace-title"
-        aria-describedby="replace-body"
-      >
-        <h2 id="replace-title">{t("replaceTitle")}</h2>
-        <p id="replace-body">{t("replaceBody")}</p>
-        <div className="actions">
-          <Button
-            variant="outline"
-            autoFocus
-            onClick={() => confirm.current?.close()}
-          >
-            {t("cancel")}
-          </Button>
-          <Button onClick={loadExample}>{t("replaceConfirm")}</Button>
-        </div>
-      </dialog>
+      {modal && (
+        <Overlay
+          title={t(modal === "sample" ? "replaceTitle" : "privacyTitle")}
+          onClose={() => setModal("")}
+        >
+          <p>{t(modal === "sample" ? "replaceBody" : "privacyHint")}</p>
+          {modal === "sample" ? (
+            <Button onClick={sample}>{t("replaceConfirm")}</Button>
+          ) : (
+            <Link to="/about#privacy">{t("privacyPolicy")}</Link>
+          )}
+        </Overlay>
+      )}
+      <LeaveGuard dirty={dirty} submitted={submitted} />
     </div>
   );
 }

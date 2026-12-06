@@ -1,11 +1,11 @@
 # Requirements traceability
 
-Status describes frontend ownership. **Implemented** means browser behaviour exists. **Presentation and adapter** means the UI consumes and displays structured data, with deterministic examples available and server implementation unverified.
+Status describes frontend ownership. **Implemented** means browser behaviour exists. **Presentation and adapter** means the UI consumes and displays structured data, through the live adapter or the selected demo transport.
 
 | Priority | ID   | Requirement                          | Frontend delivery                                                                                          |
 | -------- | ---- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| P1       | FR01 | Text, screenshot and URL             | Implemented with separate inputs, validation, preview and bounded requests                                 |
-| P1       | FR02 | Multilingual and code-mixed input    | Implemented with Unicode-preserving input and preferred response language                                  |
+| P1       | FR01 | Text, screenshot and URL             | Implemented with a unified multipart composer, local redaction, validation and bounded requests                                 |
+| P1       | FR02 | Multilingual and code-mixed input    | Implemented with Unicode-preserving input and three interface languages                                  |
 | P1       | FR03 | Preview and redaction                | Implemented with pointer and keyboard rectangles, undo/reset and flattened export                          |
 | P1       | FR08 | Multimodal extraction                | Presentation and adapter for extracted claims. OCR and extraction are backend-owned                        |
 | P1       | FR09 | Urgency and sensitive-data detection | Presentation and adapter for explicit extracted values and limitations                                     |
@@ -35,10 +35,10 @@ Status describes frontend ownership. **Implemented** means browser behaviour exi
 | P2       | FR29 | Directory                            | Implemented search/filter, empty/loading/error states, coverage and details                                |
 | P2       | FR30 | Follow-up                            | Implemented temporary questions, suggested prompts, retry, referenced answers and stable verdict           |
 
-See [backlog](backlog.md) for FR05, FR06, FR07, FR31 and FR35–FR39.
+QR payloads from the backend render as inert text. The restricted campaign review queue supports approval and rejection. See [backlog](backlog.md) for deferred work.
 
 ## Verification scope
 
-Automated testing is temporarily deferred for the stabilization phase. Removed test sources and configurations are recoverable from Git commit b08e98b. This refinement uses TypeScript checking, the production build and focused manual browser review. No automated tests were run or added for this change.
+Run `npm run test:contract` for the frontend request/response regressions. The refinement was also exercised against the FastAPI backend in no-AI fallback mode. Browser checks covered local redaction, clarification, reports, interrupted streams, campaign review, keyboard dismissal and translated layouts from 320 to 1440 pixels. Campaign review mutations used isolated fixtures.
 
-Real backend interoperability, verified government coverage, translation sign-off and a formal accessibility audit remain pending.
+Approved government coverage, native-speaker sign-off and a formal accessibility audit remain deployment dependencies.

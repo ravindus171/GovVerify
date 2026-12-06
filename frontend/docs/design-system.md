@@ -1,33 +1,20 @@
 # GovVerify design system
 
-The shared shell aligns navigation, page content and footer to a 76rem maximum width. At 1024px and above, the hero pairs a left-aligned introduction with the verification composer in a 42:58 split. Below that width, the introduction is centered above a full-width composer. Investigation, service and guidance pages use quieter surfaces so that evidence, actions and limitations remain easy to read.
+The light theme’s white navigation, cream pages and navy editorial sections share a centered 80rem content width. The homepage places the working composer beside a lifestyle photograph. At narrow widths the composer comes first. The dedicated verification page pairs the same form with privacy guidance and an explanation of the checks.
 
-## Theme and typography
+| Role | Value |
+| --- | --- |
+| Ink, hero and footer | `#0B1B3F` |
+| Page and cards | `#FBF8F3`, `#FFFFFF` |
+| Body support on light and dark surfaces | `#51607F`, `#B7C2DD` |
+| Primary action | `#FF8A1F` with navy text |
+| Evidence highlight | Accent surface, `#FFF0DF` in light mode |
+| Links | `#1D4ED8` |
 
-The Tailwind theme and semantic CSS variables live in `src/styles/tokens.css`. Shared components use `src/styles.css`. Landing-page sections use `src/styles/home.css`.
+Space Grotesk, Inter and the local Noto Sinhala and Tamil fonts provide the display and reading styles. Spacing, radius, type and color tokens live in `src/styles/tokens.css`. Component states have text labels, keyboard focus outlines and icons. The native dialog handles modal focus and Escape. The editor supports both pointer redaction and keyboard entry of rectangle coordinates.
 
-| Role | Dark | Light |
-| --- | --- | --- |
-| Page | `#000000` | `#FAF9FF` |
-| Surface | `#101018` | `#FFFFFF` |
-| Primary text | `#F5F5FA` | `#171128` |
-| Action text | `#C4B5FD` | `#5B21B6` |
-| Mesh | `#B5B1F3` | `#7850D4` |
+The built-in image generator produced `public/checking-together.jpg`. The prompt requested a portrait documentary photograph of a Sri Lankan woman in a rust shirt and her mother in a pale patterned blouse reading a smartphone together at a wooden table on a shaded veranda, in natural tropical daylight, without text or branding.
 
-Both themes use a pastel violet primary button with dark text. Risk, uncertainty and supported findings retain their own semantic tokens, icons and labels. The navbar and composer use glass treatments over opaque fallback surfaces.
+The interface uses the light palette throughout. Navy editorial sections and the footer retain their dark background. The header offers language selection and responsive navigation.
 
-Space Grotesk provides display type. Inter and the local Noto Sans Sinhala and Tamil faces support body copy and translated headings. The hero heading scales from 2rem to 3.75rem. Cards reflow, navigation collapses, and translated input tabs can wrap onto a second row.
-
-## Appearance and motion
-
-`public/theme.js` restores appearance before first paint. Dark is the initial theme. The header toggle persists the chosen theme under `govverify.theme`.
-
-The GovVerify wordmark uses a ten-second gradient animation inside the letters. The hero mesh uses scroll position for parallax and signed scroll velocity for spring deformation. It relaxes to its original shape when scrolling stops. The resource section reuses the static mesh.
-
-The footer control saves the decorative motion preference under `govverify.motion`. The operating system’s reduced-motion preference takes precedence. The hero stops updating outside the viewport and when the document is hidden.
-
-## Verification interfaces
-
-The composer supports messages, screenshots and URLs through Radix tabs. Screenshot editing supports pointer selection and keyboard coordinate entry. The example action requires `VITE_ENABLE_EXAMPLES=true` and asks before replacing content.
-
-The investigation timeline renders the session’s events. Findings link to their evidence records. Follow-up and draft controls follow the capabilities returned with the session. Demo labels, privacy guidance and verdict limitations remain visible in context.
+The refinement uses a 1280px maximum container, responsive gutters from 20px to 64px, 24px card gaps, and 24–32px card padding. Service cards distinguish evidence coverage from review status. Emergency guidance emphasizes the first protective step, followed by recovery instructions and reviewed destinations. Dialogs keep dismissal controls in view while their content scrolls.

@@ -8,7 +8,13 @@ import {
   Landmark,
   ScanLine,
   Search,
+  IdCard,
+  CarFront,
+  Receipt,
+  Droplets,
+  Zap,
 } from "lucide-react";
+import { webUrl } from "../domain/safety";
 import { api, demo } from "../api";
 import { locale } from "../i18n";
 import {
@@ -17,9 +23,24 @@ import {
   LanguageNote,
   Loading,
   Notice,
+  References,
   useResource,
 } from "../components/common";
 import { Button } from "../components/ui/button";
+function ServiceIcon({ id }: { id: string }) {
+  const Icon = /passport|clearance/.test(id)
+    ? IdCard
+    : /revenue|vehicle|traffic/.test(id)
+      ? CarFront
+      : /water/.test(id)
+        ? Droplets
+        : /electric/.test(id)
+          ? Zap
+          : /tax|rates/.test(id)
+            ? Receipt
+            : Landmark;
+  return <Icon size={24} aria-hidden="true" />;
+}
 export function Services() {
   const { t } = useTranslation(),
     lang = locale();
@@ -43,7 +64,7 @@ export function Services() {
             <Landmark size={17} />
             {t("serviceGuide")}
           </span>
-          <h1>{t("services")}</h1>
+          <h1>{t("findService")}</h1>
           <p>{t("serviceIntro")}</p>
         </div>
       </div>
@@ -62,11 +83,16 @@ export function Services() {
           </span>
         </label>
         <label>
-          {t("category")}
+          {t(demo ? "category" : "institution")}
           <select value={cat} onChange={(e) => setCat(e.target.value)}>
-            {["all", "transport", "identity", "police", "payments"].map((v) => (
+            {[
+              "all",
+              ...new Set(data?.map((s) => s.category).filter(Boolean)),
+            ].map((v) => (
               <option key={v} value={v}>
-                {t(v)}
+                {v === "all"
+                  ? t(demo ? "allCategories" : "allInstitutions")
+                  : t(v)}
               </option>
             ))}
           </select>
@@ -79,7 +105,7 @@ export function Services() {
       ) : !visible.length ? (
         <section className="empty-state">
           <Search size={28} />
-          <h2>{t("noRecords")}</h2>
+          <h2>{t(data?.length ? "noRecords" : "emptyData")}</h2>
           <Button
             variant="outline"
             onClick={() => {
@@ -95,7 +121,7 @@ export function Services() {
           {visible.map((s) => (
             <article className="service-card" key={s.id}>
               <div className="service-meta">
-                <span className="service-category">{t(s.category)}</span>
+                <ServiceIcon id={s.id} />
                 <ChevronRight size={17} aria-hidden="true" />
               </div>
               <div>
@@ -105,22 +131,34 @@ export function Services() {
                   </Link>
                 </h2>
                 <p>{s.institution}</p>
+                <p className="coverage-description">
+                  {t("coverage_" + s.description.replaceAll(" ", "_"), {
+                    defaultValue: s.description,
+                  })}
+                </p>
                 <LanguageNote language={s.language} />
               </div>
-              <span className="pill">
-                <span className="sr-only">{t("coverage")} · </span>
-                {t(
-                  s.covered
-                    ? demo
-                      ? "covered"
-                      : "coveredReal"
-                    : "unavailable",
-                )}
-              </span>
+              <div className="service-card-footer">
+                <span className="review-state">
+                  {t("reviewStatus")} ·{" "}
+                  {t("review_" + (s.reviewStatus ?? "unknown"), {
+                    defaultValue: t("unknown"),
+                  })}
+                </span>
+                <span className="text-link" aria-hidden="true">
+                  {t("details")} <ChevronRight size={16} />
+                </span>
+              </div>
             </article>
           ))}
         </div>
       )}
+      <aside className="notice">
+        <Landmark size={20} />
+        <div>
+          {t("aboutLimits")} <Link to="/verify">{t("beginCheck")}</Link>
+        </div>
+      </aside>
     </>
   );
 }
@@ -137,6 +175,7 @@ export function Service() {
   );
   return (
     <>
+      {!s && <h1>{t("serviceGuide")}</h1>}
       <Link className="text-link back" to="/services">
         <ChevronLeft size={15} />
         {t("back")}
@@ -157,9 +196,10 @@ export function Service() {
               <p>{s.institution}</p>
             </div>
             <span className="pill">
-              {t(
-                s.covered ? (demo ? "covered" : "coveredReal") : "unavailable",
-              )}
+              {t("reviewStatus")} ·{" "}
+              {t("review_" + (s.reviewStatus ?? "unknown"), {
+                defaultValue: t("unknown"),
+              })}
             </span>
           </div>
           {demo && <Notice>{t("reviewedOnly")}</Notice>}
@@ -168,18 +208,16 @@ export function Service() {
             <div className="stack">
               <section className="panel">
                 <h2>{t("service")}</h2>
-                <p>{s.description}</p>
+                <p>
+                  {t("coverage_" + s.description.replaceAll(" ", "_"), {
+                    defaultValue: s.description,
+                  })}
+                </p>
                 {(
                   [
-                    ["steps", s.steps.map((x) => x.text)],
+                    ["steps", s.rules ? [] : s.steps.map((x) => x.text)],
                     ["requirements", s.requirements],
-                    [
-                      "channels",
-                      s.channels.map(
-                        (x) => x.name + (x.sourceId ? " · " + x.sourceId : ""),
-                      ),
-                    ],
-                    ["fees", s.fees ? [s.fees] : []],
+                    ["fees", !s.rules && s.fees ? [s.fees] : []],
                     ["advisories", s.advisories],
                   ] as [string, string[]][]
                 )
@@ -201,6 +239,35 @@ export function Service() {
                       </section>
                     );
                   })}
+                {(
+                  ["steps", "fees", "conditions", "contradictions"] as const
+                ).map((section) => {
+                  const rows = s.rules?.filter(
+                    (rule) => rule.section === section,
+                  );
+                  if (!rows?.length) return null;
+                  const List = section === "steps" ? "ol" : "ul";
+                  return (
+                    <section key={section} className="record-section">
+                      <h3>{t(section)}</h3>
+                      <List>
+                        {rows.map((rule, i) => (
+                          <li key={i}>
+                            <p>{rule.text}</p>
+                            <small>
+                              {t(rule.review)}
+                              {!rule.enabled && " · " + t("inactiveRule")}
+                            </small>
+                            <References
+                              ids={rule.evidence}
+                              sources={s.evidence}
+                            />
+                          </li>
+                        ))}
+                      </List>
+                    </section>
+                  );
+                })}
               </section>
               {s.evidence.length > 0 && (
                 <section className="panel">
@@ -209,7 +276,28 @@ export function Service() {
               )}
             </div>
             <aside className="stack">
-              {s.limitations.length > 0 && (
+              <section className="panel service-aside">
+                <h2>{t("channels")}</h2>
+                {s.referenceUrl && webUrl(s.referenceUrl) && (
+                  <a
+                    href={s.referenceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("openSource")} ↗
+                  </a>
+                )}
+                {s.channels.map((c, i) => (
+                  <div key={i}>
+                    <strong>{c.name}</strong>
+                    {c.destination && <p>{c.destination}</p>}
+                  </div>
+                ))}
+                {!s.channels.length && !s.referenceUrl && (
+                  <p>{t("emptyData")}</p>
+                )}
+              </section>
+              {!s.rules && s.limitations.length > 0 && (
                 <section className="panel">
                   <h2>{t("conditions")}</h2>
                   {s.limitations.map((v, i) => (
@@ -218,7 +306,7 @@ export function Service() {
                 </section>
               )}
               <Button asChild>
-                <Link to="/" state={{ service: s.title }}>
+                <Link to="/verify" state={{ service: s.title }}>
                   <ScanLine size={18} />
                   {t("serviceCheck")}
                 </Link>

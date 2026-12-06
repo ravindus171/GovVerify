@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test:contract": "node --test tests/backend-contract.test.mjs",
     "format": "prettier --write src docs",
     "preview": "vite preview",
     "build:demo": "tsc --noEmit && vite build --mode competition --outDir dist-demo"

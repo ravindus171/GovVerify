@@ -11,6 +11,8 @@ import {
   Link2,
   MessageSquare,
 } from "lucide-react";
+import { webUrl } from "../domain/safety";
+import { useSession } from "../app/session";
 import { api, demo } from "../api";
 import {
   ErrorBox,
@@ -22,19 +24,27 @@ import {
 } from "../components/common";
 import { locale } from "../i18n";
 const scenarios = {
-  paid: { icon: Banknote, steps: ["stepBank", "stepKeep", "stepStop"] },
-  clicked: { icon: Link2, steps: ["stepClick", "stepKeep", "stepStop"] },
-  personal: {
+  already_paid: { icon: Banknote, steps: ["stepBank", "stepKeep", "stepStop"] },
+  financial_or_social_media_scam: {
     icon: Fingerprint,
-    steps: ["stepPersonal", "stepPassword", "stepKeep"],
+    steps: ["stepPassword", "stepBank", "stepKeep"],
   },
-  bank: { icon: CreditCard, steps: ["stepBank", "stepPassword", "stepKeep"] },
-  received: { icon: MessageSquare, steps: ["stepStop", "stepKeep"] },
+  suspicious_govpay_message: {
+    icon: CreditCard,
+    steps: ["stepStop", "stepKeep"],
+  },
+  unsolicited_link: { icon: Link2, steps: ["stepClick", "stepKeep"] },
+  urgent_cyber_incident: {
+    icon: MessageSquare,
+    steps: ["stepStop", "stepPassword", "stepKeep"],
+  },
 };
 export function Emergency() {
   const { t } = useTranslation(),
     lang = locale();
-  const [scenario, setScenario] = useState<keyof typeof scenarios>("paid");
+  const [scenario, setScenario] =
+    useState<keyof typeof scenarios>("already_paid");
+  const { active } = useSession();
   const { data, error, retry } = useResource(
     useCallback(
       (signal) => api.guidance(scenario, lang, signal),
@@ -83,12 +93,24 @@ export function Emergency() {
               ))}
             </ol>
           </section>
-          <section className="panel">
+          <section
+            className={
+              "panel contacts-panel" +
+              (data &&
+              !data.steps.length &&
+              !data.contacts?.length &&
+              !data.sources.length
+                ? " guidance-empty"
+                : "")
+            }
+            id="contacts"
+          >
             <h2>{t("registry")}</h2>
-            {(demo ||
-              !data?.sources.some((x) => x.approval === "approved")) && (
-              <Notice>{t("generalNote")}</Notice>
-            )}
+            {data &&
+              (demo ||
+                !data.sources.some((x) => x.approval === "approved")) && (
+                <Notice>{t("generalNote")}</Notice>
+              )}
             {error ? (
               <ErrorBox code={error} retry={retry} />
             ) : !data ? (
@@ -96,10 +118,44 @@ export function Emergency() {
             ) : (
               <>
                 <LanguageNote language={data.language} />
-                {data.steps.map((v, i) => (
-                  <p key={i}>{v}</p>
+                <ol className="procedure-list">
+                  {data.steps.map((v, i) => (
+                    <li key={i}>{v}</li>
+                  ))}
+                </ol>
+                {data.contacts?.map((c, i) => (
+                  <div key={i} className="source">
+                    <strong>{c.action}</strong>
+                    <div className="actions">
+                      {c.phone &&
+                        (/^[+\d ()-]+$/.test(c.phone) ? (
+                          <a href={"tel:" + c.phone.replace(/[ ()-]/g, "")}>
+                            {c.phone}
+                          </a>
+                        ) : (
+                          <span>{c.phone}</span>
+                        ))}
+                      {c.email && <span>{c.email}</span>}
+                      {c.url && webUrl(c.url) && (
+                        <a
+                          href={c.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("openSource")} ↗
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 ))}
-                <Evidence items={data.sources} />
+                {active?.cache.current.result && (
+                  <Link
+                    to={"/investigation/" + active.initial.id + "#assistance"}
+                  >
+                    {t("report")}
+                  </Link>
+                )}
+                {data.sources.length > 0 && <Evidence items={data.sources} />}
               </>
             )}
           </section>
@@ -108,8 +164,22 @@ export function Emergency() {
     </>
   );
 }
+function CheckAvailability() {
+  const { t } = useTranslation();
+  const { data, error, retry } = useResource(api.health);
+  if (error) return <ErrorBox code={error} retry={retry} />;
+  if (!data) return <Loading />;
+  return (
+    <ul>
+      <li>{t(data.aiConfigured ? "aiConfigured" : "aiUnconfigured")}</li>
+      <li>{t(data.riskConfigured ? "riskConfigured" : "riskUnconfigured")}</li>
+      {data.basicFallback && <li>{t("basicFallback")}</li>}
+    </ul>
+  );
+}
 export function About() {
   const { t, i18n } = useTranslation();
+  const [showStatus, setShowStatus] = useState(false);
   const { hash, key } = useLocation();
   useEffect(() => {
     if (!hash) return;
@@ -133,6 +203,7 @@ export function About() {
           <h2>{t("onPage")}</h2>
           {[
             ["methodology", "method"],
+            ["radar", "radar"],
             ["outcomes", "outcomes"],
             ["limitations", "disclaimerLimitations"],
             ["privacy", "privacyPolicy"],
@@ -152,7 +223,31 @@ export function About() {
           <section id="methodology" tabIndex={-1}>
             <h2>{t("method")}</h2>
             <p>{t("aboutMethod")}</p>
+            <ol className="procedure-list">
+              {["extract", "investigate", "review", "decide", "explain"].map(
+                (k) => (
+                  <li key={k}>{t(k)}</li>
+                ),
+              )}
+            </ol>
+            <p>{t("parallelBody")}</p>
             <Notice>{t(demo ? "aboutDemo" : "aboutReal")}</Notice>
+            {!demo && (
+              <details
+                className="disclosure"
+                onToggle={(event) => {
+                  if (event.currentTarget.open) setShowStatus(true);
+                }}
+              >
+                <summary>{t("checkAvailability")}</summary>
+                {showStatus && <CheckAvailability />}
+              </details>
+            )}
+          </section>
+          <section id="radar" tabIndex={-1}>
+            <h2>{t("radar")}</h2>
+            <p>{t("radarBody")}</p>
+            <Link to="/alerts">{t("alerts")}</Link>
           </section>
           <section id="outcomes" tabIndex={-1}>
             <h2>{t("outcomes")}</h2>

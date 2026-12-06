@@ -1,10 +1,6 @@
 import type { EvidenceSource } from "./models";
-function limit(value: unknown, fallback: number) {
-  const n = Number(value);
-  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
-}
-export const charLimit = limit(import.meta.env.VITE_MAX_CHARACTERS, 10000);
-export const imageMB = limit(import.meta.env.VITE_MAX_IMAGE_MB, 10);
+export const charLimit = 5000;
+export const imageMB = 5;
 export function webUrl(raw: string) {
   try {
     if (!/^https?:\/\//i.test(raw) || /[\s\\]/.test(raw)) return null;
@@ -19,7 +15,7 @@ export function webUrl(raw: string) {
   }
 }
 export function trustedSource(e: EvidenceSource) {
-  return e.approval === "approved" && e.sourceUrl
+  return e.approval === "approved" && !e.submittedHost && e.sourceUrl
     ? webUrl(e.sourceUrl)?.href
     : undefined;
 }

@@ -71,7 +71,7 @@ dd {
 small,
 .muted {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 a {
   color: var(--action);
@@ -198,42 +198,19 @@ textarea[aria-invalid="true"] {
   position: relative;
   isolation: isolate;
 }
-.shell:not(.home-shell)::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 14rem;
-  background: radial-gradient(
-    ellipse at 75% 0%,
-    color-mix(in srgb, var(--action) 8%, transparent),
-    transparent 68%
-  );
-}
 .site-header {
+  background: var(--surface);
   position: relative;
   z-index: 4;
-  padding-top: clamp(var(--space-8), 1.6vw, var(--space-24));
+  border-bottom: 1px solid var(--border);
 }
 .header-inner {
-  position: relative;
-  min-height: var(--space-64);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-24);
-  padding-inline: clamp(var(--space-12), 2.1vw, var(--space-32));
-  border: 1px solid var(--color-accent-line);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
-  box-shadow: var(--glint), var(--shadow);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .header-inner {
-    background: var(--header-glass);
-    backdrop-filter: blur(12px);
-  }
+  gap: 1.5rem;
+  min-height: 4.5rem;
+  position: relative;
 }
 .header-inner > .brand {
   justify-self: start;
@@ -252,20 +229,16 @@ textarea[aria-invalid="true"] {
 .brand:hover {
   text-decoration: none;
 }
-@supports (background-clip: text) {
-  .brand span {
-    background-image: var(--wordmark-gradient);
-    background-size: 200% 100%;
-    background-clip: text;
-    color: transparent;
-    animation: wordmark-flow var(--wordmark-period) ease-in-out infinite
-      alternate;
-  }
+.brand {
+  color: var(--text);
+  gap: 0.5rem;
 }
-@keyframes wordmark-flow {
-  to {
-    background-position: 100% 50%;
-  }
+.brand-mark {
+  display: block;
+  width: 1.4rem;
+  height: 1.35rem;
+  background: var(--color-orange);
+  clip-path: polygon(0 43%, 20% 37%, 41% 70%, 66% 0, 100% 0, 55% 98%, 34% 98%);
 }
 @media (forced-colors: active) {
   .brand span {
@@ -325,18 +298,6 @@ textarea[aria-invalid="true"] {
 .header-tools {
   justify-self: end;
   gap: var(--space-16);
-}
-.theme-toggle.icon-button {
-  flex: none;
-  color: var(--action);
-}
-.theme-toggle svg {
-  box-sizing: content-box;
-  padding: 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--color-raised);
-  box-shadow: var(--glint);
 }
 .language {
   position: relative;
@@ -415,7 +376,7 @@ textarea[aria-invalid="true"] {
   justify-content: space-between;
   padding-block: var(--space-16);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .footer-bottom a,
 .motion-toggle {
@@ -433,7 +394,7 @@ textarea[aria-invalid="true"] {
   }
 }
 .footer-inner p {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.65;
   margin-top: var(--space-16);
   max-width: 39ch;
@@ -454,7 +415,7 @@ textarea[aria-invalid="true"] {
   align-items: center;
   min-height: var(--space-24);
   max-width: 100%;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .footer-inner a:hover,
@@ -647,7 +608,7 @@ textarea[aria-invalid="true"] {
   height: 10px;
   margin-block: 12px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--border), var(--color-raised));
+  background: var(--color-raised);
   max-width: 28rem;
 }
 .skeleton.short {
@@ -656,7 +617,7 @@ textarea[aria-invalid="true"] {
 .section-kicker,
 .small-heading {
   margin-bottom: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-weight: 550;
 }
@@ -702,7 +663,7 @@ textarea[aria-invalid="true"] {
   padding-block: 8px;
 }
 .spec dt {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-weight: 500;
 }
@@ -750,12 +711,6 @@ dialog {
   color: var(--text);
   background: var(--surface);
   box-shadow: var(--shadow);
-}
-@supports (backdrop-filter: blur(1px)) {
-  dialog {
-    background: var(--overlay-glass);
-    backdrop-filter: blur(12px);
-  }
 }
 dialog::backdrop {
   background: rgb(0 0 0 / 0.72);
@@ -867,7 +822,7 @@ dialog p {
 .verdict {
   padding: var(--space-panel-block) var(--space-panel-inline);
   border-top: 3px solid var(--outcome);
-  background: linear-gradient(115deg, var(--outcome-bg) 45%, var(--surface));
+  background: var(--outcome-bg);
 }
 .high_risk {
   --outcome: var(--color-risk);
@@ -934,7 +889,7 @@ dialog p {
   margin-top: 6px;
 }
 .finding p.muted {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .finding small {
   display: block;
@@ -948,7 +903,7 @@ dialog p {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .ref {
@@ -1003,7 +958,7 @@ dialog p {
   overflow-wrap: anywhere;
 }
 .source code {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--body);
 }
 .source .text-link svg {
@@ -1349,7 +1304,7 @@ dialog p {
   border-radius: var(--radius-surface);
 }
 .not-found {
-  background: var(--callout-glow), var(--surface);
+  background: var(--surface);
 }
 .not-found > svg,
 .empty-state > svg {
@@ -1441,7 +1396,7 @@ dialog p {
     gap: var(--space-8);
   }
   .nav a {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 @media (max-width: 960px) {
@@ -1519,7 +1474,7 @@ dialog p {
     display: none;
   }
   .language select {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     padding-left: 3px;
     padding-right: 15px;
   }
