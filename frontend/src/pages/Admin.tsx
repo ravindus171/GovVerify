@@ -1,21 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LockKeyhole } from "lucide-react";
-import { reviews, decide, type Review } from "../api/campaigns";
-import {
-  ErrorBox,
-  Loading,
-  Notice,
-  useResource,
-  errorKey,
-} from "../components/common";
+import { decide, type Review } from "../api/campaigns";
+import { ErrorBox, Notice, errorKey } from "../components/common";
 import { Overlay } from "../components/Overlay";
 import { Button } from "../components/ui/button";
 import { CampaignDetails } from "./Alerts";
 
-function Queue({ token }: { token: string }) {
+export function CampaignQueue({
+  token,
+  records,
+  tab,
+  onRefresh,
+  onDecision,
+  onUnauthorized,
+}: {
+  token: string;
+  records: Review[];
+  tab: Review["status"];
+  onRefresh: () => void;
+  onDecision: (record: Review) => void;
+  onUnauthorized: () => void;
+}) {
   const { t } = useTranslation(),
-    [tab, setTab] = useState<Review["status"]>("pending"),
     [item, setItem] = useState<Review | null>(null),
     [note, setNote] = useState(""),
     [checked, setChecked] = useState(false);
@@ -25,9 +31,7 @@ function Queue({ token }: { token: string }) {
     [feedback, setFeedback] = useState("");
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
-  const { data, error, retry } = useResource(
-    useCallback((signal) => reviews(token, tab, signal), [token, tab]),
-  );
+  const data = records.filter((record) => record.status === tab);
   async function save() {
     if (!choice || !item || request.current) return;
     const c = new AbortController();
@@ -35,14 +39,28 @@ function Queue({ token }: { token: string }) {
     setBusy(true);
     setErr("");
     try {
-      await decide(item.id, choice, token, note, c.signal);
+      const updated = await decide(item.id, choice, token, note, c.signal);
       if (!c.signal.aborted) {
-        setFeedback(choice === "approve" ? "approved" : "rejected");
+        setFeedback(
+          choice === "approve"
+            ? "reviewApprovedFeedback"
+            : "reviewRejectedFeedback",
+        );
         setItem(null);
-        retry();
+        onDecision(updated);
       }
     } catch (e) {
-      if (!c.signal.aborted) setErr(errorKey(e));
+      if (!c.signal.aborted) {
+        const key = errorKey(e);
+        if (key === "accessDenied") {
+          setItem(null);
+          onUnauthorized();
+        } else if (key === "stateChanged") {
+          setItem(null);
+          setFeedback(key);
+          onRefresh();
+        } else setErr(key);
+      }
     } finally {
       request.current = null;
       if (!c.signal.aborted) {
@@ -53,42 +71,34 @@ function Queue({ token }: { token: string }) {
   }
   return (
     <>
-      <div className="actions">
-        {(["pending", "approved", "rejected"] as const).map((k) => (
-          <button
-            key={k}
-            className="filter-chip"
-            aria-pressed={tab === k}
-            onClick={() => setTab(k)}
-          >
-            {t(k)}
-          </button>
-        ))}
-      </div>
       <p role="status">{feedback && t(feedback)}</p>
-      {error ? (
-        <ErrorBox code={error} retry={retry} />
-      ) : !data ? (
-        <Loading />
-      ) : !data.length ? (
+      {!data.length ? (
         <Notice>{t("queueEmpty")}</Notice>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table role="table">
             <thead>
               <tr>
                 {["campaign", "service", "reports", "details"].map((k) => (
-                  <th key={k}>{t(k)}</th>
+                  <th key={k} scope="col">
+                    {t(k)}
+                  </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.map((x) => (
-                <tr key={x.id}>
-                  <td>{x.title}</td>
-                  <td>{x.service_id}</td>
-                  <td>{x.report_count}</td>
-                  <td>
+                <tr key={x.id} role="row">
+                  <td role="cell" data-label={t("campaign")}>
+                    {x.title}
+                  </td>
+                  <td role="cell" data-label={t("service")}>
+                    {x.service_id}
+                  </td>
+                  <td role="cell" data-label={t("reports")}>
+                    {x.report_count}
+                  </td>
+                  <td role="cell" data-label={t("details")}>
                     <Button
                       variant="outline"
                       onClick={() => {
@@ -120,7 +130,8 @@ function Queue({ token }: { token: string }) {
         >
           <CampaignDetails item={item} />
           <p>{item.reason}</p>
-          <h3>{t("related")}</h3>
+          <h3>{t("reviewEvidence")}</h3>
+          {!item.cases.length && <p>{t("reviewEvidenceEmpty")}</p>}
           {item.cases.map((c) => (
             <p key={c.id}>
               {c.id} · {c.reported} · {t(c.outcome)}
@@ -187,52 +198,6 @@ function Queue({ token }: { token: string }) {
             </Overlay>
           )}
         </Overlay>
-      )}
-    </>
-  );
-}
-export default function Admin() {
-  const { t } = useTranslation(),
-    [token, setToken] = useState(""),
-    [entry, setEntry] = useState("");
-  return (
-    <>
-      <header className="page-heading">
-        <div>
-          <span className="section-kicker">
-            <LockKeyhole size={18} />
-            {t("restricted")}
-          </span>
-          <h1>{t("campaignReview")}</h1>
-        </div>
-        {token && (
-          <Button variant="outline" onClick={() => setToken("")}>
-            {t("signOut")}
-          </Button>
-        )}
-      </header>
-      {token ? (
-        <Queue token={token} />
-      ) : (
-        <form
-          className="panel admin-login"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setToken(entry.trim());
-            setEntry("");
-          }}
-        >
-          <label>
-            {t("accessToken")}
-            <input
-              type="password"
-              autoComplete="off"
-              value={entry}
-              onChange={(e) => setEntry(e.target.value)}
-            />
-          </label>
-          <Button disabled={!entry.trim()}>{t("signIn")}</Button>
-        </form>
       )}
     </>
   );

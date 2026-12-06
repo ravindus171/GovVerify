@@ -715,3 +715,50 @@ test("PDF byte offsets are valid and wrapping preserves grapheme clusters", asyn
   assert.equal(lines.join("").replaceAll(" ", ""), text.replaceAll(" ", ""));
   assert.ok(lines.length > 1);
 });
+test("reviewer overview and decisions preserve the backend token contract", async () => {
+  const { reviews, decide } = await server.ssrLoadModule(
+    "/src/api/campaigns.ts",
+  );
+  const campaign = {
+    id: "test",
+    title: "Test",
+    service_id: "passport",
+    report_count: 1,
+    warning: { en: "Test" },
+    tactics: [],
+    indicators: { hosts: ["example.invalid"], phones: [], senders: [] },
+    approved_at: null,
+    first_reported: "2026-12-06",
+    status: "pending",
+    review_note: "",
+    reason: "Test",
+    cases: [],
+  };
+  const token = crypto.randomUUID();
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "/api/admin/campaigns");
+    assert.equal(init.headers["X-Admin-Token"], token);
+    assert.equal(init.credentials, "omit");
+    return Response.json([campaign]);
+  };
+  assert.equal((await reviews(token, undefined, signal())).length, 1);
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "/api/admin/campaigns/test/approve");
+    assert.equal(init.headers["X-Admin-Token"], token);
+    assert.deepEqual(JSON.parse(init.body), { note: "Reviewed" });
+    return Response.json({
+      ...campaign,
+      status: "approved",
+      review_note: "Reviewed",
+      approved_at: "2026-12-06",
+    });
+  };
+  assert.equal(
+    (await decide("test", "approve", token, "Reviewed", signal())).status,
+    "approved",
+  );
+  globalThis.fetch = async () => new Response(null, { status: 401 });
+  await assert.rejects(reviews(token, undefined, signal()), {
+    key: "accessDenied",
+  });
+});

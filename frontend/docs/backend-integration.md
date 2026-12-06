@@ -52,7 +52,7 @@ All fourteen OpenAPI operations were checked against runtime and the frontend. N
 | Approved scam intelligence | GET /api/campaigns; check_active_campaigns | Alerts, localized details, result matches | Backend blocked | No approved campaigns; positive mapping regression-tested; backend suppresses radar_idle |
 | Radar background workflow | prefilter, radar_agent, validate, approval, publish | Approved outputs and existing restricted review | Fully integrated | Backend-owned anonymization, threshold/window, validation and human approval; no fabricated progress |
 | Availability | GET /api/health | On-demand methodology section | Fully integrated | Key-set and fallback booleans only; configuration does not guarantee provider uptime |
-| Administrative review | GET /api/admin/campaigns; POST approve/reject | Existing /admin queue | Fully integrated | Contracts below; new administrative work deferred; live access blocked by missing admin configuration |
+| Administrative review | GET /api/admin/campaigns; POST approve/reject | Separate reviewer entry on port 5174 | Fully integrated | Contracts below; new administrative work deferred; live access blocked by missing admin configuration |
 | Diagnostics | /dev, /docs, /docs/oauth2-redirect, /redoc, /openapi.json | Developer tooling | Intentionally excluded | Conditional playground and generated API docs have no citizen workflow |
 | Safety internals and redundant fields | prompts, contains_instructions_to_ai, raw extractor tactics, dev_mode, verdict.checks | Rule reasons and disclosures | Intentionally excluded | No separate action; unvalidated quotes excluded, developer/provider internals remain private |
 | Unsupported additions | No contract | Limitations and reopen-by-ID | Backend blocked | Durable history, cancellation, original recovery, calibrated confidence need backend contracts |
@@ -77,7 +77,7 @@ No confirmed Missing or Partially integrated citizen-facing gap remains from thi
 | POST /api/admin/campaigns/{campaign_id}/approve | Optional JSON {note}, default empty, max 300 | Existing review acknowledgement and confirmation; no new implementation |
 | POST /api/admin/campaigns/{campaign_id}/reject | Same optional body | Existing review and confirmation; no new implementation |
 
-All require X-Admin-Token equal to ADMIN_TOKEN. Unconfigured returns 503, invalid/missing token 401. Decisions return 404 for missing campaign or 409 for already-reviewed campaign. Response extends the public campaign with status/reason/review_note/cases[{id,reported,outcome,summary}]. Decisions resume the paused Radar workflow. Token stays in component memory. New portal, reviewer identities, revocation and authentication are deferred.
+All require X-Admin-Token equal to ADMIN_TOKEN. Unconfigured returns 503, invalid/missing token 401. Decisions return 404 for missing campaign or 409 for already-reviewed campaign. Response extends the public campaign with status/reason/review_note/cases[{id,reported,outcome,summary}]. Decisions resume the paused Radar workflow. Token stays in component memory and is backend-validated in a compact access dialog. The lightweight reviewer portal now runs separately on port 5174. Reviewer identities, revocation and authentication infrastructure remain outside scope.
 
 ## Backend developer handoff
 
@@ -120,3 +120,11 @@ With the configured key and basic fallback disabled, quick combined text/image i
 The browser verified the new context control and prior-interaction note composition with intercepted creation, then loaded the real retained investigation to verify structured tool details, QR replay, inert URLs and settled terminal progress. This avoids an extra paid duplicate investigation. The prior audit already validated browser redaction and image-only upload against live Gemini.
 
 Final-pass frontend edits cover the shared composer, investigation adapter and domain models, HTTP follow-up mapping, timeline and technical-result rendering, three translation files, contract regressions and this coverage matrix. No administrative implementation was added. Remaining backend blockers are Web Risk credentials, content review, approved campaigns, durable authenticated history/original recovery, server cancellation, confidence calibration and explicit heartbeat/language metadata contracts.
+
+## Separate Radar reviewer entry
+
+`vite.reviewer.config.ts` selects `src/reviewer/main.tsx`, reuses shared fonts/tokens/dialogs, and serves port 5174 with an independent dependency cache. The citizen entry retains port 5173 and no longer exposes the former `/admin` route. Both builds use the unchanged review API.
+
+Access validation retrieves all campaign records once. Overview counts and status queues derive from those records. Decisions apply the canonical returned campaign to local state. Refresh reloads server state. Unauthorized responses clear credentials and records. A 409 refreshes the queue. Supporting evidence is the anonymized case data supplied by the backend, with no invented official citations. Publication remains an explicit confirmed backend decision.
+
+Reviewer validation used an isolated backend copy with an in-memory store, generated test-only token and two synthetic campaign proposals. Browser checks on ports 5173/5174 verified backend token rejection/validation, supporting reports, duplicate-submit protection, confirmation cancellation, approval visible through the actual public campaign endpoint and citizen alerts page, rejection remaining unpublished, empty queues, 401/503 recovery, reload clearing access, and English/Sinhala/Tamil mobile layouts. No test campaigns or credentials were written to the real backend. The current backend environment has no ADMIN_TOKEN, so reviewer access requires that existing server setting to be provisioned.

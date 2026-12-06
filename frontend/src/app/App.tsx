@@ -16,7 +16,6 @@ import { SessionContext, type TemporarySession } from "./session";
 import { ErrorBox, Loading } from "../components/common";
 import { api, configured, demo } from "../api";
 const Verify = lazy(() => import("../pages/Verify"));
-const Admin = lazy(() => import("../pages/Admin"));
 const Investigation = lazy(() => import("../pages/Investigation"));
 const Services = lazy(() =>
   import("../pages/Services").then((m) => ({ default: m.Services })),
@@ -189,13 +188,11 @@ export default function App() {
         ? "services"
         : loc.pathname === "/alerts"
           ? "alerts"
-          : loc.pathname === "/admin"
-            ? "campaignReview"
-            : loc.pathname === "/emergency"
-              ? "emergency"
-              : loc.pathname === "/about"
-                ? "about"
-                : "verify";
+          : loc.pathname === "/emergency"
+            ? "emergency"
+            : loc.pathname === "/about"
+              ? "about"
+              : "verify";
     document.title = t(key) + " | GovVerify";
   }, [loc.pathname, t]);
   return (
@@ -229,7 +226,6 @@ export default function App() {
               <Route path="/investigation/:id" element={<Investigation />} />
               <Route path="/verify" element={<Verify />} />
               <Route path="/alerts" element={<Alerts />} />
-              <Route path="/admin" element={<Admin />} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:id" element={<Service />} />
               <Route path="/emergency" element={<Emergency />} />

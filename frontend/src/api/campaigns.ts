@@ -37,11 +37,11 @@ export const campaigns = (signal: AbortSignal): Promise<Campaign[]> =>
     : request("/api/campaigns", z.array(campaign), signal);
 export const reviews = (
   token: string,
-  status: Review["status"],
+  status: Review["status"] | undefined,
   signal: AbortSignal,
 ) =>
   request(
-    "/api/admin/campaigns?status=" + status,
+    "/api/admin/campaigns" + (status ? "?status=" + status : ""),
     z.array(review),
     signal,
     undefined,

@@ -1,0 +1,135 @@
+.reviewer-header {
+  grid-template-columns: auto 1fr auto;
+}
+.reviewer-purpose {
+  color: var(--muted);
+  font-size: 0.875rem;
+  padding-inline: 1.5rem;
+}
+.reviewer-shell {
+  padding-block: 2.5rem 4rem;
+}
+.review-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 2rem;
+}
+.review-overview button {
+  text-align: start;
+  display: grid;
+  gap: 0.75rem;
+  color: var(--body);
+  cursor: pointer;
+}
+.review-overview button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.review-overview button[aria-pressed="true"] {
+  border-color: var(--color-orange);
+  box-shadow: inset 0 3px 0 var(--color-orange);
+}
+.review-overview strong {
+  font: 600 2rem var(--font-display);
+  color: var(--text);
+}
+.review-locked {
+  max-width: 42rem;
+  display: grid;
+  gap: 1rem;
+}
+.review-locked p {
+  margin: 0;
+}
+.review-queue > h2 {
+  margin-bottom: 1.5rem;
+}
+.review-queue th {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.review-queue td {
+  vertical-align: top;
+}
+.review-queue td:first-child {
+  min-width: 13rem;
+  font-weight: 600;
+}
+.review-access {
+  display: grid;
+  gap: 1.25rem;
+}
+.reviewer-footer {
+  width: min(var(--measure), calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+.reviewer-footer p {
+  margin-block: 0.5rem;
+}
+.reviewer-footer > strong {
+  color: white;
+}
+@media (max-width: 700px) {
+  .review-queue table,
+  .review-queue tbody,
+  .review-queue tr,
+  .review-queue td {
+    display: block;
+    width: 100%;
+  }
+  .review-queue thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .review-queue tbody {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .review-queue tr {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+  }
+  .review-queue tr:last-child {
+    border: 0;
+    padding-bottom: 0;
+  }
+  .review-queue td,
+  .review-queue td:first-child {
+    min-width: 0;
+    border: 0;
+    padding: 0.5rem 0;
+  }
+  .review-queue td:before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .reviewer-header {
+    grid-template-columns: 1fr auto;
+  }
+  .reviewer-purpose {
+    display: none;
+  }
+  .review-overview {
+    gap: 0.75rem;
+  }
+  .review-overview .panel {
+    padding: 1rem 0.75rem;
+  }
+  .review-overview button {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .reviewer-shell {
+    padding-block: 1.5rem 3rem;
+  }
+}

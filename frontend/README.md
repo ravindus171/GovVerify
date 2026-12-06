@@ -18,10 +18,19 @@ The default transport is live. For the fictional demonstration, use `npm run dev
 | `/services`, `/services/:id` | Registry, documented procedures and service context |
 | `/emergency` | Five recovery scenarios and available reviewed contacts |
 | `/about` | Methodology, independence, privacy, limitations and terms |
-| `/admin` | Restricted campaign review using a reviewer-supplied credential held in memory |
 
 ## Validation
 
 Run `npm run lint`, `npm run typecheck`, `npm run test:contract`, `npm run build` and `npm run build:demo`. Production hosting must serve the application entry point for deep links and route API requests to FastAPI. Every `VITE_` setting is public.
 
 See [backend integration](docs/backend-integration.md) for API behavior and deployment dependencies.
+
+## Scam Campaign Review Portal
+
+Run `npm run dev:reviewer` in a second terminal for the separate reviewer frontend at `http://localhost:5174`. The citizen frontend stays on `http://localhost:5173` with `npm run dev`. Both forward `/api` to FastAPI on port 8000. Each dev server has its own dependency cache and a strict port.
+
+The reviewer access dialog validates the backend's configured `ADMIN_TOKEN` through `X-Admin-Token`. Enter the token in the dialog. Keep it server-side and in reviewer memory, never in `VITE_` settings, URLs or browser storage. Reload or Clear reviewer access removes it from the interface. No account or authentication infrastructure was added.
+
+The reviewer frontend loads real campaign records, derives counts, shows pending/published/rejected queues, supporting reports, indicators and multilingual warnings, and confirms approval or rejection. Production data is never seeded by the UI. Empty queues stay empty. Missing backend reviewer configuration produces an unavailable message.
+
+Build it with `npm run build:reviewer` into `dist-reviewer/`; `npm run preview:reviewer` serves that build on 5174. Citizen and reviewer builds are separate artifacts. Hosting must route API requests to the backend through a same-origin proxy, or use a configured API origin with the appropriate backend CORS allowlist.
