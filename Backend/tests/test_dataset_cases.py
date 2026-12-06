@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from app.agents import orchestrator
+from app.agents import orchestrator, workflow
 from app.agents.llm import AIUnavailableError
 from app.config import settings
 from app.data.repository import JSONRepository, get_repository, load_test_cases
@@ -165,7 +165,7 @@ def test_tc06_qr_payload_is_decoded_and_investigated(approved_repo, monkeypatch)
         raise AIUnavailableError("offline test")
 
     monkeypatch.setattr(settings, "allow_no_ai_fallback", True)
-    monkeypatch.setattr(orchestrator, "extract_claims", extract)
+    monkeypatch.setattr(workflow, "extract_claims", extract)
     with use_repository(approved_repo):
         result = asyncio.run(orchestrator.investigate(image=png, service_hint="traffic fine"))
     assert f"QR code contains: {FAKE}" in seen["text"]
@@ -180,7 +180,7 @@ def test_tc18_confirmation_gets_sender_check_even_if_gemini_misses_it(approved_r
     async def extract(text, image, mime, note):  # Gemini forgot claims_to_be_confirmation
         return basic_extract(text, note).model_copy(update={"claims_to_be_confirmation": False})
 
-    monkeypatch.setattr(orchestrator, "extract_claims", extract)
+    monkeypatch.setattr(workflow, "extract_claims", extract)
     with use_repository(approved_repo):
         result = asyncio.run(
             orchestrator.investigate(
@@ -219,7 +219,7 @@ def test_tc19_gemini_unavailable_fails_gracefully(backup, monkeypatch):
 
     monkeypatch.setattr(settings, "allow_no_ai_fallback", backup)
     monkeypatch.setattr(settings, "dev_use_pending_records", True)
-    monkeypatch.setattr(orchestrator, "extract_claims", down)
+    monkeypatch.setattr(workflow, "extract_claims", down)
 
     async def run():
         return [

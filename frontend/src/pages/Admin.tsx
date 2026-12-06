@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { decide, type Review } from "../api/campaigns";
+import { ErrorBox, Notice, errorKey } from "../components/common";
+import { Overlay } from "../components/Overlay";
+import { Button } from "../components/ui/button";
+import { CampaignDetails } from "./Alerts";
+
+export function CampaignQueue({
+  token,
+  records,
+  tab,
+  onRefresh,
+  onDecision,
+  onUnauthorized,
+}: {
+  token: string;
+  records: Review[];
+  tab: Review["status"];
+  onRefresh: () => void;
+  onDecision: (record: Review) => void;
+  onUnauthorized: () => void;
+}) {
+  const { t } = useTranslation(),
+    [item, setItem] = useState<Review | null>(null),
+    [note, setNote] = useState(""),
+    [checked, setChecked] = useState(false);
+  const [choice, setChoice] = useState<"approve" | "reject" | null>(null),
+    [busy, setBusy] = useState(false),
+    [err, setErr] = useState(""),
+    [feedback, setFeedback] = useState("");
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const data = records.filter((record) => record.status === tab);
+  async function save() {
+    if (!choice || !item || request.current) return;
+    const c = new AbortController();
+    request.current = c;
+    setBusy(true);
+    setErr("");
+    try {
+      const updated = await decide(item.id, choice, token, note, c.signal);
+      if (!c.signal.aborted) {
+        setFeedback(
+          choice === "approve"
+            ? "reviewApprovedFeedback"
+            : "reviewRejectedFeedback",
+        );
+        setItem(null);
+        onDecision(updated);
+      }
+    } catch (e) {
+      if (!c.signal.aborted) {
+        const key = errorKey(e);
+        if (key === "accessDenied") {
+          setItem(null);
+          onUnauthorized();
+        } else if (key === "stateChanged") {
+          setItem(null);
+          setFeedback(key);
+          onRefresh();
+        } else setErr(key);
+      }
+    } finally {
+      request.current = null;
+      if (!c.signal.aborted) {
+        setBusy(false);
+        setChoice(null);
+      }
+    }
+  }
+  return (
+    <>
+      <p role="status">{feedback && t(feedback)}</p>
+      {!data.length ? (
+        <Notice>{t("queueEmpty")}</Notice>
+      ) : (
+        <div className="table-wrap">
+          <table role="table">
+            <thead>
+              <tr>
+                {["campaign", "service", "reports", "details"].map((k) => (
+                  <th key={k} scope="col">
+                    {t(k)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {data.map((x) => (
+                <tr key={x.id} role="row">
+                  <td role="cell" data-label={t("campaign")}>
+                    {x.title}
+                  </td>
+                  <td role="cell" data-label={t("service")}>
+                    {x.service_id}
+                  </td>
+                  <td role="cell" data-label={t("reports")}>
+                    {x.report_count}
+                  </td>
+                  <td role="cell" data-label={t("details")}>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setItem(x);
+                        setChecked(false);
+                        setNote(x.review_note);
+                        setErr("");
+                      }}
+                    >
+                      {t("details")}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {item && (
+        <Overlay
+          drawer
+          title={item.title}
+          onClose={() => {
+            if (!busy) {
+              setChoice(null);
+              setItem(null);
+            }
+          }}
+        >
+          <CampaignDetails item={item} />
+          <p>{item.reason}</p>
+          <h3>{t("reviewEvidence")}</h3>
+          {!item.cases.length && <p>{t("reviewEvidenceEmpty")}</p>}
+          {item.cases.map((c) => (
+            <p key={c.id}>
+              {c.id} · {c.reported} · {t(c.outcome)}
+              <br />
+              {c.summary}
+            </p>
+          ))}
+          {Object.entries(item.warning).map(([lang, text]) => (
+            <blockquote key={lang} lang={lang}>
+              <strong>{lang.toUpperCase()}</strong> {text}
+            </blockquote>
+          ))}
+          <label>
+            {t("reviewNote")}
+            <textarea
+              value={note}
+              readOnly={tab !== "pending"}
+              maxLength={300}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          {item.status === "pending" && (
+            <>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => setChecked(e.target.checked)}
+                />
+                {t("sensitiveReview")}
+              </label>
+              <div className="actions">
+                <Button
+                  disabled={!checked || busy}
+                  onClick={() => setChoice("approve")}
+                >
+                  {t("approve")}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setChoice("reject")}
+                >
+                  {t("reject")}
+                </Button>
+              </div>
+            </>
+          )}
+          {err && <ErrorBox code={err} />}
+          {choice && (
+            <Overlay
+              title={t(choice)}
+              onClose={() => {
+                if (!busy) setChoice(null);
+              }}
+            >
+              <p>{item.title}</p>
+              <p>
+                {t(choice === "approve" ? "publishConfirm" : "rejectConfirm")}
+              </p>
+              <Button disabled={busy} onClick={() => void save()}>
+                {t(busy ? "loading" : choice)}
+              </Button>
+            </Overlay>
+          )}
+        </Overlay>
+      )}
+    </>
+  );
+}

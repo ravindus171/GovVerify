@@ -1,0 +1,26 @@
+"""Test defaults: no real Gemini calls from the reviewer or the radar unless a test asks."""
+
+import pytest
+
+from app.agents import workflow
+from app.agents.reviewer import ReviewDecision
+from app.config import settings
+from app.radar.store import RadarStore, reset_radar_store
+
+
+@pytest.fixture(autouse=True)
+def quiet_background_agents(request, monkeypatch):
+    # The radar runs only in tests that switch it on, and never writes to runtime/.
+    monkeypatch.setattr(settings, "radar_enabled", False)
+    monkeypatch.setattr(settings, "radar_store_path", "")
+    reset_radar_store(RadarStore())
+    # The Evidence Reviewer would call Gemini when evidence is missing; tests that exercise the
+    # real agent (test_workflow.py) or the loop (test_reviewer.py) opt out of this stand-in.
+    if request.module.__name__.split(".")[-1] not in {"test_workflow", "test_reviewer"}:
+
+        async def enough(*args, **kwargs):
+            return ReviewDecision(enough=True, reason="Test: no extra checks.")
+
+        monkeypatch.setattr(workflow, "review_evidence", enough)
+    yield
+    reset_radar_store(RadarStore())

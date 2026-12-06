@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agents import helper, orchestrator
+from app.agents import helper, workflow
 from app.agents.extractor import ExtractedClaims
 from app.agents.llm import AIUnavailableError
 from app.api import investigations
@@ -53,7 +53,9 @@ def setup(monkeypatch):
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    # One event loop for the whole test, like the real server, so background checks keep running.
+    with TestClient(app) as c:
+        yield c
 
 
 def mock_gemini(monkeypatch, extracted=None, extract_error=None):
@@ -68,8 +70,8 @@ def mock_gemini(monkeypatch, extracted=None, extract_error=None):
     async def fake_explain(verdict, guidance, language="en"):
         return f"Explained: {verdict.label}"
 
-    monkeypatch.setattr(orchestrator, "extract_claims", fake_extract)
-    monkeypatch.setattr(orchestrator, "explain", fake_explain)
+    monkeypatch.setattr(workflow, "extract_claims", fake_extract)
+    monkeypatch.setattr(workflow, "explain", fake_explain)
     return seen
 
 

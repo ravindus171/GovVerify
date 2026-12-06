@@ -26,3 +26,6 @@ past-projects-vs-govverify.md
 .idea/
 .DS_Store
 Thumbs.db
+
+# Campaign Radar data (anonymised cases, campaigns)
+runtime/
