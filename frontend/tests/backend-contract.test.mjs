@@ -595,3 +595,123 @@ test("structured tool findings and generated content language survive mapping", 
   const response = await api.follow("sample", "Question", "ta", signal());
   assert.equal(response.language, undefined);
 });
+test("PDF export keeps sensitive appendices off and excludes raw failures", async () => {
+  const { reportBlocks, canIncludeScreenshot, redactSecrets, generateReport } =
+    await server.ssrLoadModule("/src/features/investigation/reportPdf.ts");
+  const state = exampleState();
+  globalThis.fetch = async () => Response.json(state);
+  const session = await api.read("sample", signal());
+  session.claims.context = "PRIVATE_EXTRACT";
+  session.events = [
+    {
+      id: "error",
+      tool: "extract",
+      status: "toolError",
+      detail: "PRIVATE_PROVIDER_ERROR",
+    },
+    { id: "qr", tool: "qr", status: "done", detail: "PRIVATE_QR" },
+  ];
+  const labels = (k) => k,
+    date = new Date("2026-12-06T00:00:00Z");
+  const safe = JSON.stringify(
+    reportBlocks(
+      session,
+      { extracted: false, screenshot: false, activity: false },
+      "en",
+      labels,
+      date,
+    ),
+  );
+  assert.equal(safe.includes("PRIVATE_EXTRACT"), false);
+  assert.equal(safe.includes("PRIVATE_PROVIDER_ERROR"), false);
+  assert.equal(safe.includes("PRIVATE_QR"), false);
+  const detailed = JSON.stringify(
+    reportBlocks(
+      session,
+      { extracted: true, screenshot: false, activity: true },
+      "en",
+      labels,
+      date,
+    ),
+  );
+  assert.ok(detailed.includes("PRIVATE_EXTRACT"));
+  assert.equal(detailed.includes("PRIVATE_PROVIDER_ERROR"), false);
+  await assert.rejects(
+    generateReport(
+      session,
+      { extracted: false, screenshot: true, activity: false },
+      "en",
+      labels,
+      { kind: "image", file: new Blob(["x"], { type: "image/png" }) },
+    ),
+    { message: "pdfScreenshotUnavailable" },
+  );
+  assert.ok(detailed.includes(session.result.verdict));
+  assert.equal(
+    canIncludeScreenshot({
+      kind: "image",
+      file: new Blob(["x"], { type: "image/png" }),
+    }),
+    false,
+  );
+  assert.equal(
+    canIncludeScreenshot({
+      kind: "image",
+      file: new Blob(["x"], { type: "image/png" }),
+      screenshotRedacted: true,
+    }),
+    true,
+  );
+  assert.equal(
+    redactSecrets("otp: 123456 password=secret 1234567890123456").includes(
+      "secret",
+    ),
+    false,
+  );
+  assert.equal(redactSecrets("otp: 123456").includes("123456"), false);
+  const partial = {
+    ...session,
+    status: "partial",
+    claims: null,
+    result: { ...session.result, evidence: [], findings: [], technical: [] },
+  };
+  assert.ok(
+    reportBlocks(
+      partial,
+      { extracted: true, screenshot: false, activity: false },
+      "ta",
+      labels,
+      date,
+    ).some((b) => b.text.includes("pdfIncomplete")),
+  );
+  assert.throws(() =>
+    reportBlocks(
+      { ...session, status: "failed" },
+      { extracted: false, screenshot: false, activity: false },
+      "en",
+      labels,
+      date,
+    ),
+  );
+});
+test("PDF byte offsets are valid and wrapping preserves grapheme clusters", async () => {
+  const { imagePdf, wrapText } = await server.ssrLoadModule(
+    "/src/features/investigation/pdfWriter.ts",
+  );
+  const pdf = new Uint8Array(
+    await imagePdf(
+      [new Uint8Array([255, 216, 255, 217])],
+      10,
+      10,
+    ).arrayBuffer(),
+  );
+  const ascii = new TextDecoder("latin1").decode(pdf);
+  assert.ok(ascii.startsWith("%PDF-1.4"));
+  assert.match(ascii, /\/MediaBox \[0 0 595.28 841.89\]/);
+  const xref = Number(ascii.match(/startxref\n(\d+)/)[1]);
+  assert.equal(ascii.slice(xref, xref + 4), "xref");
+  const text = "தமிழ் සිංහල 😀";
+  const lines = wrapText(text, (s) => Array.from(s).length, 5, "ta");
+  assert.equal(lines.join("").replaceAll(" ", ""), text.replaceAll(" ", ""));
+  assert.ok(lines.length > 1);
+});

@@ -91,6 +91,8 @@ export function VerificationComposer() {
         ? { kind: webUrl(raw) ? "url" : "text", value: raw, file }
         : { kind: "image", file: file! };
       value.mode = mode;
+      value.screenshotRedacted =
+        !!file && editor.current?.hasRedactions() === true;
       value.serviceHint = hint.trim();
       value.citizenNote = [acted ? actedNote : "", citizenNote.trim()]
         .filter(Boolean)

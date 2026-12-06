@@ -4,7 +4,12 @@ export type Locale = z.infer<typeof localeSchema>;
 export type InvestigationInput = (
   | { kind: "text" | "url"; value: string; file?: Blob }
   | { kind: "image"; file: Blob; value?: string }
-) & { mode?: "fast" | "agent"; serviceHint?: string; citizenNote?: string };
+) & {
+  mode?: "fast" | "agent";
+  serviceHint?: string;
+  citizenNote?: string;
+  screenshotRedacted?: boolean;
+};
 export const statusSchema = z.enum([
   "submitting",
   "extracting",

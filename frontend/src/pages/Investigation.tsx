@@ -39,6 +39,7 @@ import { terminal } from "../domain/safety";
 import { reconcile } from "../features/investigation/reducer";
 import { Results } from "../features/investigation/Results";
 import { Assistance } from "../features/investigation/Assistance";
+import { PdfExport } from "../features/investigation/PdfExport";
 import { locale } from "../i18n";
 import {
   quoteParts,
@@ -516,6 +517,16 @@ function Workspace({ id }: { id: string }) {
                       ["completed", "partial"].includes(s.status) && (
                         <Results result={s.result}>
                           <Assistance s={s} />
+                          <section className="report-section">
+                            <PdfExport
+                              session={s}
+                              input={
+                                active?.initial.id === id
+                                  ? active.input
+                                  : undefined
+                              }
+                            />
+                          </section>
                         </Results>
                       )}{" "}
                     {s.status === "failed" && (

@@ -43,6 +43,7 @@ function demoImage() {
 }
 
 export interface EditorHandle {
+  hasRedactions: () => boolean;
   export: () => Promise<Blob>;
   hasContent: () => boolean;
 }
@@ -115,6 +116,7 @@ export function ImageEditor({
   useImperativeHandle(
     ref,
     () => ({
+      hasRedactions: () => saved.length > 0 && !editing && !decoding,
       hasContent: () => !!img || decoding,
       async export() {
         if (!img || decoding) throw new ApiError("noImage");
@@ -128,7 +130,7 @@ export function ImageEditor({
         return blob;
       },
     }),
-    [img, saved, decoding],
+    [img, saved, decoding, editing],
   );
   function reset() {
     seq.current++;
