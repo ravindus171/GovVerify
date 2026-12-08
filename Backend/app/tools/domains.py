@@ -5,7 +5,7 @@ from typing import Any
 
 from rapidfuzz import fuzz
 
-from app.tools.common import repo, result
+from app.tools.common import evidence_refs, repo, result
 from app.tools.urls import ParsedUrl, parse_url
 
 # Characters scammers swap in to look like letters.
@@ -23,6 +23,15 @@ def _official_brands() -> dict[str, tuple[str, str]]:
             if p and len(p.domain) >= MIN_BRAND_LENGTH:
                 brands[p.domain] = (p.registered_domain, inst.id)
     return brands
+
+
+def _institution_record(institution_id: str) -> dict[str, Any]:
+    """Review status and evidence of the institution record behind a domain finding, so the
+    rule engine can tell reviewed records from drafts."""
+    inst = repo().get_institution(institution_id)
+    if inst is None:
+        return {"institution_review_status": "missing", "evidence": []}
+    return {"institution_review_status": inst.review_status, "evidence": evidence_refs(inst)}
 
 
 def _skeleton(label: str) -> str:
@@ -82,6 +91,7 @@ def verify_domain(url: str) -> dict[str, Any]:
             f"{p.host} is a host observed in {inst.name} sources.",
             institution_id=inst.id,
             **details,
+            **_institution_record(inst.id),
         )
     return result(
         "verify_domain",
@@ -146,6 +156,7 @@ def detect_lookalike(url: str) -> dict[str, Any]:
             f"{p.host} looks like an imitation of {best['imitates']} ({best['technique']}).",
             host=p.host,
             **best,
+            **_institution_record(best["institution_id"]),
         )
     return result(
         "detect_lookalike",

@@ -25,6 +25,20 @@ _UNSAFE_CLAIMS = [
     r"\bnot\s+a\s+scam\b",
 ]
 _UNSAFE_RE = re.compile("|".join(_UNSAFE_CLAIMS), re.IGNORECASE)
+# "does not prove the message is genuine" repeats a disclosure; it is not a safety claim.
+_NEGATED = re.compile(
+    r"(?:\bnot\b|n't\b|\bnever\b|\bno\b|\bwhether\b|\bif\b)[^.!?\n]{0,40}$",
+    re.IGNORECASE,
+)
+
+
+def unsafe_claim(text: str) -> str | None:
+    """The first claim that something is safe/genuine, skipping negated ones."""
+    for m in _UNSAFE_RE.finditer(text):
+        if not _NEGATED.search(text[max(0, m.start() - 60) : m.start()]):
+            return m.group(0)
+    return None
+
 
 _URL_RE = re.compile(r"(?:https?://|hxxps?://)[^\s<>()`'\"*]+", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -90,8 +104,8 @@ def check_explanation(
     for other, other_label in OUTCOME_LABELS.items():
         if other != outcome and other_label.lower() in top:
             problems.append(f"names a different verdict: '{other_label}'")
-    if m := _UNSAFE_RE.search(text):
-        problems.append(f"unsafe claim: '{m.group(0)}'")
+    if claim := unsafe_claim(text):
+        problems.append(f"unsafe claim: '{claim}'")
     if bad := unsupported_references(text, reasons, disclosures, guidance, urls):
         problems.append(f"links or contacts not in the evidence: {', '.join(bad)}")
     return problems
@@ -101,8 +115,8 @@ def check_follow_up(answer: str, context: dict[str, Any]) -> list[str]:
     problems = []
     if not answer.strip():
         return ["empty answer"]
-    if m := _UNSAFE_RE.search(answer):
-        problems.append(f"unsafe claim: '{m.group(0)}'")
+    if claim := unsafe_claim(answer):
+        problems.append(f"unsafe claim: '{claim}'")
     if bad := unsupported_references(answer, context):
         problems.append(f"links or contacts not in the evidence: {', '.join(bad)}")
     return problems

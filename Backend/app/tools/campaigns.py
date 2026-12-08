@@ -21,7 +21,7 @@ def check_active_campaigns(
         "no_match", or "radar_idle" when no campaign has been approved yet.
     """
     store = radar_store.get_radar_store()
-    if not store.list_campaigns("approved"):
+    if not store.list_campaigns("approved", include_hidden=False):
         return result("check_active_campaigns", "radar_idle", "No active scam campaigns yet.")
     matches = store.active_matches(urls or [], sender, phone_numbers or [])
     if not matches:

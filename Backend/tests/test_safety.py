@@ -16,6 +16,7 @@ from app.safety import rate_limit
 from app.safety.input_checks import clean_text, detect_image_type, neutralise_tags
 from app.safety.output_guard import check_explanation, check_follow_up
 from app.tools.common import use_repository
+from tests.helpers import DRAFT
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
@@ -154,10 +155,11 @@ def test_guard_replaces_bad_gemini_explanation(monkeypatch):
 
     monkeypatch.setattr(workflow, "extract_claims", fake_extract)
     monkeypatch.setattr(workflow, "explain", drifting_explain)
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         result = asyncio.run(orchestrator.investigate(text="x"))
     assert result["explanation_source"] == "template_guarded"
-    assert result["explanation"].startswith("High risk")
+    # Draft records cannot decide High risk, so the verdict is Unverified (not "Consistent").
+    assert result["explanation"].startswith("Unverified")
     assert "safe to pay" not in result["explanation"]
 
 
@@ -171,7 +173,7 @@ def test_masking_and_hidden_chars_reach_the_verdict(monkeypatch):
 
     monkeypatch.setattr(settings, "allow_no_ai_fallback", True)
     monkeypatch.setattr(workflow, "extract_claims", fake_extract)
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         events = asyncio.run(
             _collect(text="Pay traffic fine at gov\u200bpay-lk.com/x card 4111111111111111")
         )
@@ -247,3 +249,12 @@ def test_security_headers():
     res = TestClient(app).get("/api/health")
     assert res.headers["X-Content-Type-Options"] == "nosniff"
     assert res.headers["X-Frame-Options"] == "DENY"
+
+
+def test_guard_allows_a_repeated_disclosure_but_not_a_safety_claim():
+    from app.safety.output_guard import unsafe_claim
+
+    assert unsafe_claim("This does not prove the message is genuine.") is None
+    assert unsafe_claim("We cannot tell whether it is safe.") is None
+    assert unsafe_claim("Good news: the message is genuine.") == "is genuine"
+    assert unsafe_claim("It is not a scam.")  # still blocked

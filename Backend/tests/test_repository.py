@@ -3,10 +3,10 @@ import shutil
 
 import pytest
 
-from app.config import settings
 from app.data.repository import DataIntegrityError, JSONRepository, load_test_cases
+from tests.helpers import DRAFT
 
-DATA = settings.data_path
+DATA = DRAFT
 
 
 @pytest.fixture
@@ -37,7 +37,7 @@ def test_strict_mode_hides_pending_records(strict_repo):
 def test_traffic_service_links(dev_repo):
     traffic = dev_repo.get_service("traffic")
     assert traffic.institution_id == "police"
-    assert {r.id for r in dev_repo.rules_for_service("traffic")} >= {"R01", "R02", "R03", "R04"}
+    assert dev_repo.rules_for_service("traffic") == []  # all rules are disabled: never used
     assert "C01" in {c.id for c in dev_repo.channels_for_service("traffic")}
     assert "A01" in {a.id for a in dev_repo.advisories_for_service("traffic")}
     assert {e.id for e in dev_repo.evidence_for(traffic)} == {"E01", "E03", "E05"}

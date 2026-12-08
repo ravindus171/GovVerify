@@ -9,6 +9,7 @@ from app.data.repository import JSONRepository
 from app.engine import pipeline
 from app.engine.pipeline import Claims, run_checks, run_checks_parallel
 from app.tools.common import use_repository
+from tests.helpers import DRAFT
 
 CASES = [
     Claims(
@@ -27,7 +28,7 @@ CASES = [
 @pytest.fixture(autouse=True)
 def data(monkeypatch):
     monkeypatch.setattr(settings, "web_risk_api_key", "")
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         yield
 
 

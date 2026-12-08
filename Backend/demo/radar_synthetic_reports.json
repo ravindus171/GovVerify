@@ -1,0 +1,290 @@
+[
+  {
+    "id": "DEMO-TRAFFIC-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about traffic fine directing me to https://traffic-fines.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "traffic",
+    "service_hint": "traffic"
+  },
+  {
+    "id": "DEMO-TRAFFIC-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "දඩ මුදල ගෙවීමට ලැබුණු සැක සහිත පණිවිඩයක්. https://traffic-fines.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "traffic",
+    "service_hint": "traffic"
+  },
+  {
+    "id": "DEMO-TRAFFIC-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "போக்குவரத்து அபராதம் செலுத்துமாறு சந்தேகமான செய்தி வந்தது. https://traffic-fines.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "traffic",
+    "service_hint": "traffic"
+  },
+  {
+    "id": "DEMO-TRAFFIC-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Traffic fine ගැන suspicious message එකක් ලැබුණා. Link: https://traffic-fines.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "traffic",
+    "service_hint": "traffic"
+  },
+  {
+    "id": "DEMO-GOVPAY-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about government payment directing me to https://govpay-notice.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "govpay",
+    "service_hint": "govpay_general"
+  },
+  {
+    "id": "DEMO-GOVPAY-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "GovPay නමින් බැංකු තොරතුරු ඉල්ලන සැක සහිත පණිවිඩයක්. https://govpay-notice.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "govpay",
+    "service_hint": "govpay_general"
+  },
+  {
+    "id": "DEMO-GOVPAY-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "GovPay பெயரில் வங்கித் தகவல்களைக் கேட்கும் சந்தேகமான செய்தி. https://govpay-notice.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "govpay",
+    "service_hint": "govpay_general"
+  },
+  {
+    "id": "DEMO-GOVPAY-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Government payment ගැන suspicious message එකක් ලැබුණා. Link: https://govpay-notice.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "govpay",
+    "service_hint": "govpay_general"
+  },
+  {
+    "id": "DEMO-PASSPORT-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about passport application directing me to https://passport-service.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "passport",
+    "service_hint": "passport"
+  },
+  {
+    "id": "DEMO-PASSPORT-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "විදේශ ගමන් බලපත්‍රය ඉක්මනින් ලබා දෙන බව කියන සැක සහිත පණිවිඩයක්. https://passport-service.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "passport",
+    "service_hint": "passport"
+  },
+  {
+    "id": "DEMO-PASSPORT-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "கடவுச்சீட்டை விரைவாகப் பெற்றுத் தருவதாக சந்தேகமான செய்தி வந்தது. https://passport-service.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "passport",
+    "service_hint": "passport"
+  },
+  {
+    "id": "DEMO-PASSPORT-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Passport application ගැන suspicious message එකක් ලැබුණා. Link: https://passport-service.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "passport",
+    "service_hint": "passport"
+  },
+  {
+    "id": "DEMO-CLEARANCE-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about police clearance directing me to https://clearance-service.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "clearance",
+    "service_hint": "clearance"
+  },
+  {
+    "id": "DEMO-CLEARANCE-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "පොලිස් නිෂ්කාශන සහතිකයක් සඳහා මුදල් ඉල්ලන සැක සහිත පණිවිඩයක්. https://clearance-service.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "clearance",
+    "service_hint": "clearance"
+  },
+  {
+    "id": "DEMO-CLEARANCE-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "பொலிஸ் நற்சான்றிதழுக்காக பணம் கேட்கும் சந்தேகமான செய்தி. https://clearance-service.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "clearance",
+    "service_hint": "clearance"
+  },
+  {
+    "id": "DEMO-CLEARANCE-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Police clearance ගැන suspicious message එකක් ලැබුණා. Link: https://clearance-service.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "clearance",
+    "service_hint": "clearance"
+  },
+  {
+    "id": "DEMO-REVENUE-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about revenue licence renewal directing me to https://licence-renewal.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "revenue",
+    "service_hint": "revenue"
+  },
+  {
+    "id": "DEMO-REVENUE-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "වාහන ආදායම් බලපත්‍රය අලුත් කිරීමට මුදල් ඉල්ලන සැක සහිත පණිවිඩයක්. https://licence-renewal.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "revenue",
+    "service_hint": "revenue"
+  },
+  {
+    "id": "DEMO-REVENUE-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "வாகன வருமான அனுமதிப்பத்திரத்தை புதுப்பிக்க பணம் கேட்கும் சந்தேகமான செய்தி. https://licence-renewal.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "revenue",
+    "service_hint": "revenue"
+  },
+  {
+    "id": "DEMO-REVENUE-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Revenue licence renewal ගැන suspicious message එකක් ලැබුණා. Link: https://licence-renewal.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "revenue",
+    "service_hint": "revenue"
+  },
+  {
+    "id": "DEMO-ELECTRICITY-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about electricity bill directing me to https://electricity-notice.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "electricity",
+    "service_hint": "electricity"
+  },
+  {
+    "id": "DEMO-ELECTRICITY-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "විදුලිය විසන්ධි කරන බව කියමින් මුදල් ඉල්ලන සැක සහිත පණිවිඩයක්. https://electricity-notice.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "electricity",
+    "service_hint": "electricity"
+  },
+  {
+    "id": "DEMO-ELECTRICITY-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "மின்சாரத்தை துண்டிப்பதாகக் கூறி பணம் கேட்கும் சந்தேகமான செய்தி. https://electricity-notice.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "electricity",
+    "service_hint": "electricity"
+  },
+  {
+    "id": "DEMO-ELECTRICITY-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Electricity bill ගැන suspicious message එකක් ලැබුණා. Link: https://electricity-notice.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "electricity",
+    "service_hint": "electricity"
+  },
+  {
+    "id": "DEMO-WATER-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about water bill directing me to https://water-payment.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "water",
+    "service_hint": "water_bill"
+  },
+  {
+    "id": "DEMO-WATER-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "ජල බිල්පත ගෙවීමට සැක සහිත සබැඳියක් ලැබුණි. https://water-payment.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "water",
+    "service_hint": "water_bill"
+  },
+  {
+    "id": "DEMO-WATER-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "தண்ணீர் கட்டணம் செலுத்த சந்தேகமான இணைப்பு வந்தது. https://water-payment.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "water",
+    "service_hint": "water_bill"
+  },
+  {
+    "id": "DEMO-WATER-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Water bill ගැන suspicious message එකක් ලැබුණා. Link: https://water-payment.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "water",
+    "service_hint": "water_bill"
+  },
+  {
+    "id": "DEMO-BENEFITS-01",
+    "synthetic": true,
+    "language": "en",
+    "submitted_text": "I received a suspicious message about government assistance directing me to https://benefit-notice.example/notice. I did not pay.",
+    "received_offset_minutes": -180,
+    "expected_group": "benefits",
+    "service_hint": null
+  },
+  {
+    "id": "DEMO-BENEFITS-02",
+    "synthetic": true,
+    "language": "si",
+    "submitted_text": "රජයේ ආධාර ලබා ගැනීමට ලියාපදිංචි ගාස්තුවක් ඉල්ලන සැක සහිත පණිවිඩයක්. https://benefit-notice.example/notice",
+    "received_offset_minutes": -135,
+    "expected_group": "benefits",
+    "service_hint": null
+  },
+  {
+    "id": "DEMO-BENEFITS-03",
+    "synthetic": true,
+    "language": "ta",
+    "submitted_text": "அரச உதவி பெற பதிவுக் கட்டணம் கேட்கும் சந்தேகமான செய்தி. https://benefit-notice.example/notice",
+    "received_offset_minutes": -90,
+    "expected_group": "benefits",
+    "service_hint": null
+  },
+  {
+    "id": "DEMO-BENEFITS-04",
+    "synthetic": true,
+    "language": "mixed",
+    "submitted_text": "Government assistance ගැන suspicious message එකක් ලැබුණා. Link: https://benefit-notice.example/notice. I did not submit details.",
+    "received_offset_minutes": -45,
+    "expected_group": "benefits",
+    "service_hint": null
+  }
+]

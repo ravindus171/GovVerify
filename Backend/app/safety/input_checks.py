@@ -79,6 +79,22 @@ def clean_text(text: str) -> CleanText:
     return result
 
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_LONG_NUMBER = re.compile(r"\+?\d[\d\s-]{6,}\d")  # phone, account or reference numbers
+_SALUTATION = re.compile(
+    r"(?i)\b(dear|hi|hello|mr\.?|mrs\.?|ms\.?|miss)\s+[A-Z][\w.-]*(?:\s+[A-Z][\w.-]*)?"
+)
+
+
+def scrub_personal(text: str) -> str:
+    """Remove personal details from text that is stored or shown to others (Radar summaries):
+    card, NIC and OTP numbers, email addresses, phone/account numbers and addressed names."""
+    out = clean_text(text).text
+    out = _EMAIL.sub("[email removed]", out)
+    out = _LONG_NUMBER.sub("[number removed]", out)
+    return _SALUTATION.sub(lambda m: m.group(1) + " [name removed]", out)
+
+
 def neutralise_tags(text: str) -> str:
     """Stop message text from closing or opening our prompt wrapper tags."""
     return _PROMPT_TAGS.sub(lambda m: m.group(0).replace("<", "‹").replace(">", "›"), text)

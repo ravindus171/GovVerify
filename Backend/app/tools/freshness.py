@@ -19,9 +19,9 @@ def check_freshness(evidence_ids: list[str], today: str = "") -> dict[str, Any]:
         today: Optional ISO date to check against (defaults to today).
 
     Returns:
-        status "fresh" only if every source is verified within the allowed age;
+        status "fresh" only if every source is approved and verified within the allowed age;
         otherwise "stale_or_unverified" with per-source reasons
-        (never_verified, stale, missing).
+        (never_verified, stale, future_date, not_approved, missing).
     """
     now = date.fromisoformat(today) if today else datetime.now(UTC).date()
     max_age = settings.evidence_max_age_days
@@ -36,7 +36,12 @@ def check_freshness(evidence_ids: list[str], today: str = "") -> dict[str, Any]:
             state, age = "never_verified", None
         else:
             age = (now - _as_date(e.last_verified_at)).days
-            state = "fresh" if age <= max_age else "stale"
+            if age < 0:
+                state = "future_date"  # a review cannot happen in the future: data error
+            else:
+                state = "fresh" if age <= max_age else "stale"
+        if state == "fresh" and not e.is_approved:
+            state = "not_approved"  # verified date set, but the source itself is not reviewed
         # An indexed-only source counts once a reviewer has checked the original page.
         problems += state != "fresh"
         items.append(

@@ -6,6 +6,7 @@ is replaced, so no quota is used.
 
 import json
 from collections.abc import AsyncGenerator
+from datetime import date
 from pathlib import Path
 from typing import ClassVar
 
@@ -20,6 +21,7 @@ from app.agents.workflow import govverify_workflow
 from app.config import settings
 from app.data.repository import JSONRepository
 from app.tools.common import use_repository
+from tests.helpers import make_approved_dataset
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 RAW = "Pay your traffic fine at https://fine-payment.example now. my OTP: 482913"
@@ -83,7 +85,7 @@ class FakeGemini(BaseLlm):
 
 
 @pytest.fixture(autouse=True)
-def fake_gemini(monkeypatch):
+def fake_gemini(monkeypatch, tmp_path):
     FakeGemini.calls = []
     FakeGemini.claims = CLAIMS
     FakeGemini.review = {"enough": True, "reason": "Enough.", "requests": []}
@@ -96,7 +98,8 @@ def fake_gemini(monkeypatch):
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(llm, "make_model", lambda name: FakeGemini(model=name))
     monkeypatch.setattr(llm, "pace_model_call", no_wait)
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    data = make_approved_dataset(tmp_path, date.today().isoformat())  # reviewed and fresh
+    with use_repository(JSONRepository(data, include_pending=False)):
         yield
 
 
@@ -105,12 +108,11 @@ def test_graph_runs_the_agents_in_order():
     assert edges == [
         ("__START__", "intake", None),
         ("intake", "reader", None),
-        ("reader", "link_checks", "fast"),  # parallel investigation
-        ("reader", "service_checks", "fast"),
-        ("reader", "investigator", "agent"),  # agent mode: the Investigator picks tools
+        ("reader", "link_checks", None),  # essential checks in parallel, in both modes
+        ("reader", "service_checks", None),
         ("link_checks", "gather", None),
         ("service_checks", "gather", None),
-        ("gather", "reviewer", None),
+        ("gather", "investigator", None),  # detailed mode: explores what is still open
         ("investigator", "reviewer", None),
         ("reviewer", "recheck", "recheck"),  # Evidence Reviewer loop
         ("reviewer", "rule_engine", "enough"),
@@ -142,13 +144,17 @@ async def test_agents_see_only_the_input_their_step_prepares():
 
 async def test_agent_mode_records_the_investigators_tool_calls():
     result = await orchestrator.investigate(text=RAW, mode="agent")
-    tools = [r["tool"] for r in result["tool_results"]]
-    assert tools == ["lookup_service", "check_freshness"]
+    tools = {r["tool"] for r in result["tool_results"]}
+    # The essential checks ran in code first; the agent only explored on top of them.
+    assert {"lookup_service", "lookup_procedure", "verify_channel", "check_web_risk"} <= tools
     assert result["mode"] == "agent"
+    assert [f["tool"] for f in result["exploration"]["findings"]] == ["lookup_service"]
     investigator = [c for c in FakeGemini.calls if c["agent"] == "investigator"]
     assert len(investigator) == 2  # the tool call, then the closing line
-    assert '"service_query": "traffic fine payment"' in texts(investigator[0]["contents"])
-    assert "482913" not in texts(investigator[0]["contents"])
+    sent = texts(investigator[0]["contents"])
+    assert '"service_query": "traffic fine payment"' in sent
+    assert "open_questions" in sent and "claimed_institution" in sent
+    assert "482913" not in sent
 
 
 async def test_timeline_events_arrive_in_order():

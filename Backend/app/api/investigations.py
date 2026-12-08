@@ -1,5 +1,6 @@
 """Investigation endpoints: start, live events (SSE), result, clarify, follow-up, report draft."""
 
+import hashlib
 import json
 from collections.abc import AsyncIterator
 from typing import Literal
@@ -33,9 +34,9 @@ from app.api.schemas import (
     ReportDraftRequest,
 )
 from app.api.store import Investigation, store
-from app.safety.input_checks import detect_image_type
+from app.safety.input_checks import clean_text, detect_image_type
 from app.safety.output_guard import check_follow_up
-from app.safety.rate_limit import limit_requests
+from app.safety.rate_limit import client_key, limit_requests
 
 router = APIRouter(prefix="/api", tags=["investigations"])
 KEEPALIVE_SECONDS = 15
@@ -88,11 +89,15 @@ def _created(inv: Investigation, wait: bool) -> InvestigationCreated:
     dependencies=[Depends(limit_requests)],
 )
 async def start_investigation(
+    request: Request,
     text: str = Form("", description="The suspicious message text."),
     image: UploadFile | None = File(None, description="Screenshot (PNG, JPEG or WebP)."),
     mode: Literal["fast", "agent"] = Form("fast"),
     service_hint: str = Form("", max_length=300),
     citizen_note: str = Form("", max_length=1000, description="e.g. 'I already paid'"),
+    language: Literal["", "en", "si", "ta"] = Form(
+        "", description="Language for the explanation. Empty: the message's own language."
+    ),
     wait: bool = Query(False, description="Wait and return the result in this response."),
 ) -> InvestigationCreated:
     """Start an investigation. Send multipart/form-data with `text` and/or `image`.
@@ -118,13 +123,22 @@ async def start_investigation(
     if not text and not data:
         raise HTTPException(422, "Send the message text, a screenshot, or both.")
 
+    # Store only the masked text (no OTP, card or NIC numbers), never the raw submission.
+    cleaned, note = clean_text(text), clean_text(citizen_note.strip())
+    image_digest = hashlib.sha256(data or b"").hexdigest()
+    parts = [client_key(request), cleaned.text, image_digest]
+    digest = hashlib.sha256("|".join(parts).encode()).hexdigest()[:24]
     inv = store.create(
-        text=text,
+        text=cleaned.text,
         image=data,
         mime_type=mime,
         mode=mode,
-        citizen_note=citizen_note.strip(),
+        citizen_note=note.text,
         service_hint=service_hint.strip(),
+        language=language,
+        masked=sorted(set(cleaned.masked + note.masked)),
+        hidden_characters=cleaned.hidden_characters,
+        source_key=digest,
     )
     if wait:
         await store.execute(inv)
@@ -144,6 +158,8 @@ async def investigation_events(
 
     Each message has `event: <type>` and JSON `data` (see app/agents/orchestrator.py).
     The stream ends after the `status` event. Reconnect with `?after=<last seq>`.
+    While nothing new happens, an `event: ping` (data {"type": "ping", "seq", "run"}) is sent
+    every 15 seconds: listen for it to keep a client-side timeout alive.
     """
     inv = _get(investigation_id)
     if last_event_id and last_event_id.isdigit():
@@ -160,8 +176,13 @@ async def investigation_events(
                 return
             if await request.is_disconnected():
                 return
-            if not await inv.wait_for_events(sent + 1, KEEPALIVE_SECONDS):
-                yield ": keepalive\n\n"
+            # Wait for the event after `sent` (index sent + 1, so sent + 2 events in total).
+            if not await inv.wait_for_events(sent + 2, KEEPALIVE_SECONDS):
+                # A named event (not a comment) so the browser sees it and can reset its
+                # timeout while a long step (e.g. a queued Gemini call) is still running.
+                # It has no id line, so it never changes the resume position.
+                ping = json.dumps({"type": "ping", "seq": sent, "run": inv.run})
+                yield f"event: ping\ndata: {ping}\n\n"
 
     return StreamingResponse(
         stream(),
@@ -221,7 +242,7 @@ async def investigation_follow_up(investigation_id: str, body: FollowUpRequest) 
         "disclosures": r["verdict"]["disclosures"],
         "message_summary": r["claims"]["summary"],
         "urls": r["claims"]["urls"],
-        "language": r["claims"]["language"],
+        "language": body.language or inv.language or r["claims"]["language"],
         "guidance": r["guidance"],
         "explanation": r["explanation"],
     }
@@ -243,4 +264,4 @@ async def report_draft(body: ReportDraftRequest) -> ReportDraft:
     inv = _get(body.investigation_id)
     if not inv.result:
         raise HTTPException(409, "The investigation has no result yet.")
-    return build_report(inv.result)
+    return build_report(inv.result, has_screenshot=inv.image is not None)

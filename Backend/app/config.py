@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     radar_min_cases: int = 3  # similar reports needed before a campaign can be proposed
     radar_window_hours: int = 48
     radar_keep_days: int = 30
+    # Demo Radar: synthetic reports in a separate store, seeded through the real workflow
+    # (POST /api/admin/demo/seed). Approved demo campaigns are listed publicly, labelled
+    # "Demo / Synthetic", only while RADAR_DEMO_ENABLED=true. "" store path = memory only.
+    radar_demo_enabled: bool = False
+    radar_demo_store_path: str = "runtime/radar_demo.json"
+    radar_demo_fixtures: str = "demo/radar_synthetic_reports.json"
     # Admin API (campaign approval). Empty = admin endpoints are switched off.
     admin_token: str = ""
 
@@ -49,6 +55,13 @@ class Settings(BaseSettings):
         if not self.radar_store_path:
             return None
         p = Path(self.radar_store_path)
+        return p if p.is_absolute() else BASE_DIR / p
+
+    @property
+    def radar_demo_path(self) -> Path | None:
+        if not self.radar_demo_store_path:
+            return None
+        p = Path(self.radar_demo_store_path)
         return p if p.is_absolute() else BASE_DIR / p
 
     @property

@@ -41,7 +41,9 @@ def _recipients(result: dict[str, Any]) -> list[dict[str, str]]:
     return out
 
 
-def build_report(result: dict[str, Any]) -> ReportDraft:
+def build_report(result: dict[str, Any], has_screenshot: bool = False) -> ReportDraft:
+    """Draft report. `has_screenshot`: the citizen submitted a screenshot (never claim an
+    attachment that does not exist)."""
     claims, verdict = result["claims"], result["verdict"]
     hosts = [p.host for p in map(parse_url, claims["urls"]) if p]
     subject = "Suspicious message report"
@@ -69,14 +71,27 @@ def build_report(result: dict[str, Any]) -> ReportDraft:
         lines += ["Findings:"] + [f"- {m}" for m in findings[:5]]
     lines += [
         "",
-        "I have attached a screenshot of the original message.",
+        "I have attached a screenshot of the original message."
+        if has_screenshot
+        else "I can share the original message if you need it.",
         "",
         "Thank you.",
     ]
+    recipients = _recipients(result)
+    note = "Review before sending. "
+    if has_screenshot:
+        note += "Attach the screenshot yourself (GovVerify does not attach it), and remove"
+    else:
+        note += "Remove"
+    note += " any personal details you don't want to share. GovVerify does not send this for you."
+    if not recipients:
+        note += (
+            " No reviewed reporting contact is on record yet: find the official contact on the "
+            "institution's own website."
+        )
     return ReportDraft(
-        recipients=_recipients(result),
+        recipients=recipients,
         subject=subject + (f" ({', '.join(hosts)})" if hosts else ""),
         body="\n".join(lines),
-        note="Review before sending. Attach the screenshot yourself, and remove any personal "
-        "details you don't want to share. GovVerify does not send this for you.",
+        note=note,
     )

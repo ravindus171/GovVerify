@@ -1,5 +1,7 @@
 """AI layer tests. Gemini is mocked, so these use no quota."""
 
+from datetime import date
+
 import pytest
 
 from app.agents import llm, orchestrator, workflow
@@ -10,14 +12,17 @@ from app.agents.llm import AgentRun, AIUnavailableError, make_model, run_agent
 from app.config import settings
 from app.data.repository import JSONRepository
 from app.tools.common import use_repository
+from tests.helpers import make_approved_dataset
 
 
 @pytest.fixture(autouse=True)
-def dev_registry(monkeypatch):
-    monkeypatch.setattr(settings, "dev_use_pending_records", True)
+def reviewed_registry(monkeypatch, tmp_path):
+    """The traffic records a reviewer would approve, verified today (so they are fresh)."""
+    monkeypatch.setattr(settings, "dev_use_pending_records", False)
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    data = make_approved_dataset(tmp_path, date.today().isoformat())
+    with use_repository(JSONRepository(data, include_pending=False)):
         yield
 
 
@@ -163,30 +168,141 @@ async def test_high_risk_does_not_need_clarification(monkeypatch):
     assert events[-1]["result"]["verdict"]["outcome"] == "high_risk"
 
 
-async def test_agent_mode_uses_agent_tool_results(monkeypatch):
+ESSENTIAL = {
+    "lookup_service",
+    "lookup_procedure",
+    "verify_channel",
+    "match_advisories",
+    "verify_domain",
+    "detect_lookalike",
+    "check_web_risk",
+}
+
+
+def fake_explorer(monkeypatch, found=(), note="Checked.", error=None):
+    """Stand-in for the Investigator agent; records the questions it was given."""
+    seen: list = []
+
+    async def explore(extracted, results, questions):
+        seen.append(questions)
+        if error:
+            raise error
+        return note, [f() if callable(f) else f for f in found]
+
+    monkeypatch.setattr(workflow, "explore_with_agent", explore)
+    return seen
+
+
+@pytest.mark.parametrize("mode", ["fast", "agent"])
+async def test_both_modes_complete_every_essential_check(monkeypatch, mode):
     fake_ai(monkeypatch)
-    from app.tools import lookup_service, verify_domain
-
-    async def fake_agent(extracted):
-        return [lookup_service("traffic fine"), verify_domain("https://fine-payment.example")]
-
-    monkeypatch.setattr(workflow, "investigate_with_agent", fake_agent)
-    result = await orchestrator.investigate(text="x", mode="agent")
-    tools = [r["tool"] for r in result["tool_results"]]
-    assert tools == ["lookup_service", "verify_domain", "check_freshness"]
-    assert result["mode"] == "agent"
+    fake_explorer(monkeypatch)  # finds nothing: the essential checks must still all be there
+    result = await orchestrator.investigate(text="x", mode=mode)
+    assert ESSENTIAL <= {r["tool"] for r in result["tool_results"]}
+    assert result["coverage"]["missing"] == [] and result["coverage"]["failed"] == []
+    assert result["verdict"]["outcome"] == "high_risk"
 
 
-async def test_agent_mode_failure_falls_back_to_fast_checks(monkeypatch):
-    monkeypatch.setattr(settings, "allow_no_ai_fallback", True)
+async def test_quick_and_detailed_cover_the_same_checks(monkeypatch):
     fake_ai(monkeypatch)
+    fake_explorer(monkeypatch)
+    quick = await orchestrator.investigate(text="x", mode="fast")
+    detailed = await orchestrator.investigate(text="x", mode="agent")
+    assert sorted(quick["coverage"]["completed"]) == sorted(detailed["coverage"]["completed"])
+    assert quick["exploration"] is None and detailed["exploration"]["questions"]
 
-    async def broken_agent(extracted):
-        raise AIUnavailableError("429")
 
-    monkeypatch.setattr(workflow, "investigate_with_agent", broken_agent)
+async def test_detailed_mode_explores_open_questions(monkeypatch):
+    fake_ai(monkeypatch)  # names "Sri Lanka Police" and has a link: a claimed institution
+    from app.tools import lookup_institution
+
+    seen = fake_explorer(monkeypatch, [lambda: lookup_institution("Sri Lanka Police")])
+    events = await collect(text="x", mode="agent")
+    result = events[-1]["result"]
+    assert "claimed_institution" in {q["kind"] for q in seen[0]}
+    assert "institution: police" in result["exploration"]["used"]
+    explorer = [e for e in events if e["type"] == "tool" and e["tool"] == "investigator"]
+    assert [e["status"] for e in explorer] == ["started", "done"]
+
+
+async def test_detailed_mode_identifies_an_unclear_service(monkeypatch):
+    fake_ai(monkeypatch, extracted=claims(service_query="", institution_claimed="", summary="zzz"))
+    from app.tools import lookup_service
+
+    fake_explorer(monkeypatch, [lambda: lookup_service("traffic fine")])
+    quick = await orchestrator.investigate(text="x", mode="fast")
+    detailed = await orchestrator.investigate(text="x", mode="agent")
+    assert "lookup_procedure" not in {r["tool"] for r in quick["tool_results"]}
+    # Code re-ran every essential service check for the service the agent found.
+    assert {"lookup_procedure", "verify_channel"} <= {r["tool"] for r in detailed["tool_results"]}
+    assert "service identified: traffic" in detailed["exploration"]["used"]
+    assert detailed["verdict"]["outcome"] == "high_risk"
+
+
+async def test_agent_findings_cannot_change_the_verdict_directly(monkeypatch):
+    fake_ai(monkeypatch)
+    from app.tools import verify_channel
+
+    # A channel match for a method the message did not use must not count as evidence.
+    fake_explorer(monkeypatch, [lambda: verify_channel("traffic", "bank_or_fintech_app")])
     result = await orchestrator.investigate(text="x", mode="agent")
-    assert "lookup_procedure" in [r["tool"] for r in result["tool_results"]]
+    assert result["verdict"]["outcome"] == "high_risk"
+    used = [r for r in result["tool_results"] if r.get("status") == "matches_payment_channel"]
+    assert not used
+    assert result["exploration"]["findings"]  # still recorded and shown
+
+
+async def test_detailed_mode_skips_the_agent_when_nothing_is_open(monkeypatch):
+    fake_ai(
+        monkeypatch,
+        extracted=claims(urls=[], method="bank_or_fintech_app", institution_claimed=""),
+    )
+    seen = fake_explorer(monkeypatch, error=AssertionError("must not be called"))
+    events = await collect(text="Pay via your bank app", mode="agent")
+    assert not seen
+    explorer = [e for e in events if e["type"] == "tool" and e["tool"] == "investigator"]
+    assert explorer and explorer[0]["status"] == "nothing_to_explore"
+    assert events[-1]["result"]["verdict"]["outcome"] == "consistent"
+
+
+async def test_detailed_mode_agent_failure_keeps_the_findings(monkeypatch):
+    fake_ai(monkeypatch)  # ALLOW_NO_AI_FALLBACK=false: the error is shown, not hidden
+    fake_explorer(monkeypatch, error=AIUnavailableError("429 quota"))
+    events = await collect(text="x", mode="agent")
+    result = events[-1]["result"]
+    assert result is not None and result["verdict"]["outcome"] == "high_risk"
+    assert not [e for e in events if e["type"] == "error"]
+    notices = [e["message"] for e in events if e["type"] == "notice"]
+    assert any("429 quota" in m for m in notices)
+    assert result["unavailable"] and "429 quota" in result["unavailable"][0]
+
+
+async def test_failed_check_is_recorded_and_retried(monkeypatch):
+    from app.engine import pipeline
+
+    def check_web_risk(url):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(
+        pipeline, "LINK_TOOLS", (pipeline.verify_domain, pipeline.detect_lookalike, check_web_risk)
+    )
+    fake_ai(monkeypatch)
+    quick = await orchestrator.investigate(text="x", mode="fast")
+    assert quick["coverage"]["failed"] == ["check_web_risk"]
+    assert "check_failed" in {r["code"] for r in quick["verdict"]["reasons"]}
+    assert any("could not be completed" in d for d in quick["verdict"]["disclosures"])
+
+    retry = {
+        "tool": "check_web_risk",
+        "status": "no_threat_found",
+        "summary": "Not listed.",
+        "url": "https://fine-payment.example",
+    }
+    seen = fake_explorer(monkeypatch, [retry])
+    detailed = await orchestrator.investigate(text="x", mode="agent")
+    assert "incomplete_evidence" in {q["kind"] for q in seen[0]}
+    assert "retried check_web_risk" in detailed["exploration"]["used"]
+    assert detailed["coverage"]["failed"] == []
 
 
 # ---------- fallbacks and helpers ----------
@@ -202,7 +318,10 @@ def test_basic_extract():
 def test_template_explanation_has_guidance():
     from app.engine.pipeline import Claims, investigate
 
-    verdict, _ = investigate(Claims("traffic fine", "message_link", ["https://x.example"]))
+    verdict, _ = investigate(
+        Claims("traffic fine", "message_link", ["https://x.example"]),
+        accept_unverified_evidence=False,
+    )
     text = template_explanation(verdict, [{"action": "Report it", "url": "https://cert.gov.lk"}])
     assert text.startswith("High risk")
     assert "Report it (https://cert.gov.lk)" in text
@@ -253,12 +372,7 @@ async def test_no_backup_shows_the_real_gemini_error(monkeypatch, kwargs, step):
     assert events[-1] == {"type": "done", "result": None}
 
 
-async def test_no_backup_agent_mode_error(monkeypatch):
-    fake_ai(monkeypatch)
-
-    async def broken_agent(extracted):
-        raise AIUnavailableError("429")
-
-    monkeypatch.setattr(workflow, "investigate_with_agent", broken_agent)
-    events = await collect(text="x", mode="agent")
-    assert [e["step"] for e in events if e["type"] == "error"] == ["investigate"]
+async def test_requested_language_is_used_for_the_explanation(monkeypatch):
+    fake_ai(monkeypatch)  # the message itself is English
+    result = await orchestrator.investigate(text="x", language="ta")
+    assert result["explanation"].startswith("[ta]")

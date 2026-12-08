@@ -9,6 +9,11 @@ Order of decisions:
                  is an official host, and the channel's evidence is freshly verified.
   3. UNVERIFIED  everything else (missing, pending, stale, unresolved or unknown).
 A clean Web Risk result never makes anything "safe".
+
+Only reviewed (approved) registry records with freshly verified evidence can support a
+definitive result (High risk from the registry, or Consistent). Draft records, stale or
+never-verified evidence, failed checks and missing information keep the result Unverified;
+missing information is never treated as proof of safety or of fraud.
 """
 
 from collections import defaultdict
@@ -65,12 +70,11 @@ def evidence_ids_in(obj: Any) -> list[str]:
 class _Facts:
     """Tool results grouped by tool name."""
 
-    def __init__(self, tool_results: list[dict[str, Any]], accept_unverified: bool) -> None:
+    def __init__(self, tool_results: list[dict[str, Any]]) -> None:
         self.by_tool: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for res in tool_results:
             if isinstance(res, dict) and "tool" in res:
                 self.by_tool[res["tool"]].append(res)
-        self.accept_unverified = accept_unverified
         self.freshness: dict[str, str] = {}
         for res in self.by_tool["check_freshness"]:
             for src in res.get("sources", []):
@@ -84,16 +88,15 @@ class _Facts:
         return self.by_tool.get(tool, [])
 
     def stale_ids(self, ids: list[str]) -> list[str]:
-        """Evidence IDs that are not freshly verified (or were never checked)."""
-        bad = []
-        for eid in ids:
-            state = self.freshness.get(eid, "unchecked")
-            if state == "fresh":
-                continue
-            if self.accept_unverified and state in {"never_verified", "unchecked"}:
-                continue  # dev mode: draft evidence allowed
-            bad.append(eid)
-        return bad
+        """Evidence IDs that are not approved and freshly verified (or were never checked).
+
+        Development mode does not change this: draft evidence never supports a definitive
+        result."""
+        return [eid for eid in ids if self.freshness.get(eid, "unchecked") != "fresh"]
+
+    def reviewed(self, review_status: str | None, ids: list[str]) -> bool:
+        """An approved record whose evidence is all freshly verified."""
+        return review_status == "approved" and bool(ids) and not self.stale_ids(ids)
 
 
 def decide(
@@ -102,6 +105,7 @@ def decide(
     user_already_acted: bool = False,
     message_signals: dict[str, bool] | None = None,
     manipulation: list[dict[str, Any]] | None = None,
+    amount_lkr: float | None = None,
     accept_unverified_evidence: bool | None = None,
 ) -> Verdict:
     """Turn tool results into a verdict.
@@ -113,15 +117,17 @@ def decide(
             contains_instructions_to_ai. They add warnings but never decide alone.
         manipulation: Manipulation tactics whose quotes were found in the message
             (app.engine.manipulation). A warning only, never a verdict on its own.
-        accept_unverified_evidence: Allow never-verified evidence (development only).
-            Defaults to the DEV_USE_PENDING_RECORDS setting.
+        amount_lkr: The amount the message demands. Compared only with a reviewed fee whose
+            charge type and conditions are known; otherwise reported as not compared.
+        accept_unverified_evidence: Whether draft records were used (DEV_USE_PENDING_RECORDS);
+            only adds a disclosure. Draft evidence never supports a definitive result.
     """
     dev = (
         settings.dev_use_pending_records
         if accept_unverified_evidence is None
         else accept_unverified_evidence
     )
-    f = _Facts(tool_results, accept_unverified=dev)
+    f = _Facts(tool_results)
     reasons: list[Reason] = []
 
     def add(code: str, severity: str, message: str, tool: str = "", ids=None) -> None:
@@ -141,13 +147,26 @@ def decide(
             )
 
     for lk in f.all("detect_lookalike"):
-        if lk["status"] == "lookalike":
+        if lk["status"] != "lookalike":
+            continue
+        ids = evidence_ids_in(lk)
+        technique = lk["technique"].replace("_", " ")
+        if f.reviewed(lk.get("institution_review_status"), ids):
             add(
                 "lookalike_domain",
                 "high",
-                f"{lk['host']} imitates the official domain {lk['imitates']} "
-                f"({lk['technique'].replace('_', ' ')}).",
+                f"{lk['host']} imitates the official domain {lk['imitates']} ({technique}).",
                 "detect_lookalike",
+                ids,
+            )
+        else:  # the official-domain record is a draft: a strong warning, not a verdict
+            add(
+                "lookalike_domain_unreviewed",
+                "warning",
+                f"{lk['host']} looks like an imitation of {lk['imitates']} ({technique}). "
+                "The official-domain record is not yet reviewed, so this cannot decide alone.",
+                "detect_lookalike",
+                ids,
             )
 
     for camp in f.all("check_active_campaigns"):
@@ -190,7 +209,17 @@ def decide(
         ids = evidence_ids_in(contradictions)
         stale = f.stale_ids(ids)
         rule_ids = ", ".join(r["id"] for r in contradictions)
-        if stale:
+        drafts = [r["id"] for r in contradictions if r.get("review_status") != "approved"]
+        if drafts:
+            add(
+                "contradiction_needs_review",
+                "blocking",
+                f"This looks like it contradicts official procedure ({rule_ids}), but the "
+                f"rule(s) {', '.join(drafts)} are not yet reviewed.",
+                "lookup_procedure",
+                ids,
+            )
+        elif stale:
             add(
                 "contradiction_needs_fresh_evidence",
                 "blocking",
@@ -298,7 +327,15 @@ def decide(
         if c["status"] == "matches_payment_channel":
             ids = evidence_ids_in(c)
             stale = f.stale_ids(ids)
-            if stale:
+            if (c.get("channel") or {}).get("review_status") != "approved":
+                add(
+                    "channel_record_not_reviewed",
+                    "blocking",
+                    "The channel matches a draft record that is not yet reviewed.",
+                    "verify_channel",
+                    ids,
+                )
+            elif stale:
                 add(
                     "channel_evidence_not_fresh",
                     "blocking",
@@ -352,15 +389,56 @@ def decide(
 
     for d in f.all("verify_domain"):
         if d["status"] == "official_host":
-            add("official_host", "supporting", d["summary"], "verify_domain")
+            ids = evidence_ids_in(d)
+            if f.reviewed(d.get("institution_review_status"), ids):
+                add("official_host", "supporting", d["summary"], "verify_domain", ids)
+            else:
+                add(
+                    "host_record_not_reviewed",
+                    "blocking",
+                    f"{d['host']} appears in draft official-source records that are not yet "
+                    "reviewed or freshly verified.",
+                    "verify_domain",
+                    ids,
+                )
         elif d["status"] == "invalid_url":
             add("invalid_url", "blocking", d["summary"], "verify_domain")
+
+    # The link belongs to a different institution than the one the message claims to be.
+    claimed = {
+        r["institution"]["id"]
+        for r in f.all("lookup_institution")
+        if r["status"] == "found" and r.get("institution") and r.get("matched_by") != "host"
+    }
+    for d in f.all("verify_domain"):
+        owner = d.get("institution_id")
+        if claimed and d["status"] == "official_host" and owner and owner not in claimed:
+            add(
+                "link_institution_mismatch",
+                "warning",
+                f"{d['host']} belongs to a different institution than the one the message "
+                "claims to be from.",
+                "lookup_institution",
+            )
+
+    # Checks that failed or could not run: their evidence is missing, not negative.
+    for r in tool_results:
+        if isinstance(r, dict) and r.get("status") == "check_failed":
+            add(
+                "check_failed",
+                "blocking",
+                f"A check could not be completed ({r.get('tool', 'unknown')}), so its evidence "
+                "is missing.",
+                r.get("tool", ""),
+            )
+
+    _amount_reasons(f, amount_lkr, add)
 
     # ---------- outcome ----------
     if any(r.severity == "high" for r in reasons):
         outcome = "high_risk"
     elif (
-        matched
+        any(r.code == "authorised_channel" for r in reasons)
         and not any(r.severity == "blocking" for r in reasons)
         and all(d["status"] == "official_host" for d in f.all("verify_domain"))
     ):
@@ -372,7 +450,8 @@ def decide(
         outcome=outcome,
         label=OUTCOME_LABELS[outcome],
         reasons=reasons,
-        disclosures=_disclosures(f, outcome, dev),
+        not_confirmed=list(dict.fromkeys(r.message for r in reasons if r.severity == "blocking")),
+        disclosures=_disclosures(f, outcome, dev, amount_lkr),
         guidance_scenarios=_guidance(
             f, outcome, service_id, user_already_acted, bool(signals.get("asks_for_secrets"))
         ),
@@ -391,8 +470,78 @@ def _host_is_official(url: str, domain_status: dict[str, str]) -> bool:
     return bool(p) and domain_status.get(p.host) == "official_host"
 
 
-def _disclosures(f: _Facts, outcome: str, dev: bool) -> list[str]:
+def _uses_drafts(f: _Facts) -> bool:
+    """Some record or source behind these results is not approved (only possible in
+    development mode)."""
+
+    def walk(obj: Any) -> bool:
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                if key.endswith("review_status") and value not in (None, "approved"):
+                    return True
+                if walk(value):
+                    return True
+        elif isinstance(obj, list):
+            return any(walk(x) for x in obj)
+        return False
+
+    return any(walk(r) for rs in f.by_tool.values() for r in rs)
+
+
+def _comparable_fees(f: _Facts) -> list[dict[str, Any]]:
+    """Reviewed fees that state the full amount for this service with no open conditions.
+
+    Other fees (e.g. a LKR 15 bank convenience charge, or a fee for citizens abroad) say
+    nothing about the amount a message demands, so they are never compared."""
+    procedure = f.first("lookup_procedure") or {}
+    return [
+        fee
+        for fee in procedure.get("fees", [])
+        if fee.get("charge_type") == "full_amount"
+        and not fee.get("conditions")
+        and fee.get("amount_lkr") is not None
+        and f.reviewed(fee.get("review_status"), evidence_ids_in(fee))
+    ]
+
+
+def _amount_reasons(f: _Facts, amount: float | None, add) -> None:
+    if not amount:
+        return
+    fees = _comparable_fees(f)
+    if not fees:
+        return  # reported as a disclosure: not compared
+    if any(abs(fee["amount_lkr"] - amount) < 0.5 for fee in fees):
+        add(
+            "amount_matches_fee",
+            "info",
+            f"LKR {amount:,.2f} matches the reviewed official fee. A matching amount does not "
+            "prove the message is genuine.",
+            "lookup_procedure",
+            evidence_ids_in(fees),
+        )
+    else:
+        official = ", ".join(f"LKR {fee['amount_lkr']:,.2f}" for fee in fees)
+        add(
+            "amount_differs_from_fee",
+            "warning",
+            f"The message asks for LKR {amount:,.2f}, but the reviewed official fee is {official}.",
+            "lookup_procedure",
+            evidence_ids_in(fees),
+        )
+
+
+def _disclosures(f: _Facts, outcome: str, dev: bool, amount: float | None = None) -> list[str]:
     out = []
+    if amount and not _comparable_fees(f):
+        out.append(
+            f"The amount in the message (LKR {amount:,.2f}) was not compared: GovVerify has no "
+            "reviewed official amount for this charge."
+        )
+    failed = sorted(
+        {r["tool"] for rs in f.by_tool.values() for r in rs if r.get("status") == "check_failed"}
+    )
+    if failed:
+        out.append("Some checks could not be completed: " + ", ".join(failed) + ".")
     has_links = bool(f.all("verify_domain"))
     web = f.all("check_web_risk")
     if any(w["status"] == "unavailable" for w in web) or (has_links and not web):
@@ -404,8 +553,11 @@ def _disclosures(f: _Facts, outcome: str, dev: bool) -> list[str]:
             "Consistent with official information does not prove the message is genuine. "
             "Open the official app or website yourself instead of using links in messages."
         )
-    if dev:
-        out.append("Development mode: draft records that are not yet reviewed were used.")
+    if dev and _uses_drafts(f):
+        out.append(
+            "Development mode: draft records that are not yet reviewed were used to identify "
+            "the service. They cannot support a definitive result."
+        )
     return out
 
 

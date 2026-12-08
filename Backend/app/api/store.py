@@ -1,10 +1,12 @@
 """In-memory investigation store: runs investigations in the background and keeps their events.
 
 Enough for the hackathon (one server process). Swap for Firestore later if needed.
-Nothing here is written to disk, so citizen messages are not persisted.
+Nothing here is written to disk, so citizen messages are not persisted. The text kept in memory
+is already masked (OTPs, card and NIC numbers removed) by the API.
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from collections import OrderedDict
@@ -14,6 +16,7 @@ from typing import Any, Literal
 from app.agents import orchestrator
 from app.radar import service as radar
 
+log = logging.getLogger(__name__)
 Status = Literal["running", "needs_clarification", "completed", "failed"]
 MAX_INVESTIGATIONS = 200  # oldest are dropped first
 
@@ -27,6 +30,10 @@ class Investigation:
     mode: str
     citizen_note: str = ""
     service_hint: str = ""
+    language: str = ""  # requested explanation language (en/si/ta); "" = the message's
+    masked: list[str] = field(default_factory=list)  # kinds of numbers masked on arrival
+    hidden_characters: bool = False  # hidden characters were removed on arrival
+    source_key: str = ""  # hash of client + message: the Radar counts a resubmission once
     status: Status = "running"
     events: list[dict[str, Any]] = field(default_factory=list)
     result: dict[str, Any] | None = None
@@ -85,14 +92,18 @@ class InvestigationStore:
                 service_hint=inv.service_hint,
                 citizen_note=inv.citizen_note,
                 mode=inv.mode,
+                language=inv.language,
+                masked=inv.masked,
+                hidden_characters=inv.hidden_characters,
             ):
                 if event["type"] == "error":
                     inv.error = event["message"]
                 if event["type"] == "done":
                     inv.result = event["result"]
                 inv.add_event(event)
-        except Exception as exc:  # noqa: BLE001 - never leave a run stuck in "running"
-            inv.error = f"Unexpected error: {exc}"
+        except Exception:  # never leave a run stuck in "running"
+            log.exception("investigation %s failed", inv.id)
+            inv.error = "The check could not be completed because of a server error."
             inv.add_event({"type": "error", "step": "server", "message": inv.error})
             inv.add_event({"type": "done", "result": None})
 
@@ -103,7 +114,7 @@ class InvestigationStore:
         else:
             inv.status = "completed"
         if inv.result and inv.radar_case is None:  # background; the citizen never waits
-            case = radar.schedule_case(inv.result)
+            case = radar.schedule_case(inv.result, source_key=inv.source_key)
             inv.radar_case = case.id if case else ""
         inv.add_event({"type": "status", "status": inv.status})
 

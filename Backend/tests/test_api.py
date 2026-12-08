@@ -2,6 +2,7 @@
 
 import json
 import time
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from app.data.repository import JSONRepository
 from app.main import app
 from app.safety import rate_limit
 from app.tools.common import use_repository
+from tests.helpers import DRAFT, make_approved_dataset
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
@@ -41,13 +43,15 @@ def claims(**overrides) -> ExtractedClaims:
 
 
 @pytest.fixture(autouse=True)
-def setup(monkeypatch):
-    monkeypatch.setattr(settings, "dev_use_pending_records", True)
+def setup(monkeypatch, tmp_path):
+    """The traffic records a reviewer would approve, verified today."""
+    monkeypatch.setattr(settings, "dev_use_pending_records", False)
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
     rate_limit.per_minute.reset()
     rate_limit.per_hour.reset()
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    data = make_approved_dataset(tmp_path, date.today().isoformat())
+    with use_repository(JSONRepository(data, include_pending=False)):
         yield
 
 
@@ -254,12 +258,57 @@ def test_report_draft(client, monkeypatch):
     inv_id = investigate(client).json()["id"]
     draft = client.post("/api/report-draft", json={"investigation_id": inv_id}).json()
     contacts = {r["contact"] for r in draft["recipients"]}
-    assert {"info@govpay.lk", "https://cert.gov.lk/report_incident"} <= contacts
+    assert contacts == {"info@govpay.lk"}  # reviewed only; CERT's record (G01) is still pending
     assert "hxxps://fine-payment[.]example" in draft["body"]  # link made unclickable
     assert "https://fine-payment.example" not in draft["body"]
     assert "0771234567" in draft["body"]
     assert "High risk" in draft["body"]
     assert "does not send" in draft["note"]
+    # No screenshot was submitted, so the draft must not claim one is attached.
+    assert "attached a screenshot" not in draft["body"]
+
+
+def test_report_draft_mentions_the_screenshot_only_when_sent(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    png = (FIXTURES / "synthetic_message.png").read_bytes()
+    res = client.post(
+        "/api/investigate?wait=true",
+        data={"text": "see screenshot"},
+        files={"image": ("s.png", png, "image/png")},
+    )
+    draft = client.post("/api/report-draft", json={"investigation_id": res.json()["id"]}).json()
+    assert "attached a screenshot" in draft["body"]
+
+
+def test_report_draft_never_uses_unreviewed_contacts(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    inv_id = investigate(client).json()["id"]
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
+        draft = client.post("/api/report-draft", json={"investigation_id": inv_id}).json()
+    assert draft["recipients"] == []  # every contact in the dataset is still pending review
+    assert "No reviewed reporting contact" in draft["note"]
+
+
+def test_submission_is_stored_masked(client, monkeypatch):
+    seen = mock_gemini(monkeypatch)
+    res = investigate(client, text="Your OTP 482913. Pay at https://fine-payment.example")
+    stored = investigations.store.get(res.json()["id"])
+    assert "482913" not in stored.text and "482913" not in seen["text"]
+    events = client.get(f"/api/investigations/{res.json()['id']}/events").text
+    assert "Sensitive numbers were removed" in events  # the citizen is still told
+
+
+def test_server_errors_are_not_leaked(client, monkeypatch):
+    mock_gemini(monkeypatch)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("secret internal path C:/x")
+
+    monkeypatch.setattr(workflow, "decide", broken)
+    body = investigate(client).json()
+    events = client.get(f"/api/investigations/{body['id']}/events").text
+    assert "secret internal path" not in events
+    assert "server error" in events
 
 
 # ---------- registry ----------
@@ -267,7 +316,7 @@ def test_report_draft(client, monkeypatch):
 
 def test_services(client):
     services = client.get("/api/services").json()
-    assert {s["id"] for s in services} >= {"traffic", "passport"}
+    assert {s["id"] for s in services} == {"traffic", "govpay_general"}  # approved only
     traffic = client.get("/api/services/traffic").json()
     assert traffic["institution"]["name"] == "Sri Lanka Police"
     assert [r["id"] for r in traffic["procedure"]["contradictions"]] == ["R03"]
@@ -276,7 +325,7 @@ def test_services(client):
 
 
 def test_guidance(client):
-    assert len(client.get("/api/guidance").json()["guidance"]) == 5
+    assert len(client.get("/api/guidance").json()["guidance"]) == 3  # approved only
     res = client.get("/api/guidance?scenario=already_paid").json()
     assert res["guidance"][0]["id"] == "G05"
     assert client.get("/api/guidance?scenario=bad").status_code == 400

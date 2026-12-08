@@ -42,6 +42,8 @@ class Verdict(BaseModel):
     outcome: Outcome
     label: str
     reasons: list[Reason]
+    # What could not be confirmed (the blocking reasons), for "what was not checked" displays.
+    not_confirmed: list[str] = Field(default_factory=list)
     disclosures: list[str] = Field(default_factory=list)
     guidance_scenarios: list[str] = Field(default_factory=list)
     checks: list[CheckSummary] = Field(default_factory=list)

@@ -1,6 +1,6 @@
 """Request and response bodies for the API (these also appear in /docs for the frontend)."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -38,6 +38,9 @@ class ClarifyRequest(BaseModel):
 
 class FollowUpRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+    language: Literal["", "en", "si", "ta"] = Field(
+        "", description="Answer language. Empty: the investigation's language."
+    )
 
 
 class FollowUpResponse(BaseModel):

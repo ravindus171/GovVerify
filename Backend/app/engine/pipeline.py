@@ -13,9 +13,14 @@ Parallel investigation: checks that do not depend on each other run at the same 
 
 `run_checks` is the same thing run one by one (scripts and tests); results come back in the
 same order either way, so the verdict does not depend on which finished first.
+
+These are the essential checks. Both investigation modes run all of them in code, so no check
+can be skipped by an agent's choice. A check that raises is recorded as "check_failed" (its
+evidence is missing) instead of stopping the investigation; `coverage` lists what ran.
 """
 
 import asyncio
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -34,6 +39,7 @@ from app.tools import (
     verify_channel,
     verify_domain,
 )
+from app.tools.urls import parse_url
 
 # Results that belong to the identified service (replaced when a re-check finds a better one).
 SERVICE_TOOLS = {
@@ -45,6 +51,7 @@ SERVICE_TOOLS = {
 }
 LINK_TOOLS = (verify_domain, detect_lookalike, check_web_risk)
 Call = tuple[Callable[..., dict[str, Any]], tuple[Any, ...]]
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -60,6 +67,7 @@ class Claims:
     claims_to_be_confirmation: bool = False  # presents itself as a payment confirmation
     phone_numbers: list[str] = field(default_factory=list)
     signals: dict[str, bool] = field(default_factory=dict)  # pressure_tactics, asks_for_secrets
+    amount_lkr: float | None = None  # amount the message demands, if any
 
 
 # ---------- what to run ----------
@@ -85,6 +93,70 @@ def _link_calls(claims: Claims) -> list[Call]:
     return calls
 
 
+# Argument names per tool, so a failed check records what it was checking (and a retry with
+# the same input can be recognised).
+_ARGS = {
+    "lookup_service": ("query",),
+    "lookup_procedure": ("service_id",),
+    "verify_channel": ("service_id", "method", "url"),
+    "match_advisories": ("service_id", "summary"),
+    "check_sender_identity": ("service_id", "sender"),
+    "verify_domain": ("url",),
+    "detect_lookalike": ("url",),
+    "check_web_risk": ("url",),
+    "check_active_campaigns": ("urls", "sender", "phone_numbers"),
+}
+
+
+def safe_call(fn: Callable[..., dict[str, Any]], *args: Any) -> dict[str, Any]:
+    """Run one tool. If it raises, record a failed check (never a negative finding)."""
+    try:
+        return fn(*args)
+    except Exception:  # one broken check must not stop the others
+        log.exception("check %s failed", fn.__name__)
+        failed = {
+            "tool": fn.__name__,
+            "status": "check_failed",
+            "summary": "This check could not be completed, so its evidence is missing.",
+            **dict(zip(_ARGS.get(fn.__name__, ()), args, strict=False)),
+        }
+        parsed = parse_url(failed["url"]) if isinstance(failed.get("url"), str) else None
+        if parsed:
+            failed["host"] = parsed.host
+        return failed
+
+
+def required_checks(claims: Claims, service_matched: bool) -> dict[str, int]:
+    """How many results each essential check must produce for these claims."""
+    need = {"lookup_service": 1}
+    if claims.urls:
+        for tool in LINK_TOOLS:
+            need[tool.__name__] = len(claims.urls)
+    if claims.urls or claims.sender or claims.phone_numbers:
+        need["check_active_campaigns"] = 1
+    if service_matched:
+        need["lookup_procedure"] = 1
+        need["verify_channel"] = max(1, len(claims.urls))
+        need["match_advisories"] = 1
+        if claims.sender or claims.claims_to_be_confirmation:
+            need["check_sender_identity"] = 1
+    return need
+
+
+def coverage(claims: Claims, results: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Which essential checks completed, failed or are missing (for the result and tests)."""
+    service = next((r for r in results if r.get("tool") == "lookup_service"), None)
+    need = required_checks(claims, bool(service and service.get("status") == "matched"))
+    completed, failed, missing = [], [], []
+    for tool, count in need.items():
+        got = [r for r in results if r.get("tool") == tool]
+        ok = [r for r in got if r.get("status") != "check_failed"]
+        completed += [tool] * min(len(ok), count)
+        failed += [tool] * (len(got) - len(ok))
+        missing += [tool] * max(0, count - len(got))
+    return {"completed": completed, "failed": failed, "missing": missing}
+
+
 def _matched_service_id(service: dict[str, Any]) -> str:
     return service["service"]["id"] if service["status"] == "matched" else ""
 
@@ -105,14 +177,14 @@ def with_freshness(results: list[dict[str, Any]], today: str = "") -> list[dict[
 
 
 def service_checks(claims: Claims) -> list[dict[str, Any]]:
-    service = lookup_service(claims.service_query)
+    service = safe_call(lookup_service, claims.service_query)
     service_id = _matched_service_id(service)
     calls = _service_detail_calls(claims, service_id) if service_id else []
-    return [service] + [fn(*args) for fn, args in calls]
+    return [service] + [safe_call(fn, *args) for fn, args in calls]
 
 
 def link_checks(claims: Claims) -> list[dict[str, Any]]:
-    return _keep([fn(*args) for fn, args in _link_calls(claims)])
+    return _keep([safe_call(fn, *args) for fn, args in _link_calls(claims)])
 
 
 def run_checks(claims: Claims, today: str = "") -> list[dict[str, Any]]:
@@ -124,11 +196,13 @@ def run_checks(claims: Claims, today: str = "") -> list[dict[str, Any]]:
 
 async def _run_together(calls: list[Call]) -> list[dict[str, Any]]:
     """Run blocking tool calls on worker threads at the same time; keep their order."""
-    return list(await asyncio.gather(*(asyncio.to_thread(fn, *args) for fn, args in calls)))
+    return list(
+        await asyncio.gather(*(asyncio.to_thread(safe_call, fn, *args) for fn, args in calls))
+    )
 
 
 async def service_checks_parallel(claims: Claims) -> list[dict[str, Any]]:
-    service = await asyncio.to_thread(lookup_service, claims.service_query)
+    service = await asyncio.to_thread(safe_call, lookup_service, claims.service_query)
     service_id = _matched_service_id(service)
     if not service_id:
         return [service]
@@ -136,14 +210,16 @@ async def service_checks_parallel(claims: Claims) -> list[dict[str, Any]]:
 
 
 async def link_checks_parallel(claims: Claims) -> list[dict[str, Any]]:
-    return _keep(await _run_together(_link_calls(claims)))
+    """Link checks. Keeps "radar_idle" (the campaign check ran; nothing approved yet) so the
+    coverage record shows it ran; callers drop it before display and decision."""
+    return await _run_together(_link_calls(claims))
 
 
 async def run_checks_parallel(claims: Claims, today: str = "") -> list[dict[str, Any]]:
     services, links = await asyncio.gather(
         service_checks_parallel(claims), link_checks_parallel(claims)
     )
-    return with_freshness(services + links, today=today)
+    return with_freshness(_keep(services + links), today=today)
 
 
 def investigate(
@@ -154,6 +230,7 @@ def investigate(
         results,
         user_already_acted=claims.user_already_acted,
         message_signals=claims.signals,
+        amount_lkr=claims.amount_lkr,
         accept_unverified_evidence=accept_unverified_evidence,
     )
     return verdict, results

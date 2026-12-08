@@ -6,12 +6,20 @@ and Gemini's one-line neutral summary. The citizen's message itself is never sto
 
 Saved as JSON (RADAR_STORE_PATH, default runtime/radar.json) so campaigns survive a restart.
 Swap for Firestore later with the same methods.
+
+Demo data lives in a separate store (RADAR_DEMO_STORE_PATH, runtime/radar_demo.json; see
+app/radar/demo.py). `use_radar_store(store)` makes the radar, its tools and
+check_active_campaigns use that store for the code running inside it, so demo reports never mix
+with live ones.
 """
 
 import json
 import re
 import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -57,6 +65,10 @@ class Case(BaseModel):
     phones: list[str] = Field(default_factory=list)
     tactics: list[str] = Field(default_factory=list)
     summary: str = ""
+    # Same report submitted again (same client and message, or the same demo fixture id):
+    # it is stored once, so it cannot inflate a campaign's report count.
+    source_key: str = ""
+    demo: bool = False
 
     def values(self, by: Indicator) -> list[str]:
         raw = {
@@ -91,14 +103,18 @@ class Campaign(BaseModel):
     warning: dict[str, str]  # en / si / ta, drafted by the Radar agent, approved by an admin
     reason: str = ""  # the agent's note on why these cases belong together
     created_at: datetime = Field(default_factory=now)
+    first_reported_at: datetime | None = None  # earliest report in the campaign
     reviewed_at: datetime | None = None
     review_note: str = ""
+    demo: bool = False  # built from synthetic demo reports (separate store)
+    hidden: bool = False  # retired by an admin: no longer shown or matched
 
     @property
     def report_count(self) -> int:
         return len(self.case_ids)
 
     def public(self) -> dict:
+        first = self.first_reported_at or self.created_at
         return {
             "id": self.id,
             "title": self.title,
@@ -107,14 +123,17 @@ class Campaign(BaseModel):
             "tactics": self.tactics,
             "indicators": self.indicators.model_dump(),
             "warning": self.warning,
-            "first_reported": self.created_at.isoformat(),
+            "first_reported": first.isoformat(),
             "approved_at": self.reviewed_at.isoformat() if self.reviewed_at else None,
+            "demo": self.demo,
+            "label": "Demo / Synthetic" if self.demo else "",
         }
 
 
 class RadarStore:
-    def __init__(self, path: Path | None = None) -> None:
+    def __init__(self, path: Path | None = None, demo: bool = False) -> None:
         self.path = path
+        self.demo = demo
         self._lock = threading.RLock()
         self.cases: dict[str, Case] = {}
         self.campaigns: dict[str, Campaign] = {}
@@ -140,12 +159,27 @@ class RadarStore:
     # ---------- cases ----------
 
     def add_case(self, case: Case) -> Case:
+        """Store a case. A case whose source_key is already stored is not added again: the
+        stored one is returned instead (check `result.id == case.id`)."""
         with self._lock:
             cutoff = now() - timedelta(days=settings.radar_keep_days)
             self.cases = {k: c for k, c in self.cases.items() if c.created_at >= cutoff}
+            if case.source_key:
+                same = next(
+                    (c for c in self.cases.values() if c.source_key == case.source_key), None
+                )
+                if same:
+                    return same
+            case.demo = self.demo
             self.cases[case.id] = case
             self._save()
         return case
+
+    def clear(self) -> None:
+        """Remove every case and campaign (used to reset the demo store)."""
+        with self._lock:
+            self.cases, self.campaigns = {}, {}
+            self._save()
 
     def get_cases(self, ids: list[str]) -> list[Case]:
         return [self.cases[i] for i in ids if i in self.cases]
@@ -175,6 +209,10 @@ class RadarStore:
 
     def add_campaign(self, campaign: Campaign) -> Campaign:
         with self._lock:
+            campaign.demo = self.demo
+            dates = [c.created_at for c in self.get_cases(campaign.case_ids)]
+            if dates:
+                campaign.first_reported_at = min(dates)
             self.campaigns[campaign.id] = campaign
             self._save()
         return campaign
@@ -185,9 +223,15 @@ class RadarStore:
     def get_campaign(self, campaign_id: str) -> Campaign | None:
         return self.campaigns.get(campaign_id)
 
-    def list_campaigns(self, status: CampaignStatus | None = None) -> list[Campaign]:
+    def list_campaigns(
+        self, status: CampaignStatus | None = None, include_hidden: bool = True
+    ) -> list[Campaign]:
         items = sorted(self.campaigns.values(), key=lambda c: c.created_at, reverse=True)
-        return [c for c in items if status is None or c.status == status]
+        return [
+            c
+            for c in items
+            if (status is None or c.status == status) and (include_hidden or not c.hidden)
+        ]
 
     def campaign_of(self, case_id: str) -> Campaign | None:
         return next(
@@ -209,7 +253,7 @@ class RadarStore:
             "phone": {norm_phone(p) for p in phones} - {""},
         }
         out = []
-        for camp in self.list_campaigns("approved"):
+        for camp in self.list_campaigns("approved", include_hidden=False):
             known = camp.indicators.normalised()
             matched = [by for by in ("host", "sender", "phone") if given[by] & known[by]]
             if matched:
@@ -218,17 +262,55 @@ class RadarStore:
 
 
 _store: RadarStore | None = None
+_demo_store: RadarStore | None = None
+_active: ContextVar[RadarStore | None] = ContextVar("radar_store", default=None)
 
 
 def get_radar_store() -> RadarStore:
+    """The store in use: the one set by `use_radar_store`, else the live store."""
+    active = _active.get()
+    if active is not None:
+        return active
+    return get_live_store()
+
+
+def get_live_store() -> RadarStore:
     global _store
     if _store is None:
         _store = RadarStore(settings.radar_path)
     return _store
 
 
-def reset_radar_store(store: RadarStore | None = None) -> RadarStore:
-    """Replace the shared store (tests, or after changing RADAR_STORE_PATH)."""
-    global _store
+def get_demo_store() -> RadarStore:
+    global _demo_store
+    if _demo_store is None:
+        _demo_store = RadarStore(settings.radar_demo_path, demo=True)
+    return _demo_store
+
+
+@contextmanager
+def use_radar_store(store: RadarStore) -> Iterator[RadarStore]:
+    """Code inside (and tasks it starts) uses `store` instead of the live store."""
+    token = _active.set(store)
+    try:
+        yield store
+    finally:
+        _active.reset(token)
+
+
+def store_of(campaign_id: str) -> RadarStore | None:
+    """The store (live or demo) that holds a campaign."""
+    for store in (get_live_store(), get_demo_store()):
+        if store.get_campaign(campaign_id):
+            return store
+    return None
+
+
+def reset_radar_store(
+    store: RadarStore | None = None, demo: RadarStore | None = None
+) -> RadarStore:
+    """Replace the shared stores (tests, or after changing RADAR_STORE_PATH)."""
+    global _store, _demo_store
     _store = store or RadarStore(settings.radar_path)
+    _demo_store = demo or RadarStore(settings.radar_demo_path, demo=True)
     return _store

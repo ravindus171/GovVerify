@@ -57,6 +57,9 @@ class ProcedureRule(EvidenceLinked):
     claim: str
     conditions: str | None = None
     amount_lkr: float | None = None
+    # For fees: "full_amount" when amount_lkr is the whole amount the service charges. Only
+    # such fees (approved, no open conditions) are compared with an amount in a message.
+    charge_type: str | None = None
     enabled: bool = False
 
 

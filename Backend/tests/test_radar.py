@@ -23,6 +23,7 @@ from app.radar.agent import CampaignProposal
 from app.radar.store import Campaign, Case, Indicators, RadarStore, get_radar_store, now
 from app.tools.campaigns import check_active_campaigns
 from app.tools.common import use_repository
+from tests.helpers import DRAFT
 
 SCAM_HOST = "fine-payment.example"
 TOKEN = "test-admin-token"
@@ -314,7 +315,7 @@ async def test_an_approved_campaign_flags_the_next_check(radar):
             warning={"en": "w"},
         )
     )
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         results = await run_checks_parallel(
             Claims(service_query="traffic fine payment", urls=[f"https://{SCAM_HOST}/x"])
         )

@@ -22,8 +22,8 @@ def get_guidance(scenario: str = "") -> dict[str, Any]:
             Leave empty to get all guidance.
 
     Returns:
-        status "found" with actions and contacts (url, phone, email), or "unknown_scenario"
-        with the list of valid scenarios.
+        status "found" with actions and contacts (url, phone, email; only from reviewed
+        records), or "unknown_scenario" with the list of valid scenarios.
     """
     scenario = scenario.strip().lower()
     if scenario and scenario not in SCENARIOS:
@@ -40,17 +40,22 @@ def get_guidance(scenario: str = "") -> dict[str, Any]:
         "get_guidance",
         "found",
         f"{len(items)} guidance item(s).",
-        guidance=[
-            {
-                "id": g.id,
-                "scenario": g.scenario,
-                "action": g.action,
-                "url": g.url,
-                "phone": g.phone,
-                "email": g.email,
-                "review_status": g.review_status,
-                "evidence": evidence_refs(g),
-            }
-            for g in items
-        ],
+        guidance=[_item(g) for g in items],
     )
+
+
+def _item(g) -> dict[str, Any]:
+    """A guidance item. Contacts (url, phone, email) are given only from reviewed records, so
+    a draft contact never reaches an explanation or a report draft."""
+    reviewed = g.is_approved
+    return {
+        "id": g.id,
+        "scenario": g.scenario,
+        "action": g.action,
+        "url": g.url if reviewed else None,
+        "phone": g.phone if reviewed else None,
+        "email": g.email if reviewed else None,
+        "contact_reviewed": reviewed,
+        "review_status": g.review_status,
+        "evidence": evidence_refs(g),
+    }

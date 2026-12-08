@@ -1,0 +1,106 @@
+[
+  {
+    "id": "traffic",
+    "title": "Fake traffic fine payments",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-TRAFFIC-01",
+      "DEMO-TRAFFIC-02",
+      "DEMO-TRAFFIC-03",
+      "DEMO-TRAFFIC-04"
+    ],
+    "shared_example_host": "traffic-fines.example",
+    "service_hint": "traffic"
+  },
+  {
+    "id": "govpay",
+    "title": "GovPay impersonation",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-GOVPAY-01",
+      "DEMO-GOVPAY-02",
+      "DEMO-GOVPAY-03",
+      "DEMO-GOVPAY-04"
+    ],
+    "shared_example_host": "govpay-notice.example",
+    "service_hint": "govpay_general"
+  },
+  {
+    "id": "passport",
+    "title": "Passport application scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-PASSPORT-01",
+      "DEMO-PASSPORT-02",
+      "DEMO-PASSPORT-03",
+      "DEMO-PASSPORT-04"
+    ],
+    "shared_example_host": "passport-service.example",
+    "service_hint": "passport"
+  },
+  {
+    "id": "clearance",
+    "title": "Police clearance certificate scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-CLEARANCE-01",
+      "DEMO-CLEARANCE-02",
+      "DEMO-CLEARANCE-03",
+      "DEMO-CLEARANCE-04"
+    ],
+    "shared_example_host": "clearance-service.example",
+    "service_hint": "clearance"
+  },
+  {
+    "id": "revenue",
+    "title": "Vehicle revenue licence scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-REVENUE-01",
+      "DEMO-REVENUE-02",
+      "DEMO-REVENUE-03",
+      "DEMO-REVENUE-04"
+    ],
+    "shared_example_host": "licence-renewal.example",
+    "service_hint": "revenue"
+  },
+  {
+    "id": "electricity",
+    "title": "Electricity disconnection scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-ELECTRICITY-01",
+      "DEMO-ELECTRICITY-02",
+      "DEMO-ELECTRICITY-03",
+      "DEMO-ELECTRICITY-04"
+    ],
+    "shared_example_host": "electricity-notice.example",
+    "service_hint": "electricity"
+  },
+  {
+    "id": "water",
+    "title": "Water bill payment scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-WATER-01",
+      "DEMO-WATER-02",
+      "DEMO-WATER-03",
+      "DEMO-WATER-04"
+    ],
+    "shared_example_host": "water-payment.example",
+    "service_hint": "water_bill"
+  },
+  {
+    "id": "benefits",
+    "title": "Government financial assistance scams",
+    "synthetic": true,
+    "expected_report_ids": [
+      "DEMO-BENEFITS-01",
+      "DEMO-BENEFITS-02",
+      "DEMO-BENEFITS-03",
+      "DEMO-BENEFITS-04"
+    ],
+    "shared_example_host": "benefit-notice.example",
+    "service_hint": null
+  }
+]

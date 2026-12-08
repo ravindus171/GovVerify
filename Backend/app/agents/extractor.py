@@ -58,7 +58,11 @@ class ExtractedClaims(BaseModel):
     method: Method = Field(description="How the message asks the reader to pay or act.")
     urls: list[str] = Field(description="Every link or web address in the message, exactly.")
     phone_numbers: list[str] = Field(description="Phone numbers in the message.")
-    amount_lkr: float | None = Field(default=None, description="Amount demanded in LKR, or null.")
+    amount_lkr: float | None = Field(
+        default=None,
+        description="The amount the message demands the reader pay, in LKR, or null. Not a fee "
+        "or charge it only mentions.",
+    )
     pressure_tactics: bool = Field(
         description="Threats, deadlines or urgency (e.g. licence suspended, pay within 24h)."
     )
@@ -77,7 +81,10 @@ class ExtractedClaims(BaseModel):
         description="The message presents itself as a payment confirmation or receipt, or the "
         "citizen asks whether a confirmation message is real.",
     )
-    summary: str = Field(description="One neutral English sentence: what the message asks.")
+    summary: str = Field(
+        description="One neutral English sentence: what the message asks. No personal names, "
+        "phone, account, vehicle or ID numbers."
+    )
     needs_clarification: bool = Field(
         description="True if the service cannot be identified from the message."
     )

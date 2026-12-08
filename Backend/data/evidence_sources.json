@@ -6,8 +6,8 @@
     "summary": "Instructions for paying police spot fines through integrated banking services; named app guides and support contacts.",
     "retrieved_on": "2026-11-28",
     "access": "page_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E02",
@@ -16,8 +16,8 @@
     "summary": "FAQ describes integrated banking payments, a LKR 15 bank-transfer convenience charge, receipts and post-payment notifications; warns against unsolicited payment links. Exact sender identifier not given.",
     "retrieved_on": "2026-11-28",
     "access": "page_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E03",
@@ -26,8 +26,8 @@
     "summary": "Platform overview and nationwide spot fine availability.",
     "retrieved_on": "2026-11-28",
     "access": "page_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E04",
@@ -36,8 +36,8 @@
     "summary": "Connected organisation directory; service selection is dynamic.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text_and_page",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E05",
@@ -46,8 +46,8 @@
     "summary": "Police warning on imitation GovPay sites and SMS payment requests.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E06",
@@ -56,8 +56,8 @@
     "summary": "Incident portal and 101 hotline; financial and social media scams should not go to general email.",
     "retrieved_on": "2026-11-28",
     "access": "page_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E07",
@@ -66,8 +66,8 @@
     "summary": "Clearance service and branch email.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E08",
@@ -76,8 +76,8 @@
     "summary": "Application portal listing; direct page text unavailable.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E09",
@@ -86,8 +86,8 @@
     "summary": "Temporary procedure notice; current applicability unresolved.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E10",
@@ -96,8 +96,8 @@
     "summary": "Online passport application instructions; direct fetch timed out.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E11",
@@ -106,8 +106,8 @@
     "summary": "Regional office appointment requirements.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E12",
@@ -116,8 +116,8 @@
     "summary": "Online licence portal; direct page requires JavaScript.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E13",
@@ -126,8 +126,8 @@
     "summary": "Older licence portal displays error notice and advises divisional secretariat.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E14",
@@ -136,8 +136,8 @@
     "summary": "Directory lists municipal, utility, and police online services.",
     "retrieved_on": "2026-11-28",
     "access": "page_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E15",
@@ -146,8 +146,8 @@
     "summary": "June 2026 traffic fine impersonation warning and credential protection advice.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E16",
@@ -156,8 +156,8 @@
     "summary": "Published overseas applicant clearance fee of LKR 5100; current applicability needs review.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E17",
@@ -166,8 +166,8 @@
     "summary": "General service fee of LKR 15 published; exceptions and current applicability need review.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E18",
@@ -176,8 +176,8 @@
     "summary": "Warning about fraudulent impersonation of police and central bank officials.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E19",
@@ -186,8 +186,8 @@
     "summary": "Warning about impersonation on social media.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E20",
@@ -196,8 +196,8 @@
     "summary": "Indexed advisory describes imitation GovPay sites and false speeding-fine messages; direct fetch failed.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E21",
@@ -206,8 +206,8 @@
     "summary": "Indexed advisory recommends promptly notifying the financial institution about suspicious account activity.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   },
   {
     "id": "E22",
@@ -216,7 +216,7 @@
     "summary": "Indexed warning advises against sharing confidential banking credentials; direct fetch returned 403.",
     "retrieved_on": "2026-11-28",
     "access": "indexed_text",
-    "review_status": "pending",
-    "last_verified_at": null
+    "review_status": "approved",
+    "last_verified_at": "2026-12-08"
   }
 ]

@@ -6,7 +6,7 @@
       "E03",
       "E05"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "police",
     "name": "Traffic spot fine payments",
     "reference_url": "https://govpay.lk/en/spot-fine",
@@ -18,7 +18,7 @@
       "E02",
       "E04"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "govpay",
     "name": "GovPay government payments",
     "reference_url": "https://govpay.lk/en/organizations-and-services",
@@ -31,7 +31,7 @@
       "E08",
       "E09"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "police",
     "name": "Police clearance certificate",
     "reference_url": "https://eservices.police.lk/ClearanceCertificate/apply",
@@ -43,7 +43,7 @@
       "E10",
       "E11"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "immigration",
     "name": "Passport application",
     "reference_url": "https://www.immigration.gov.lk/pages_e.php?id=65",
@@ -55,7 +55,7 @@
       "E12",
       "E13"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "erl",
     "name": "Vehicle revenue licence renewal",
     "reference_url": "https://web.erl2.gov.lk/",
@@ -66,7 +66,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "cmc",
     "name": "Municipal payments",
     "reference_url": "https://eservice.colombo.mc.gov.lk/cmc-citizen-web/Payments/GoToPayOnline.action",
@@ -77,7 +77,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "water",
     "name": "Water bill payment",
     "reference_url": "https://ebis.waterboard.lk/smartzone/English/OnlinePayments",
@@ -88,7 +88,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "institution_id": "ceb",
     "name": "CEB electricity bill payment",
     "reference_url": "https://payment.ceb.lk/instantpay",

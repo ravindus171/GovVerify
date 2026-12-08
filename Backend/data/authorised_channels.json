@@ -5,7 +5,7 @@
       "E01",
       "E02"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "traffic",
     "kind": "integrated_banking_or_fintech",
     "purpose": "payment",
@@ -17,7 +17,7 @@
     "evidence_ids": [
       "E02"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "govpay_general",
     "kind": "integrated_banking_or_fintech",
     "purpose": "payment",
@@ -31,7 +31,7 @@
       "E08",
       "E09"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "clearance",
     "kind": "published_web_reference",
     "purpose": "discovery_only",
@@ -44,7 +44,7 @@
       "E10",
       "E11"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "passport",
     "kind": "published_web_reference",
     "purpose": "discovery_only",
@@ -57,7 +57,7 @@
       "E12",
       "E13"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "revenue",
     "kind": "published_web_reference",
     "purpose": "discovery_only",
@@ -69,7 +69,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "cmc_rates",
     "kind": "published_web_reference",
     "purpose": "discovery_only",
@@ -81,7 +81,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "water_bill",
     "kind": "published_web_reference",
     "purpose": "discovery_only",
@@ -93,7 +93,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_id": "electricity",
     "kind": "published_web_reference",
     "purpose": "discovery_only",

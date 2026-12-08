@@ -20,7 +20,7 @@ from app.engine.models import Verdict
 from app.engine.pipeline import Claims, investigate
 from app.tools.common import use_repository
 from app.tools.qr import decode_qr
-from tests.helpers import make_approved_dataset
+from tests.helpers import DRAFT, make_approved_dataset
 
 ROOT = Path(__file__).resolve().parent.parent
 TODAY = "2026-11-29"
@@ -146,7 +146,7 @@ def test_dataset_case(case_id, approved_repo):
     repo = (
         approved_repo
         if case.requires_approved_rules
-        else JSONRepository(settings.data_path, include_pending=True)
+        else JSONRepository(DRAFT, include_pending=True)
     )
     with use_repository(repo):
         verdict, _ = investigate(
@@ -205,7 +205,7 @@ def test_tc16_stale_evidence_is_unverified(tmp_path):
 
 
 def test_tc17_pending_rule_is_excluded():
-    with use_repository(JSONRepository(settings.data_path, include_pending=False)):
+    with use_repository(JSONRepository(DRAFT, include_pending=False)):
         verdict, results = investigate(SMS_LINK, today=TODAY, accept_unverified_evidence=False)
     assert verdict.outcome == "unverified"
     assert not any(r["tool"] == "lookup_procedure" for r in results)  # R03 never used
@@ -227,10 +227,10 @@ def test_tc19_gemini_unavailable_fails_gracefully(backup, monkeypatch):
             async for e in orchestrator.investigate_stream(text=f"Pay your traffic fine at {FAKE}")
         ]
 
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         events = asyncio.run(run())
-    if backup:  # basic check + template explanation
-        assert events[-1]["result"]["verdict"]["outcome"] == "high_risk"
+    if backup:  # basic check + template explanation (draft records: never definitive)
+        assert events[-1]["result"]["verdict"]["outcome"] == "unverified"
         assert events[-1]["result"]["explanation_source"] == "template"
     else:  # clear error, no crash
         assert [e["step"] for e in events if e["type"] == "error"] == ["extract"]

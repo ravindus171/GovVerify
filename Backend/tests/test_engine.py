@@ -5,7 +5,7 @@ from app.data.repository import JSONRepository
 from app.engine.pipeline import Claims, investigate
 from app.engine.rules import decide
 from app.tools.common import use_repository
-from tests.helpers import make_approved_dataset
+from tests.helpers import DRAFT, make_approved_dataset
 
 SMS_LINK = Claims("traffic fine payment", "message_link", ["https://fine-payment.example"])
 BANK_APP = Claims("traffic fine payment", "bank_or_fintech_app")
@@ -14,7 +14,7 @@ TODAY = "2026-11-29"
 
 @pytest.fixture
 def dev_registry():
-    with use_repository(JSONRepository(settings.data_path, include_pending=True)):
+    with use_repository(JSONRepository(DRAFT, include_pending=True)):
         yield
 
 
@@ -61,17 +61,25 @@ def test_tc16_stale_evidence_blocks_consistent(tmp_path):
     assert "contradiction_needs_fresh_evidence" in codes(v2, "blocking")
 
 
-def test_lookalike_is_high_risk_even_when_evidence_is_stale(tmp_path):
-    repo = JSONRepository(make_approved_dataset(tmp_path, "2025-01-01"), include_pending=False)
-    claims = Claims("traffic fine", "message_link", ["http://govpay.lk.fine-pay.com/pay"])
-    with use_repository(repo):
-        v, _ = investigate(claims, today=TODAY, accept_unverified_evidence=False)
+LOOKALIKE = Claims("traffic fine", "message_link", ["http://govpay.lk.fine-pay.com/pay"])
+
+
+def test_lookalike_of_a_reviewed_official_domain_is_high_risk(approved_registry):
+    v, _ = investigate(LOOKALIKE, today=TODAY, accept_unverified_evidence=False)
     assert v.outcome == "high_risk"
     assert "lookalike_domain" in codes(v, "high")
 
 
+def test_lookalike_with_stale_official_domain_record_only_warns(tmp_path):
+    repo = JSONRepository(make_approved_dataset(tmp_path, "2025-01-01"), include_pending=False)
+    with use_repository(repo):
+        v, _ = investigate(LOOKALIKE, today=TODAY, accept_unverified_evidence=False)
+    assert v.outcome == "unverified"  # stale evidence cannot support a definitive result
+    assert "lookalike_domain_unreviewed" in codes(v, "warning")
+
+
 def test_tc17_nothing_approved_means_unverified(tmp_path):
-    with use_repository(JSONRepository(settings.data_path, include_pending=False)):
+    with use_repository(JSONRepository(DRAFT, include_pending=False)):
         for claims in (SMS_LINK, BANK_APP):
             v, _ = investigate(claims, today=TODAY, accept_unverified_evidence=False)
             assert v.outcome == "unverified"
@@ -83,42 +91,48 @@ def test_tc17_nothing_approved_means_unverified(tmp_path):
 
 @pytest.mark.usefixtures("dev_registry")
 @pytest.mark.parametrize(
-    ("claims", "outcome"),
+    "claims",
     [
-        (SMS_LINK, "high_risk"),  # TC01
-        (BANK_APP, "consistent"),  # TC02
-        (Claims("police clearance certificate", "other"), "unverified"),  # TC03
-        (Claims("revenue licence renewal", "website", ["https://web.erl2.gov.lk/"]), "unverified"),
-        (Claims("passport", "website", ["https://pay-passport.example"]), "unverified"),  # TC13
-        (
-            Claims("traffic fine", "card_on_website", ["https://govpay.lk/en/spot-fine"]),
-            "high_risk",
-        ),  # TC11
+        SMS_LINK,  # TC01
+        BANK_APP,  # TC02
+        Claims("police clearance certificate", "other"),  # TC03
+        Claims("revenue licence renewal", "website", ["https://web.erl2.gov.lk/"]),
+        Claims("passport", "website", ["https://pay-passport.example"]),  # TC13
+        Claims("traffic fine", "card_on_website", ["https://govpay.lk/en/spot-fine"]),  # TC11
+        LOOKALIKE,
     ],
 )
-def test_dev_mode_outcomes(claims, outcome):
+def test_dev_mode_drafts_never_give_a_definitive_result(claims):
+    """Draft records help identify the service, but never decide High risk or Consistent."""
     v, _ = investigate(claims, accept_unverified_evidence=True)
-    assert v.outcome == outcome
+    assert v.outcome == "unverified"
     assert v.dev_mode is True
     assert any("Development mode" in d for d in v.disclosures)
+    assert v.not_confirmed  # it says what could not be confirmed
 
 
 @pytest.mark.usefixtures("dev_registry")
-def test_tc09_one_fake_url_makes_it_high_risk():
+def test_dev_mode_disabled_rules_never_run():
+    v, results = investigate(SMS_LINK, accept_unverified_evidence=True)
+    procedure = next(r for r in results if r["tool"] == "lookup_procedure")
+    assert procedure["status"] == "no_approved_rules"  # all 12 rules are disabled
+    assert "procedure_contradiction" not in codes(v, "high")
+
+
+def test_tc09_one_fake_url_makes_it_high_risk(approved_registry):
     claims = Claims(
         "traffic fine",
         "message_link",
         ["https://govpay.lk/en/spot-fine", "https://fine-payment.example"],
     )
-    v, _ = investigate(claims, accept_unverified_evidence=True)
+    v, _ = investigate(claims, today=TODAY, accept_unverified_evidence=False)
     assert v.outcome == "high_risk"
     assert "official_link_in_message" in codes(v, "warning")  # the real govpay link
 
 
-@pytest.mark.usefixtures("dev_registry")
-def test_official_link_in_message_is_not_high_risk_alone():
+def test_official_link_in_message_is_not_high_risk_alone(approved_registry):
     claims = Claims("traffic fine", "message_link", ["https://govpay.lk/en/spot-fine"])
-    v, _ = investigate(claims, accept_unverified_evidence=True)
+    v, _ = investigate(claims, today=TODAY, accept_unverified_evidence=False)
     assert v.outcome == "unverified"
     assert "official_link_in_message" in codes(v, "warning")
 

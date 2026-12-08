@@ -6,7 +6,7 @@
       "E07",
       "E08"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Sri Lanka Police",
     "observed_hosts": [
       "police.lk",
@@ -23,7 +23,7 @@
       "E01",
       "E03"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "GovPay",
     "observed_hosts": [
       "govpay.lk"
@@ -38,7 +38,7 @@
     "evidence_ids": [
       "E06"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Sri Lanka CERT",
     "observed_hosts": [
       "cert.gov.lk"
@@ -54,7 +54,7 @@
       "E10",
       "E11"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Department of Immigration and Emigration",
     "observed_hosts": [
       "immigration.gov.lk",
@@ -70,7 +70,7 @@
     "evidence_ids": [
       "E12"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "eRevenue Licence Service",
     "observed_hosts": [
       "web.erl2.gov.lk"
@@ -82,7 +82,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Sri Lanka Government Portal",
     "observed_hosts": [
       "gov.lk",
@@ -95,7 +95,7 @@
     "evidence_ids": [
       "E15"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Ministry of Digital Economy",
     "observed_hosts": [
       "www.mode.gov.lk"
@@ -107,7 +107,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Colombo Municipal Council",
     "observed_hosts": [
       "eservice.colombo.mc.gov.lk"
@@ -119,7 +119,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "National Water Supply and Drainage Board",
     "observed_hosts": [
       "ebis.waterboard.lk"
@@ -131,7 +131,7 @@
     "evidence_ids": [
       "E14"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "name": "Ceylon Electricity Board",
     "observed_hosts": [
       "payment.ceb.lk"
@@ -151,6 +151,6 @@
       "E21",
       "E22"
     ],
-    "review_status": "pending"
+    "review_status": "approved"
   }
 ]

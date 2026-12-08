@@ -3,9 +3,11 @@
 `Repository` is the interface the tools use. `JSONRepository` reads the dataset files now;
 a Firestore or SQLite version can replace it later with the same methods.
 
-Only approved records are returned (rules must also be enabled). When
+Only approved records are returned, and procedure rules only when enabled. When
 `include_pending=True` (the DEV_USE_PENDING_RECORDS flag) pending records are returned too,
-so the backend can be built before the human review is finished.
+so the backend can be built before the human review is finished. Disabled rules are never
+returned. Pending records can help identify a service, but the rule engine never lets them (or
+evidence that is not freshly verified) support a definitive result.
 """
 
 import json
@@ -49,7 +51,7 @@ def _is_public_suffix(host: str) -> bool:
 
 def normalise_host(host: str) -> str:
     host = host.strip().lower().rstrip(".")
-    return host[4:] if host.startswith("www.") else host
+    return host.removeprefix("www.")
 
 
 class Repository(ABC):
@@ -156,13 +158,9 @@ class JSONRepository(Repository):
     # ---------- approval filter ----------
 
     def _usable(self, record: Record) -> bool:
-        if self.include_pending:
-            return True
-        if not record.is_approved:
-            return False
         if isinstance(record, ProcedureRule) and not record.enabled:
-            return False
-        return True
+            return False  # a disabled rule never runs, not even in development mode
+        return self.include_pending or record.is_approved
 
     def _filter(self, records) -> list:
         return [r for r in records if self._usable(r)]

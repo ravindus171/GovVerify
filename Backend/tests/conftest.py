@@ -4,6 +4,7 @@ import pytest
 
 from app.agents import workflow
 from app.agents.reviewer import ReviewDecision
+from app.api import admin
 from app.config import settings
 from app.radar.store import RadarStore, reset_radar_store
 
@@ -13,7 +14,10 @@ def quiet_background_agents(request, monkeypatch):
     # The radar runs only in tests that switch it on, and never writes to runtime/.
     monkeypatch.setattr(settings, "radar_enabled", False)
     monkeypatch.setattr(settings, "radar_store_path", "")
-    reset_radar_store(RadarStore())
+    monkeypatch.setattr(settings, "radar_demo_store_path", "")
+    monkeypatch.setattr(settings, "radar_demo_enabled", False)
+    reset_radar_store(RadarStore(), RadarStore(demo=True))
+    admin._failures.reset()  # wrong-admin-token lockout starts fresh in every test
     # The Evidence Reviewer would call Gemini when evidence is missing; tests that exercise the
     # real agent (test_workflow.py) or the loop (test_reviewer.py) opt out of this stand-in.
     if request.module.__name__.split(".")[-1] not in {"test_workflow", "test_reviewer"}:
@@ -23,4 +27,4 @@ def quiet_background_agents(request, monkeypatch):
 
         monkeypatch.setattr(workflow, "review_evidence", enough)
     yield
-    reset_radar_store(RadarStore())
+    reset_radar_store(RadarStore(), RadarStore(demo=True))

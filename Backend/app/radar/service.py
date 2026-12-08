@@ -16,8 +16,9 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 
 from app.config import settings
-from app.radar.store import Campaign, Case, get_radar_store, now
+from app.radar.store import Campaign, Case, get_radar_store, now, store_of, use_radar_store
 from app.radar.workflow import interrupt_id, radar_workflow
+from app.safety.input_checks import scrub_personal
 
 log = logging.getLogger(__name__)
 RECORDED_OUTCOMES = {"high_risk", "unverified"}
@@ -58,7 +59,8 @@ def case_from_result(result: dict[str, Any]) -> Case | None:
         sender=(claims.get("sender") or "")[:60],
         phones=[p[:30] for p in claims.get("phone_numbers", [])][:5],
         tactics=list(dict.fromkeys(t["tactic"] for t in result.get("manipulation", []))),
-        summary=(claims.get("summary") or "")[:200],
+        # Gemini's neutral one-line summary, with personal details removed before storing.
+        summary=scrub_personal(claims.get("summary") or "")[:200],
     )
     if not (case.hosts or case.sender or case.phones):
         return None
@@ -94,14 +96,18 @@ async def analyse(case_id: str) -> dict[str, Any]:
         return state.get("radar_result", {"action": "none"})
 
 
-def schedule_case(result: dict[str, Any]) -> Case | None:
-    """Record a finished investigation and analyse it in the background."""
+def schedule_case(result: dict[str, Any], source_key: str = "") -> Case | None:
+    """Record a finished investigation and analyse it in the background. A report already
+    recorded (same source_key) is not recorded or analysed again."""
     if not settings.radar_enabled:
         return None
     case = case_from_result(result)
     if case is None:
         return None
-    get_radar_store().add_case(case)
+    case.source_key = source_key
+    stored = get_radar_store().add_case(case)
+    if stored.id != case.id:
+        return stored  # duplicate submission: counted once
     task = asyncio.create_task(_analyse_quietly(case.id))
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
@@ -119,10 +125,15 @@ async def _analyse_quietly(case_id: str) -> None:
 async def review_campaign(campaign_id: str, approve: bool, note: str = "") -> Campaign | None:
     """Apply an admin's decision: resume the paused workflow, or update directly after a
     restart (the paused workflow lives in memory)."""
-    store = get_radar_store()
-    camp = store.get_campaign(campaign_id)
-    if camp is None:
+    store = store_of(campaign_id)
+    if store is None:
         return None
+    with use_radar_store(store):
+        return await _review(store, campaign_id, approve, note)
+
+
+async def _review(store, campaign_id: str, approve: bool, note: str) -> Campaign | None:
+    camp = store.get_campaign(campaign_id)
     paused = _paused.pop(campaign_id, None)
     if paused is None:
         camp.status = "approved" if approve else "rejected"
@@ -149,6 +160,11 @@ async def review_campaign(campaign_id: str, approve: bool, note: str = "") -> Ca
     ):
         pass
     return store.get_campaign(campaign_id)
+
+
+def forget_paused(campaign_id: str) -> None:
+    """Drop a paused approval workflow (its campaign was removed, e.g. by a demo reset)."""
+    _paused.pop(campaign_id, None)
 
 
 async def wait_for_background() -> None:

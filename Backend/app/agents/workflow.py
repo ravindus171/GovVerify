@@ -1,16 +1,17 @@
 """The GovVerify multi-agent workflow (Google ADK Workflow graph).
 
-    START -> intake -> reader ─┬─"fast"─> (link_checks ║ service_checks) -> gather ─┐
-                               └─"agent"> investigator ────────────────────────────┤
-                                                                                   v
-               ┌──────────────── recheck <──"recheck"── reviewer <─────────────────┘
+    START -> intake -> reader -> (link_checks ║ service_checks) -> gather -> investigator ─┐
+                                                                                         v
+               ┌──────────────── recheck <──"recheck"── reviewer <───────────────────────┘
                └──────────────────────────────────────> reviewer ──"enough"──> rule_engine -> helper
 
     intake         no AI    cleans the message (hidden characters, OTP/card/NIC masking), reads QR
     reader         Gemini   Reader agent: claims + manipulation tactics (quotes verified in code)
-    link_checks    no AI    ┐ run at the same time (parallel investigation); each runs its own
-    service_checks no AI    ┘ independent tool calls concurrently too
-    investigator   Gemini   agent mode only: the Investigator agent chooses the tools itself
+    link_checks    no AI    ┐ the essential checks, in BOTH modes, at the same time (parallel
+    service_checks no AI    ┘ investigation); each runs its own independent tool calls too
+    investigator   Gemini   detailed ("agent") mode only: the Investigator agent explores what the
+                            essential checks left ambiguous, contradictory or incomplete (no call
+                            when nothing is open; quick mode skips it)
     reviewer       Gemini   Evidence Reviewer agent: enough evidence, or request more checks?
                             (skipped, no Gemini call, when code finds no gaps)
     recheck        no AI    runs the requested checks from a fixed list, then back to reviewer
@@ -26,8 +27,10 @@ Steps share one ADK session state. Steps that can run at the same time write dif
 "timeline:<step>" key, which app/agents/orchestrator.py streams to the live timeline.
 Each AI agent sees only the input its step prepares, never the raw message.
 
-Gemini failures: with ALLOW_NO_AI_FALLBACK=false a step raises StepFailed (shown as an error);
-with true it falls back to a basic check / template explanation.
+Gemini failures: with ALLOW_NO_AI_FALLBACK=false the reader and helper raise StepFailed (shown
+as an error); with true they fall back to a basic check / template explanation. The
+investigator and reviewer only add evidence: if they fail, the error is shown as a notice,
+recorded in "unavailable", and the findings collected so far are kept.
 """
 
 import asyncio
@@ -41,8 +44,8 @@ from google.adk.workflow import START, JoinNode, Workflow, node
 
 from app.agents.extractor import ExtractedClaims, basic_extract, extract_claims
 from app.agents.helper import explain, template_explanation
-from app.agents.investigator import investigate_with_agent
-from app.agents.llm import AIUnavailableError, inside_node
+from app.agents.investigator import explore_with_agent, open_questions
+from app.agents.llm import AIUnavailableError, inside_node, safe_error
 from app.agents.reviewer import allowed_requests, find_gaps, review_evidence
 from app.config import settings
 from app.engine.manipulation import validate_tactics
@@ -50,8 +53,8 @@ from app.engine.models import Verdict
 from app.engine.pipeline import (
     SERVICE_TOOLS,
     Claims,
+    coverage,
     link_checks_parallel,
-    run_checks_parallel,
     service_checks_parallel,
     with_freshness,
 )
@@ -110,7 +113,15 @@ def emit_tools(ctx: Context, results: list[dict[str, Any]]) -> None:
 
 def _failed(step: str, exc: Exception) -> StepFailed:
     log.error("Gemini failed at %s: %s", step, exc)
-    return StepFailed(step, f"Gemini failed: {exc}")
+    return StepFailed(step, f"Gemini failed: {safe_error(exc)}")
+
+
+def _unavailable(ctx: Context, step: str, exc: Exception) -> None:
+    """An evidence-adding agent failed: show it, record it, keep the findings so far."""
+    message = f"{step} could not run: {safe_error(exc)}"
+    log.warning(message)
+    ctx.state["unavailable"] = [*ctx.state.get("unavailable", []), message]
+    emit(ctx, {"type": "notice", "message": message})
 
 
 # ---------- 1. intake (no AI) ----------
@@ -133,7 +144,8 @@ async def intake(ctx: Context, node_input: Any) -> None:
     raw = ctx.state.get("input") or _input_from_content(node_input)
     cleaned, cleaned_note = clean_text(raw.get("text", "")), clean_text(raw.get("citizen_note", ""))
     text = cleaned.text
-    masked = sorted(set(cleaned.masked + cleaned_note.masked))
+    # The API masks the submission before storing it; it passes on what it masked.
+    masked = sorted(set(cleaned.masked + cleaned_note.masked + raw.get("masked", [])))
     if masked:
         emit(
             ctx,
@@ -155,7 +167,7 @@ async def intake(ctx: Context, node_input: Any) -> None:
         "image": image,
         "mime_type": raw.get("mime_type", "image/png"),
         "qr": qr,
-        "hidden_characters": cleaned.hidden_characters,
+        "hidden_characters": cleaned.hidden_characters or bool(raw.get("hidden_characters")),
     }
 
 
@@ -173,7 +185,7 @@ def _merge_qr(extracted: ExtractedClaims, payloads: list[str]) -> ExtractedClaim
 
 
 @node(rerun_on_resume=True)
-async def reader(ctx: Context) -> Event:
+async def reader(ctx: Context) -> None:
     msg = ctx.state["message"]
     ai_ok = True
     try:
@@ -209,11 +221,9 @@ async def reader(ctx: Context) -> Event:
     if tactics:
         emit(ctx, {"type": "manipulation", "tactics": tactics})
     emit(ctx, {"type": "step", "step": "extract", "status": "done"})
-    agent = ctx.state.get("mode") == "agent" and ai_ok
-    return Event(route="agent" if agent else "fast")
 
 
-# ---------- 3. checks: parallel (fast mode) or the Investigator agent (agent mode) ----------
+# ---------- 3. essential checks (both modes), then detailed exploration (agent mode) ----------
 
 
 def to_pipeline_claims(c: ExtractedClaims, service_hint: str = "") -> Claims:
@@ -226,6 +236,7 @@ def to_pipeline_claims(c: ExtractedClaims, service_hint: str = "") -> Claims:
         sender=c.sender,
         claims_to_be_confirmation=c.claims_to_be_confirmation,
         phone_numbers=c.phone_numbers,
+        amount_lkr=c.amount_lkr,
         signals={
             "pressure_tactics": c.pressure_tactics,
             "asks_for_secrets": c.asks_for_secrets,
@@ -245,13 +256,21 @@ def pipeline_claims(state: Any) -> Claims:
     return claims
 
 
-def current_results(state: Any) -> list[dict[str, Any]]:
-    """Every check result so far (fast or agent mode, plus re-checks)."""
-    results = [
+def all_results(state: Any) -> list[dict[str, Any]]:
+    """Every result that counts, including "radar_idle" (the campaign check ran)."""
+    return [
         *state.get("service_results", []),
         *state.get("link_results", []),
         *state.get("extra_results", []),
     ]
+
+
+def current_results(state: Any) -> list[dict[str, Any]]:
+    """Every check result so far that the reviewer and rule engine use."""
+    return [r for r in all_results(state) if r.get("status") != "radar_idle"]
+
+
+def _shown(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r in results if r.get("status") != "radar_idle"]
 
 
@@ -260,7 +279,7 @@ async def link_checks(ctx: Context) -> None:
     """Link checks for every link (and active campaign match), all at the same time."""
     results = await link_checks_parallel(pipeline_claims(ctx.state))
     ctx.state["link_results"] = results
-    emit_tools(ctx, results)
+    emit_tools(ctx, _shown(results))
 
 
 @node
@@ -273,27 +292,119 @@ async def service_checks(ctx: Context) -> None:
 
 gather = JoinNode(name="gather")  # waits for both parallel branches
 
+# Agent findings that may reach the rule engine (code-checked paths only, see `investigator`).
+RETRYABLE = {"check_failed", "unavailable"}
+
+
+def _same_input(retry: dict[str, Any], old: dict[str, Any]) -> bool:
+    """`retry` is the same check, on the same input, as the failed result `old`."""
+    if retry.get("tool") != old.get("tool"):
+        return False
+    keys = [k for k in ("url", "host", "method", "service_id") if old.get(k)]
+    shared = [k for k in keys if k in retry]
+    return bool(shared) and all(retry[k] == old[k] for k in shared)
+
 
 @node(rerun_on_resume=True)
 async def investigator(ctx: Context) -> None:
-    """Agent mode: the Investigator agent decides which tools to call."""
-    results: list[dict[str, Any]] = []
+    """Detailed mode: explore what the essential checks left open. Quick mode: nothing."""
+    if ctx.state.get("mode") != "agent":
+        ctx.state["exploration"] = None  # quick mode (the state write also ends the step)
+        return
+    record: dict[str, Any] = {"questions": [], "note": "", "findings": [], "used": []}
+    ctx.state["exploration"] = record
+    if not ctx.state["ai_ok"]:
+        _unavailable(ctx, "Detailed investigation", AIUnavailableError("AI service unavailable"))
+        return
+    claims = ExtractedClaims.model_validate(ctx.state["claims"])
+    results = current_results(ctx.state)
+    questions = open_questions(ctx.state["claims"], results)
+    record["questions"] = questions
+    if not questions:
+        emit(
+            ctx,
+            {
+                "type": "tool",
+                "tool": "investigator",
+                "status": "nothing_to_explore",
+                "summary": "The essential checks left nothing ambiguous, conflicting or missing.",
+            },
+        )
+        return
+    emit(
+        ctx,
+        {
+            "type": "tool",
+            "tool": "investigator",
+            "status": "started",
+            "summary": "Exploring: " + "; ".join(q["detail"] for q in questions),
+        },
+    )
     try:
         with inside_node(ctx):
-            results = await investigate_with_agent(
-                ExtractedClaims.model_validate(ctx.state["claims"])
+            note, found = await explore_with_agent(claims, results, questions)
+    except (AIUnavailableError, ValueError) as exc:
+        _unavailable(ctx, "Detailed investigation", exc)
+        return
+    found = [r for r in found if r.get("tool") != "check_freshness"]
+    emit_tools(ctx, _shown(found))
+    record["note"], record["findings"] = note, found
+    used = await _use_findings(ctx, found)
+    record["used"] = used
+    emit(
+        ctx,
+        {
+            "type": "tool",
+            "tool": "investigator",
+            "status": "done",
+            "summary": note or f"{len(found)} extra check(s) run.",
+        },
+    )
+    ctx.state["exploration"] = record
+
+
+async def _use_findings(ctx: Context, found: list[dict[str, Any]]) -> list[str]:
+    """Let only code-checked agent findings into the evidence. Returns what was used."""
+    used: list[str] = []
+    service_results = list(ctx.state.get("service_results", []))
+    link_results = list(ctx.state.get("link_results", []))
+    extra = list(ctx.state.get("extra_results", []))
+    have_service = any(
+        r["tool"] == "lookup_service" and r["status"] == "matched" for r in service_results
+    )
+    # 1. The agent identified the service: code re-runs every essential service check for it
+    #    (with the message's own method and links), replacing the earlier service results.
+    match = next(
+        (r for r in found if r["tool"] == "lookup_service" and r["status"] == "matched"), None
+    )
+    if match and not have_service:
+        claims = pipeline_claims(ctx.state)
+        claims.service_query = match["service"]["name"]
+        new = await service_checks_parallel(claims)
+        if any(r["tool"] == "lookup_service" and r["status"] == "matched" for r in new):
+            service_results = [r for r in service_results if r["tool"] not in SERVICE_TOOLS] + new
+            emit_tools(ctx, new)
+            used.append(f"service identified: {match['service']['id']}")
+    # 2. A retry of a failed or unavailable essential check with the same input replaces it.
+    for lst in (service_results, link_results):
+        for i, old in enumerate(lst):
+            if old.get("status") not in RETRYABLE:
+                continue
+            retry = next(
+                (r for r in found if _same_input(r, old) and r["status"] not in RETRYABLE), None
             )
-    except AIUnavailableError as exc:
-        if not settings.allow_no_ai_fallback:
-            raise _failed("investigate", exc) from exc
-        log.warning("agent mode failed, using standard checks: %s", exc)
-        emit(ctx, {"type": "notice", "message": "Switched to standard checks."})
-    if not results:
-        results = await run_checks_parallel(pipeline_claims(ctx.state))
-    results = [r for r in results if r["tool"] != "check_freshness"]  # added once, later
-    ctx.state["service_results"] = results
-    ctx.state["link_results"] = []
-    emit_tools(ctx, [r for r in results if r["status"] != "radar_idle"])
+            if retry:
+                lst[i] = retry
+                used.append(f"retried {old['tool']}")
+    # 3. Institution lookups (compared with the link hosts by the rule engine).
+    for r in found:
+        if r["tool"] == "lookup_institution" and r["status"] == "found":
+            extra.append(r)
+            used.append(f"institution: {r['institution']['id']}")
+    ctx.state["service_results"] = service_results
+    ctx.state["link_results"] = link_results
+    ctx.state["extra_results"] = extra
+    return used
 
 
 # ---------- 4. reviewer + recheck (Evidence Reviewer agent, bounded loop) ----------
@@ -328,10 +439,8 @@ async def reviewer(ctx: Context) -> Event:
                 ctx.state["claims"], current_results(ctx.state), gaps, tried
             )
     except (AIUnavailableError, ValueError) as exc:
-        if not settings.allow_no_ai_fallback:
-            raise _failed("review", exc) from exc
-        log.warning("evidence review skipped: %s", exc)
-        return finish("The evidence review was skipped because the AI service is unavailable.")
+        _unavailable(ctx, "Evidence review", exc)
+        return finish("The evidence review could not run; deciding with the evidence collected.")
 
     requests = [] if decision.enough else allowed_requests(decision, gaps, tried)
     ctx.state["review_rounds"] = rounds + 1
@@ -396,7 +505,10 @@ def guidance_items(scenarios: list[str]) -> list[dict[str, Any]]:
     for scenario in scenarios:
         res = get_guidance(scenario)
         for g in res.get("guidance", []):
-            items.append({k: g[k] for k in ("id", "scenario", "action", "url", "phone", "email")})
+            keep = ("id", "scenario", "action", "url", "phone", "email", "contact_reviewed")
+            item = {k: g[k] for k in keep}
+            item["evidence_ids"] = [e["id"] for e in g.get("evidence", [])]
+            items.append(item)
     return items
 
 
@@ -411,7 +523,9 @@ async def rule_engine(ctx: Context) -> None:
         user_already_acted=claims.user_already_acted,
         message_signals=claims.signals,
         manipulation=ctx.state.get("manipulation", []),
+        amount_lkr=claims.amount_lkr,
     )
+    ctx.state["coverage"] = coverage(claims, all_results(ctx.state))
     service = next((r for r in results if r["tool"] == "lookup_service"), None)
     service_found = bool(service and service["status"] == "matched")
     asked = ctx.state.get("review_question")
@@ -448,7 +562,8 @@ async def helper(ctx: Context) -> None:
     if ctx.state.get("explain", True) and ctx.state["ai_ok"]:
         try:
             with inside_node(ctx):
-                text_out = await explain(verdict, guidance, claims["language"])
+                language = ctx.state.get("language") or claims["language"]
+                text_out = await explain(verdict, guidance, language)
             problems = check_explanation(
                 text_out,
                 verdict.outcome,
@@ -479,9 +594,9 @@ govverify_workflow = Workflow(
     name="govverify",
     edges=[
         (START, intake, reader),
-        (reader, {"fast": (link_checks, service_checks), "agent": investigator}),
+        (reader, (link_checks, service_checks)),
         ((link_checks, service_checks), gather),
-        (gather, reviewer),
+        (gather, investigator),
         (investigator, reviewer),
         (reviewer, {"recheck": recheck, "enough": rule_engine}),
         (recheck, reviewer),

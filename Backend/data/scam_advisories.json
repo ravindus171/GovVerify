@@ -7,7 +7,7 @@
       "E15",
       "E20"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_ids": [
       "traffic",
       "govpay_general"
@@ -20,7 +20,7 @@
       "E18",
       "E19"
     ],
-    "review_status": "pending",
+    "review_status": "approved",
     "service_ids": [],
     "summary": "Fraudsters impersonate police or central bank officials through social channels and forged official material."
   }

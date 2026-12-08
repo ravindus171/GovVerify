@@ -64,6 +64,7 @@ def lookup_institution(query: str) -> dict[str, Any]:
         "lookup_institution",
         "found",
         f"Matched {inst.name} by {matched_by}.",
+        matched_by=matched_by,
         institution={
             "id": inst.id,
             "name": inst.name,
@@ -174,6 +175,7 @@ def lookup_procedure(service_id: str) -> dict[str, Any]:
                 "claim": rule.claim,
                 "conditions": rule.conditions,
                 "amount_lkr": rule.amount_lkr,
+                "charge_type": rule.charge_type,
                 "review_status": rule.review_status,
                 "enabled": rule.enabled,
                 "evidence": evidence_refs(rule),

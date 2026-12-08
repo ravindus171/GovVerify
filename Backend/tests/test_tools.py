@@ -17,9 +17,10 @@ from app.tools import (
     verify_domain,
 )
 from app.tools.common import use_repository
+from tests.helpers import DRAFT
 
-DEV_REPO = JSONRepository(settings.data_path, include_pending=True)
-STRICT_REPO = JSONRepository(settings.data_path, include_pending=False)
+DEV_REPO = JSONRepository(DRAFT, include_pending=True)
+STRICT_REPO = JSONRepository(DRAFT, include_pending=False)
 
 
 @pytest.fixture(autouse=True)
@@ -58,16 +59,39 @@ def test_lookup_institution_by_alias_and_host():
     assert lookup_institution("Ministry of Magic")["status"] == "not_found"
 
 
-def test_lookup_procedure_traffic():
-    res = lookup_procedure("traffic")
+def _enabled_rules_dataset(path, ids):
+    """Copy of the dataset with some rules enabled (still pending review)."""
+    import json
+    import shutil
+
+    shutil.copytree(DRAFT, path, dirs_exist_ok=True)
+    file = path / "procedure_rules.json"
+    rows = json.loads(file.read_text(encoding="utf-8"))
+    for row in rows:
+        row["enabled"] = row["id"] in ids
+    file.write_text(json.dumps(rows), encoding="utf-8")
+    return path
+
+
+def test_disabled_rules_never_run_even_in_dev_mode():
+    res = lookup_procedure("traffic")  # every rule in the dataset is disabled
+    assert res["status"] == "no_approved_rules"
+
+
+def test_lookup_procedure_traffic(tmp_path):
+    data = _enabled_rules_dataset(tmp_path, {"R01", "R02", "R03", "R04"})
+    with use_repository(JSONRepository(data, include_pending=True)):
+        res = lookup_procedure("traffic")
     assert res["status"] == "documented"
     assert [r["id"] for r in res["contradictions"]] == ["R03"]
     assert {r["id"] for r in res["procedures"]} == {"R01", "R02", "R04"}
 
 
-def test_lookup_procedure_unresolved_and_unknown():
-    assert lookup_procedure("clearance")["status"] == "unresolved_points"
-    assert lookup_procedure("nope")["status"] == "unknown_service"
+def test_lookup_procedure_unresolved_and_unknown(tmp_path):
+    data = _enabled_rules_dataset(tmp_path, {"R06"})
+    with use_repository(JSONRepository(data, include_pending=True)):
+        assert lookup_procedure("clearance")["status"] == "unresolved_points"
+        assert lookup_procedure("nope")["status"] == "unknown_service"
 
 
 # ---------- channels ----------
@@ -214,22 +238,34 @@ def test_freshness_fresh_stale_and_indexed(tmp_path):
     import json
     import shutil
 
-    shutil.copytree(settings.data_path, tmp_path, dirs_exist_ok=True)
+    shutil.copytree(DRAFT, tmp_path, dirs_exist_ok=True)
     path = tmp_path / "evidence_sources.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
     for row in rows:
-        if row["id"] in {"E01", "E02", "E05"}:
+        if row["id"] in {"E01", "E02", "E05", "E06"}:
+            row["review_status"] = "approved"
             row["last_verified_at"] = "2026-11-01"
         if row["id"] == "E02":
             row["last_verified_at"] = "2025-01-01"
+        if row["id"] == "E06":
+            row["last_verified_at"] = "2026-12-25"  # in the future: a data error
+        if row["id"] == "E07":
+            row["last_verified_at"] = "2026-11-01"  # dated, but the source is not approved
     path.write_text(json.dumps(rows), encoding="utf-8")
 
     with use_repository(JSONRepository(tmp_path, include_pending=True)):
         assert check_freshness(["E01"], today="2026-11-29")["status"] == "fresh"
-        res = check_freshness(["E01", "E02", "E05"], today="2026-11-29")
+        res = check_freshness(["E01", "E02", "E05", "E06", "E07"], today="2026-11-29")
     states = {s["id"]: s["state"] for s in res["sources"]}
     # E05 is indexed-only, but a reviewer verified it, so it counts.
-    assert states == {"E01": "fresh", "E02": "stale", "E05": "fresh"}
+    assert states == {
+        "E01": "fresh",
+        "E02": "stale",
+        "E05": "fresh",
+        "E06": "future_date",
+        "E07": "not_approved",
+    }
+    assert res["status"] == "stale_or_unverified"
 
 
 def test_guidance():
