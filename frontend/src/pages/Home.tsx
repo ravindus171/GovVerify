@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { HeroSection } from "./home/HeroSection";
 import { HowItWorksSection } from "./home/HowItWorksSection";
-import { RadarSection } from "./Alerts";
+import { RadarSection } from "../features/campaigns/CampaignComponents";
 import { Disclosure } from "../components/common";
 
 export default function Home() {

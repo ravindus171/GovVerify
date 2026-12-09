@@ -104,8 +104,17 @@
   background: var(--surface);
   max-height: 90dvh;
   overflow-wrap: anywhere;
+  padding: 1.5rem;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1.5rem;
 }
-.overlay header {
+.overlay > header {
+  position: sticky;
+  top: -1.5rem;
+  background: var(--surface);
+  z-index: 2;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -115,6 +124,7 @@
   margin: 0;
 }
 .drawer {
+  width: min(40rem, calc(100% - 1.5rem));
   margin: 0 0 0 auto;
   height: 100dvh;
   max-height: 100dvh;
@@ -125,6 +135,8 @@
   background: rgb(11 27 63 / 0.55);
 }
 .overlay .actions {
+  flex-wrap: wrap;
+  gap: 0.75rem;
   display: flex;
 }
 .canvas-stage canvas {
@@ -250,6 +262,9 @@ td {
 .scenario-list button[aria-pressed="true"] {
   border-color: #ad550a;
   color: var(--text);
+}
+.scenario-select {
+  display: none;
 }
 @media (max-width: 700px) {
   .emergency-grid > .stack {
@@ -558,7 +573,7 @@ h3 {
   max-width: 70ch;
   margin-top: 1rem;
 }
-.primary-advice h3 {
+.primary-advice h2 {
   font-size: 1.125rem;
   color: var(--text);
 }
@@ -603,35 +618,14 @@ h3 {
 .event-details > p {
   margin-top: 0.75rem;
 }
-.overlay {
-  padding: 1.5rem;
-  gap: 1.25rem;
-  overscroll-behavior: contain;
-  scroll-padding-block: 5rem 1.5rem;
-}
-.overlay > header {
-  position: sticky;
-  top: -1.5rem;
-  background: var(--surface);
-  z-index: 2;
-  padding-block: 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
 .overlay > header h2 {
   font-size: 1.5rem;
 }
 .overlay .spec {
   margin-block: 0.5rem;
 }
-.overlay .actions {
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
 .overlay textarea {
   min-height: 9rem;
-}
-.drawer {
-  width: min(40rem, calc(100% - 1.5rem));
 }
 .footer-inner {
   padding-block: 2.5rem 2rem;
@@ -671,14 +665,13 @@ h3 {
     padding: 1.5rem;
   }
   .scenario-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: none;
   }
-  .scenario-list button {
-    min-height: 7.5rem;
-  }
-  .scenario-list button:last-child {
-    grid-column: 1 / -1;
-    min-height: 5rem;
+  .scenario-select {
+    display: block;
+    width: 100%;
+    margin-top: var(--space-16);
+    font-size: 1rem;
   }
   .footer-inner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -693,6 +686,7 @@ h3 {
   }
   .drawer {
     width: 100%;
+    max-width: 100%;
     border-radius: 0;
   }
   .overlay {

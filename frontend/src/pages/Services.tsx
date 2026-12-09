@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { webUrl } from "../domain/safety";
+import { ChannelName } from "../features/services/ChannelName";
 import { api, demo } from "../api";
 import { locale } from "../i18n";
 import {
@@ -289,7 +290,9 @@ export function Service() {
                 )}
                 {s.channels.map((c, i) => (
                   <div key={i}>
-                    <strong>{c.name}</strong>
+                    <strong>
+                      <ChannelName channel={c} />
+                    </strong>
                     {c.destination && <p>{c.destination}</p>}
                   </div>
                 ))}

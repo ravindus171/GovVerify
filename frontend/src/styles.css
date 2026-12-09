@@ -12,6 +12,7 @@
   box-sizing: border-box;
 }
 html {
+  scrollbar-gutter: stable;
   background: var(--background);
   color: var(--text);
   font-family: var(--font-sans);
@@ -21,6 +22,9 @@ html {
 }
 body {
   margin: 0;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 #root {
   min-height: 100dvh;
@@ -201,7 +205,7 @@ textarea[aria-invalid="true"] {
 .site-header {
   background: var(--surface);
   position: sticky;
-  top:0;
+  top: 0;
   z-index: 4;
   border-bottom: 1px solid var(--border);
 }
@@ -518,7 +522,7 @@ textarea[aria-invalid="true"] {
   border-radius: var(--radius-surface);
 }
 .panel h2,
-.evidence h3,
+.evidence h2,
 .panel h3 {
   display: flex;
   align-items: center;
@@ -850,7 +854,7 @@ dialog p {
   background: var(--color-raised);
   border-bottom: 1px solid var(--border);
 }
-.primary-advice h3 {
+.primary-advice h2 {
   font-size: 0.875rem;
   margin-bottom: 8px;
   color: var(--muted);
@@ -869,7 +873,7 @@ dialog p {
 .report-summary {
   padding: var(--space-panel-block) var(--space-panel-inline);
 }
-.report-summary h3 {
+.report-summary h2 {
   margin-bottom: 6px;
 }
 .finding {
@@ -1352,7 +1356,7 @@ dialog p {
   margin-top: 12px;
   color: var(--muted);
 }
-.panel .procedure-list {
+ol.procedure-list {
   list-style: none;
   counter-reset: recovery;
   padding: 0;
@@ -1422,7 +1426,6 @@ dialog p {
     border-radius: var(--radius-surface);
     background: var(--overlay-glass);
     backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border);
     box-shadow: var(--shadow);
     gap: 0;
   }
@@ -1560,8 +1563,6 @@ html:not([lang="en"]) .badge {
 @media (max-width: 360px) {
   .header-inner {
     width: calc(100% - 2 * var(--space-8));
-  }
-  .header-inner {
     padding-inline: var(--space-8);
   }
   .footer-inner {

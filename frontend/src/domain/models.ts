@@ -192,7 +192,7 @@ export const sessionSchema = z
     revision: z.number().int().nonnegative(),
     status: statusSchema,
     failure: z.string().optional(),
-    language: localeSchema,
+    language: localeSchema.optional(),
     claims: claimSchema.nullable(),
     question: questionSchema.nullable(),
     events: z.array(eventSchema),
@@ -238,6 +238,9 @@ export const serviceSchema = z.object({
     z.object({
       name: z.string(),
       sourceId: z.string().nullable(),
+      kind: z.string().optional(),
+      purpose: z.string().optional(),
+      scope: z.string().nullable().optional(),
       destination: z.string().nullable().optional(),
     }),
   ),

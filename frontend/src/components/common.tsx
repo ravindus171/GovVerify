@@ -1,4 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
@@ -13,6 +19,7 @@ import { trustedSource } from "../domain/safety";
 import { demo } from "../api";
 import { locale } from "../i18n";
 import { Button } from "./ui/button";
+import { resourceRetryDelay } from "../app/resourceRecovery";
 export const errorKey = (e: unknown) =>
   e instanceof ApiError ? e.key : "error";
 export function ErrorBox({
@@ -152,10 +159,10 @@ export function Evidence({ items }: { items: EvidenceSource[] }) {
   }
   return (
     <section className="evidence">
-      <h3>
+      <h2>
         <BookOpen size={19} />
         {t("evidence")}
-      </h3>
+      </h2>
       {!items.length && <p>{t("emptyData")}</p>}
       {items.map((e) => {
         const href = trustedSource(e);
@@ -216,6 +223,8 @@ export function Evidence({ items }: { items: EvidenceSource[] }) {
   );
 }
 export function useResource<T>(fetcher: (s: AbortSignal) => Promise<T>) {
+  const failures = useRef(0);
+  const owner = useRef(fetcher);
   const [attempt, setAttempt] = useState(0),
     [state, setState] = useState<{
       owner: typeof fetcher;
@@ -224,21 +233,53 @@ export function useResource<T>(fetcher: (s: AbortSignal) => Promise<T>) {
     } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    if (owner.current !== fetcher) {
+      owner.current = fetcher;
+      failures.current = 0;
+    }
     setState(null);
     void fetcher(controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setState({ owner: fetcher, data });
+        if (!controller.signal.aborted) {
+          failures.current = 0;
+          setState({ owner: fetcher, data });
+        }
       },
       (e) => {
-        if (!controller.signal.aborted)
-          setState({ owner: fetcher, error: errorKey(e) });
+        if (!controller.signal.aborted) {
+          const error = errorKey(e);
+          setState({ owner: fetcher, error });
+          const delay = resourceRetryDelay(error, failures.current);
+          if (delay !== undefined) {
+            failures.current++;
+            retryTimer = setTimeout(() => setAttempt((n) => n + 1), delay);
+          }
+        }
       },
     );
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      clearTimeout(retryTimer);
+    };
   }, [fetcher, attempt]);
+  const retry = useCallback(() => {
+    failures.current = 0;
+    setAttempt((n) => n + 1);
+  }, []);
+  const error = state?.owner === fetcher ? state.error : undefined;
+  useEffect(() => {
+    if (!error || resourceRetryDelay(error, 0) === undefined) return;
+    window.addEventListener("online", retry);
+    window.addEventListener("focus", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.removeEventListener("focus", retry);
+    };
+  }, [error, retry]);
   return {
     data: state?.owner === fetcher ? state.data : undefined,
-    error: state?.owner === fetcher ? state.error : undefined,
-    retry: () => setAttempt((n) => n + 1),
+    error,
+    retry,
   };
 }

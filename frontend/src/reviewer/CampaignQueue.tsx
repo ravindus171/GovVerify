@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { decide, type Review } from "../api/campaigns";
+import { decide, setVisibility, type Review } from "../api/campaigns";
 import { ErrorBox, Notice, errorKey } from "../components/common";
 import { Overlay } from "../components/Overlay";
 import { Button } from "../components/ui/button";
-import { CampaignDetails } from "./Alerts";
+import { CampaignDetails } from "../features/campaigns/CampaignComponents";
+import { useServiceLabels } from "../features/campaigns/useServiceLabels";
+import type { ReviewerToken } from "../api/transport";
+import { WarningCorrection } from "./WarningCorrection";
 
 export function CampaignQueue({
   token,
@@ -14,18 +17,21 @@ export function CampaignQueue({
   onDecision,
   onUnauthorized,
 }: {
-  token: string;
+  token: ReviewerToken;
   records: Review[];
   tab: Review["status"];
   onRefresh: () => void;
   onDecision: (record: Review) => void;
   onUnauthorized: () => void;
 }) {
+  const serviceLabel = useServiceLabels();
   const { t } = useTranslation(),
     [item, setItem] = useState<Review | null>(null),
     [note, setNote] = useState(""),
     [checked, setChecked] = useState(false);
-  const [choice, setChoice] = useState<"approve" | "reject" | null>(null),
+  const [choice, setChoice] = useState<
+      "approve" | "reject" | "hide" | "unhide" | null
+    >(null),
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
     [feedback, setFeedback] = useState("");
@@ -39,12 +45,17 @@ export function CampaignQueue({
     setBusy(true);
     setErr("");
     try {
-      const updated = await decide(item.id, choice, token, note, c.signal);
+      const updated =
+        choice === "hide" || choice === "unhide"
+          ? await setVisibility(item.id, choice === "hide", token, c.signal)
+          : await decide(item.id, choice, token, note, c.signal);
       if (!c.signal.aborted) {
         setFeedback(
-          choice === "approve"
-            ? "reviewApprovedFeedback"
-            : "reviewRejectedFeedback",
+          choice === "hide" || choice === "unhide"
+            ? "visibilityUpdated"
+            : choice === "approve"
+              ? "reviewApprovedFeedback"
+              : "reviewRejectedFeedback",
         );
         setItem(null);
         onDecision(updated);
@@ -91,9 +102,14 @@ export function CampaignQueue({
                 <tr key={x.id} role="row">
                   <td role="cell" data-label={t("campaign")}>
                     {x.title}
+                    {x.demo && <small> · {t("demoSynthetic")}</small>}
+                    {!!x.translation_review_flags?.length && <small> · {t("warningTranslationReview")}</small>}
+                    {x.demo === undefined && (
+                      <small> · {t("campaignSourceUnknown")}</small>
+                    )}
                   </td>
                   <td role="cell" data-label={t("service")}>
-                    {x.service_id}
+                    {serviceLabel(x.service_id)}
                   </td>
                   <td role="cell" data-label={t("reports")}>
                     {x.report_count}
@@ -129,21 +145,41 @@ export function CampaignQueue({
           }}
         >
           <CampaignDetails item={item} />
+          <p>
+            {t("approvalStatus")}: {t(item.status)} ·{" "}
+            {t("publicationVisibility")}:{" "}
+            {t(
+              item.status !== "approved"
+                ? "campaignNotPublished"
+                : item.hidden === undefined
+                  ? "unknown"
+                  : item.hidden
+                    ? "campaignHidden"
+                    : "campaignVisible",
+            )}
+          </p>
           <p>{item.reason}</p>
           <h3>{t("reviewEvidence")}</h3>
           {!item.cases.length && <p>{t("reviewEvidenceEmpty")}</p>}
           {item.cases.map((c) => (
             <p key={c.id}>
-              {c.id} · {c.reported} · {t(c.outcome)}
+              {c.reported} · {t(c.outcome)}
               <br />
               {c.summary}
             </p>
           ))}
+          <h3>{t(item.status === "approved" ? "warningPublished" : "warningProposed")}</h3>
+          {item.status !== "approved" && !!item.translation_review_flags?.length && <div className="notice error" role="status">
+            {t("warningTranslationReview")}: {item.translation_review_flags.join(", ")}
+          </div>}
           {Object.entries(item.warning).map(([lang, text]) => (
             <blockquote key={lang} lang={lang}>
               <strong>{lang.toUpperCase()}</strong> {text}
             </blockquote>
           ))}
+          {item.status === "approved" && <WarningCorrection key={item.id} item={item} token={token}
+            onUnauthorized={onUnauthorized} onStale={() => { setItem(null); setFeedback("warningDraftStale"); onRefresh(); }}
+            onUpdated={(updated) => { setItem(updated); onDecision(updated); }} />}
           <label>
             {t("reviewNote")}
             <textarea
@@ -180,6 +216,15 @@ export function CampaignQueue({
               </div>
             </>
           )}
+          {item.status === "approved" && item.hidden !== undefined && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setChoice(item.hidden ? "unhide" : "hide")}
+            >
+              {t(item.hidden ? "unhide" : "hide")}
+            </Button>
+          )}
           {err && <ErrorBox code={err} />}
           {choice && (
             <Overlay
@@ -190,7 +235,15 @@ export function CampaignQueue({
             >
               <p>{item.title}</p>
               <p>
-                {t(choice === "approve" ? "publishConfirm" : "rejectConfirm")}
+                {t(
+                  choice === "approve"
+                    ? "publishConfirm"
+                    : choice === "reject"
+                      ? "rejectConfirm"
+                      : choice === "hide"
+                        ? "hideConfirm"
+                        : "unhideConfirm",
+                )}
               </p>
               <Button disabled={busy} onClick={() => void save()}>
                 {t(busy ? "loading" : choice)}

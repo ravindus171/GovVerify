@@ -83,7 +83,7 @@ function service(x: z.infer<typeof record>): GovernmentService {
     title: x.name,
     institution: x.institution.name ?? "",
     category: x.institution.name ?? "",
-    covered: reviewed,
+    covered: reviewed && x.coverage === "procedure_documented",
     reviewStatus: x.review_status,
     description: x.coverage.replaceAll("_", " "),
     referenceUrl: reviewed ? x.reference_url : null,
@@ -109,6 +109,9 @@ function service(x: z.infer<typeof record>): GovernmentService {
     fees: p?.fees.map(describe).join("\n") || null,
     requirements: [],
     channels: x.channels.map((c) => ({
+      kind: c.kind,
+      purpose: c.purpose,
+      scope: c.scope,
       name: [c.kind, c.purpose.replaceAll("_", " "), c.scope]
         .filter(Boolean)
         .join(" · "),

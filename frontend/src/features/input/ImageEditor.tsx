@@ -65,6 +65,10 @@ export function ImageEditor({
     saved: Rect[];
   } | null>(null);
   const thumbnail = useRef<HTMLCanvasElement>(null);
+  const attachControl = useRef<HTMLButtonElement>(null);
+  const previewControl = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  const hadImage = useRef(!!seedExample);
   const canvas = useRef<HTMLCanvasElement>(null),
     picker = useRef<HTMLInputElement>(null),
     seq = useRef(0),
@@ -81,6 +85,14 @@ export function ImageEditor({
     [error, setError] = useState(""),
     [decoding, setDecoding] = useState(false),
     [coords, setCoords] = useState([10, 10, 40, 12]);
+  useEffect(() => {
+    // Adding/removing an attachment replaces its trigger in the DOM. Restore
+    // keyboard focus to the corresponding control after the editor closes.
+    if ((wasEditing.current && !editing) || (hadImage.current && !img))
+      (img ? previewControl.current : attachControl.current)?.focus();
+    wasEditing.current = editing;
+    hadImage.current = !!img;
+  }, [editing, img]);
   useEffect(
     () => () => {
       seq.current++;
@@ -195,6 +207,7 @@ export function ImageEditor({
       {!img ? (
         <>
           <button
+            ref={attachControl}
             type="button"
             className="drop"
             onClick={() => picker.current?.click()}
@@ -222,6 +235,7 @@ export function ImageEditor({
             />
             <span className="file-info">{fileInfo || t("imgAlt")}</span>
             <button
+              ref={previewControl}
               type="button"
               onClick={() => {
                 setRects(saved);

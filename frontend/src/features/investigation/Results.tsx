@@ -24,6 +24,8 @@ import type {
   InvestigationSession,
   VerificationFinding,
 } from "../../domain/models";
+import { ChannelName } from "../services/ChannelName";
+import { webRiskLabelKey } from "./webRiskPresentation";
 const priority: Record<VerificationFinding["status"], number> = {
   contradictory: 0,
   conflicting: 1,
@@ -53,7 +55,7 @@ function RelatedChannels({
       [serviceId, lang],
     ),
   );
-  if (!service?.covered) return null;
+  if (service?.reviewStatus !== "approved") return null;
 
   const channels = service.channels.flatMap((channel) => {
     const source = service.evidence.find(
@@ -74,7 +76,9 @@ function RelatedChannels({
       <ul className="report-channels">
         {channels.map(({ channel, href, source }) => (
           <li key={`${channel.name}-${source.id}`}>
-            <strong>{channel.name}</strong>
+            <strong>
+              <ChannelName channel={channel} />
+            </strong>
             <a
               className="text-link"
               href={href}
@@ -108,6 +112,22 @@ export function Results({
   const findings = [...result.findings].sort(
     (a, b) => priority[a.status] - priority[b.status],
   );
+  const mainReason = findings.find((f) =>
+    ["high", "blocking", "warning"].includes(f.severity ?? ""),
+  );
+  const findingText = (f: VerificationFinding) =>
+    f.id.startsWith("web_risk_threat")
+      ? t("webRiskDetected", {
+          types: f.explanation.match(/lists this link as (.+)\.$/)?.[1] ?? "",
+        })
+      : (f.descriptions?.[lang] ?? f.explanation);
+  const limitationText = (text: string) =>
+    text.includes("not on Google Web Risk lists") && text.includes("does not prove")
+      ? t("webRiskSomeNoMatch")
+      : text.includes("Google Web Risk threat check was not run")
+        ? t("webRiskUnavailable")
+        : text;
+  const threatText = (status: string) => t(webRiskLabelKey(status));
   return (
     <article className="report-main">
       <section className={"verdict " + result.verdict}>
@@ -126,11 +146,13 @@ export function Results({
                 : "unverifiedExplain",
           )}
         </p>
-        <small>{result.limitations[0] ?? t("legalLimitations")}</small>
+        {mainReason?.explanation && <p>{findingText(mainReason)}</p>}
+        <small>{result.limitations[0] ? limitationText(result.limitations[0]) : t("legalLimitations")}</small>
       </section>
       <section className="primary-advice">
-        <h3>{t("next")}</h3>
+        <h2>{t("next")}</h2>
         {result.actions[0] && <p>{result.actions[0]}</p>}
+        {!result.actions.length && <p>{t("noSpecificActions")}</p>}
         {result.actions.length > 1 && (
           <ul>
             {result.actions.slice(1).map((v, i) => (
@@ -157,7 +179,9 @@ export function Results({
           </Link>
         </div>
       </section>
-      {children}
+      {!demo && result.serviceId && (
+        <RelatedChannels serviceId={result.serviceId} urls={result.urls} />
+      )}
       {result.campaigns?.map((x) => (
         <section className="notice" key={x.id}>
           <Link to={"/alerts?campaign=" + encodeURIComponent(x.id)}>
@@ -176,7 +200,7 @@ export function Results({
         </section>
       ))}
       <section className="report-summary">
-        <h3>{t("explanation")}</h3>
+        <h2>{t("explanation")}</h2>
         <p>{result.explanation || t("notAvailable")}</p>
       </section>
       <section className="report-section">
@@ -186,7 +210,7 @@ export function Results({
           return (
             <article className="finding" key={f.id}>
               <div className="spread">
-                <h3>{f.labels?.[lang] ?? f.title}</h3>
+                <h3>{f.labels?.[lang] ?? t("findingResult")}</h3>
                 <span className={"pill " + f.status}>
                   <FindingIcon size={14} aria-hidden="true" />
                   {f.severity
@@ -194,16 +218,87 @@ export function Results({
                     : t(f.status)}
                 </span>
               </div>
-              <small>
-                {f.group}
-                {f.claim && " · " + f.claim}
-              </small>
-              <p>{f.descriptions?.[lang] ?? f.explanation}</p>
+              {f.claim && <small>{f.claim}</small>}
+              <p>{findingText(f)}</p>
               <p className="muted">{f.limitations}</p>
               <References ids={f.evidence} sources={result.evidence} />
             </article>
           );
         })}
+      </section>
+      <section className="report-section">
+        <Evidence items={result.evidence} />
+      </section>
+      {!!result.urls.length && (
+        <section className="report-section">
+          <h2>{t("linkChecks")}</h2>
+          <p>
+            {t("noProof")} {t("noThreat")}
+          </p>
+          {result.urls.map((u, i) => (
+            <div key={i}>
+              {u.threat.status === "known_threat" && (
+                <p className="notice error">
+                  <OctagonAlert size={17} />
+                  <span>
+                    <strong>{t("threat")}</strong> · {u.hostname}
+                    <br />
+                    {threatText(u.threat.status)}
+                  </span>
+                </p>
+              )}
+              <Disclosure
+                title={u.original}
+                open={u.threat.status === "known_threat"}
+              >
+                <dl className="spec url-details">
+                  {[
+                    ["hostname", u.hostname],
+                    ["domain", u.domain],
+                    ["channel", u.channel],
+                    ["lookalike", u.lookalike],
+                    ["threat", threatText(u.threat.status)],
+                    ...(u.flags?.length
+                      ? [
+                          [
+                            "indicators",
+                            u.flags
+                              .map((v) => v.replaceAll("_", " "))
+                              .join(", "),
+                          ],
+                        ]
+                      : []),
+                    ...(u.threatTypes?.length
+                      ? [
+                          [
+                            "threatTypes",
+                            u.threatTypes
+                              .map((v) => v.replaceAll("_", " "))
+                              .join(", "),
+                          ],
+                        ]
+                      : []),
+                  ].map(([key, value]) => (
+                    <div key={key}>
+                      <dt>{t(key)}</dt>
+                      <dd>{value || t("notAvailable")}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <References ids={u.evidence} sources={result.evidence} />
+              </Disclosure>
+            </div>
+          ))}
+        </section>
+      )}
+      <section className="report-section">
+        <h2>{t("limits")}</h2>
+        <ul>
+          {!result.limitations.length && <li>{t("legalLimitations")}</li>}
+          {result.limitations.map((v, i) => (
+            <li key={i}>{limitationText(v)}</li>
+          ))}
+        </ul>
       </section>
       {!!result.technical?.length && (
         <section className="report-section">
@@ -272,82 +367,7 @@ export function Results({
           )}
         </section>
       )}
-      <section className="report-section">
-        <Evidence items={result.evidence} />
-      </section>
-      {!!result.urls.length && (
-        <section className="report-section">
-          <h2>{t("linkChecks")}</h2>
-          <p>
-            {t("noProof")} {t("noThreat")}
-          </p>
-          {result.urls.map((u, i) => (
-            <div key={i}>
-              {u.threat.status === "known_threat" && (
-                <p className="notice error">
-                  <OctagonAlert size={17} />
-                  <span>
-                    <strong>{t("threat")}</strong> · {u.hostname}
-                    <br />
-                    {u.threat.detail}
-                  </span>
-                </p>
-              )}
-              <Disclosure
-                title={u.original}
-                open={u.threat.status === "known_threat"}
-              >
-                <dl className="spec url-details">
-                  {[
-                    ["hostname", u.hostname],
-                    ["domain", u.domain],
-                    ["channel", u.channel],
-                    ["lookalike", u.lookalike],
-                    ["threat", u.threat.detail],
-                    ...(u.flags?.length
-                      ? [
-                          [
-                            "indicators",
-                            u.flags
-                              .map((v) => v.replaceAll("_", " "))
-                              .join(", "),
-                          ],
-                        ]
-                      : []),
-                    ...(u.threatTypes?.length
-                      ? [
-                          [
-                            "threatTypes",
-                            u.threatTypes
-                              .map((v) => v.replaceAll("_", " "))
-                              .join(", "),
-                          ],
-                        ]
-                      : []),
-                  ].map(([key, value]) => (
-                    <div key={key}>
-                      <dt>{t(key)}</dt>
-                      <dd>{value || t("notAvailable")}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <References ids={u.evidence} sources={result.evidence} />
-              </Disclosure>
-            </div>
-          ))}
-        </section>
-      )}
-      <section className="report-section">
-        <h2>{t("limits")}</h2>
-        <ul>
-          {result.limitations.map((v, i) => (
-            <li key={i}>{v}</li>
-          ))}
-        </ul>
-      </section>
-      {!demo && result.serviceId && (
-        <RelatedChannels serviceId={result.serviceId} urls={result.urls} />
-      )}
+      {children}
     </article>
   );
 }

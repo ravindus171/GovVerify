@@ -25,6 +25,8 @@ export function reconcile(
 ) {
   if (prev) {
     if (prev.id !== next.id || prev.revision >= next.revision) return prev;
+    if (prev.run !== undefined && next.run !== undefined && next.run < prev.run)
+      return prev;
     if (
       prev.status !== next.status &&
       ["completed", "partial", "expired", "failed", "cancelled"].includes(

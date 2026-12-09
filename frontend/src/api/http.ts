@@ -2,7 +2,8 @@ import { z } from "zod";
 import { ApiError } from "../domain/models";
 import type { VerificationApi } from "./contract";
 import { charLimit, imageMB } from "../domain/safety";
-import { created, initial, path, read, watch } from "./investigation";
+import { created, initial, path, read } from "./investigation";
+import { watch } from "./investigationStream";
 import { guidance, serviceDetail, services } from "./registry";
 import { request } from "./transport";
 
@@ -25,7 +26,7 @@ export const httpApi: VerificationApi = {
       basicFallback: data.no_ai_fallback,
     };
   },
-  async create(input, _lang, _fixture, signal) {
+  async create(input, lang, _fixture, signal) {
     if (
       (!input.value?.trim() && !input.file) ||
       Array.from(input.value ?? "").length > charLimit ||
@@ -46,6 +47,7 @@ export const httpApi: VerificationApi = {
     if (input.value) body.set("text", input.value);
     if (input.file) body.set("image", input.file, "reviewed.png");
     body.set("mode", input.mode ?? "fast");
+    body.set("language", lang);
     if (input.serviceHint) body.set("service_hint", input.serviceHint);
     if (input.citizenNote) body.set("citizen_note", input.citizenNote);
     return initial(
@@ -63,14 +65,14 @@ export const httpApi: VerificationApi = {
     if (next.id !== id) throw new ApiError("badResponse");
     return initial(id);
   },
-  async follow(id, question, _lang, signal) {
+  async follow(id, question, lang, signal) {
     if (!question.trim() || Array.from(question).length > 1000)
       throw new ApiError("invalidInput");
     const data = await request(
       path(id, "follow-up"),
       z.object({ answer: z.string() }),
       signal,
-      { question },
+      { question, language: lang },
     );
     return { text: data.answer, references: [] };
   },

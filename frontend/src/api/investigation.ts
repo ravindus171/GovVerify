@@ -9,11 +9,11 @@ import {
 } from "../domain/models";
 import { reference, sources } from "./registry";
 import { webUrl } from "../domain/safety";
-import { base, request } from "./transport";
+import { request } from "./transport";
 export const path = (id: string, suffix: string) =>
   "/api/investigations/" + encodeURIComponent(id) + "/" + suffix;
-const strings = z.array(z.string());
-const claim = z.object({
+export const strings = z.array(z.string());
+export const claim = z.object({
   language: z.string().optional(),
   phone_numbers: strings.optional(),
   screenshot_text: z.string().optional(),
@@ -30,7 +30,7 @@ const claim = z.object({
   asks_for_secrets: z.boolean(),
 });
 const candidate = z.object({ name: z.string() });
-const tactic = z.object({
+export const tactic = z.object({
   quote: z.string(),
   tactic: z.string(),
   source: z.enum(["message", "screenshot_text"]).optional(),
@@ -156,12 +156,12 @@ const stateSchema = z.object({
 });
 export const created = z.object({ id: z.string().regex(/^[\w-]+$/) });
 let version = 0;
+export const nextRevision = () => ++version;
 export function initial(id: string): InvestigationSession {
   return {
     id,
-    revision: ++version,
+    revision: nextRevision(),
     status: "investigating",
-    language: "en",
     claims: null,
     question: null,
     result: null,
@@ -169,7 +169,7 @@ export function initial(id: string): InvestigationSession {
     capabilities: { clarify: true, followUp: true, draft: true },
   };
 }
-function mapClaims(c: z.infer<typeof claim>): ExtractedClaims {
+export function mapClaims(c: z.infer<typeof claim>): ExtractedClaims {
   return {
     messageLanguage: c.language,
     phones: c.phone_numbers,
@@ -258,6 +258,8 @@ function linkFindings(r: z.infer<typeof resultSchema>): URLFinding[] {
             ? "known_threat"
             : risk?.status === "no_threat_found"
               ? "no_match"
+              : risk?.status === "not_applicable"
+                ? "skipped"
               : "unavailable",
         detail: risk?.summary ?? "",
       },
@@ -381,18 +383,15 @@ function mapResult(
     ],
   };
 }
-async function state(id: string, signal: AbortSignal) {
+export async function state(id: string, signal: AbortSignal) {
   const data = await request(path(id, "result"), stateSchema, signal);
   if (data.id !== id) throw new ApiError("badResponse");
   const s = initial(id);
   s.run = data.run;
   if (data.result?.claims) s.claims = mapClaims(data.result.claims);
-  const language = data.result?.claims?.language;
-  if (
-    data.result?.explanation_source === "gemini" &&
-    (language === "si" || language === "ta")
-  )
-    s.language = language;
+  // Template explanations are English. The API does not return the actual
+  // generated explanation language, so the message language cannot prove it.
+  if (data.result?.explanation_source?.startsWith("template")) s.language = "en";
   if (data.status === "completed") {
     if (!data.result) throw new ApiError("badResponse");
     s.result = mapResult(data.result);
@@ -427,170 +426,4 @@ export function providerFailure(message: string) {
   if (/getaddrinfo|DNS|connect|network|timed?.out/i.test(message))
     return "providerNetwork";
   return "providerUnavailable";
-}
-const types = [
-  "step",
-  "tool",
-  "claims",
-  "manipulation",
-  "qr",
-  "review",
-  "notice",
-  "error",
-  "clarification_needed",
-  "verdict",
-  "explanation",
-  "done",
-  "status",
-];
-const event = z.object({
-  seq: z.number().int(),
-  run: z.number().int(),
-  type: z.string(),
-  step: z.string().optional(),
-  status: z.string().optional(),
-  tool: z.string().optional(),
-  summary: z.string().optional(),
-  reason: z.string().optional(),
-  gaps: strings.optional(),
-  requests: z
-    .array(z.object({ check: z.string(), value: z.string() }))
-    .optional(),
-  parallel: z.boolean().optional(),
-  round: z.number().int().nonnegative().optional(),
-  enough: z.boolean().optional(),
-  message: z.string().optional(),
-  text: z.string().optional(),
-  question: z.string().optional(),
-  claims: claim.optional(),
-  payloads: strings.optional(),
-  tactics: z.array(tactic).optional(),
-  verdict: z.object({ label: z.string() }).optional(),
-});
-export async function watch(
-  id: string,
-  _revision: number,
-  update: (s: InvestigationSession) => void,
-  signal: AbortSignal,
-  snapshot?: InvestigationSession,
-) {
-  const current =
-    snapshot?.run !== undefined
-      ? { run: snapshot.run, session: snapshot }
-      : await state(id, signal);
-  // Replay the current run, including checks that finished before the browser subscribed.
-  let session = initial(id);
-  session.run = current.run;
-  return new Promise<void>((resolve, reject) => {
-    signal.throwIfAborted();
-    const source = new EventSource(base + path(id, "events"));
-    let seq = -1;
-    let timer: ReturnType<typeof setTimeout>;
-    function cleanup() {
-      source.close();
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-    }
-    function fail(e: unknown) {
-      cleanup();
-      reject(e);
-    }
-    function abort() {
-      fail(new DOMException("Aborted", "AbortError"));
-    }
-    function heartbeat() {
-      clearTimeout(timer);
-      timer = setTimeout(() => fail(new ApiError("timeout")), 90000);
-    }
-    signal.addEventListener("abort", abort, { once: true });
-    heartbeat();
-    for (const type of types)
-      source.addEventListener(type, (raw: Event) => {
-        if (!(raw instanceof MessageEvent)) {
-          fail(new ApiError("networkFail"));
-          return;
-        }
-        try {
-          const e = event.parse(JSON.parse(raw.data));
-          if (e.seq <= seq || e.run < current.run || e.type !== type) return;
-          seq = e.seq;
-          heartbeat();
-          if (type === "status") {
-            cleanup();
-            const terminal =
-              current.session.status === "completed" ||
-              current.session.status === "partial" ||
-              current.session.status === "failed" ||
-              current.session.status === "clarification";
-            const final =
-              terminal && current.run === e.run
-                ? Promise.resolve(current.session)
-                : read(id, signal);
-            void final.then((s) => {
-              update({
-                ...s,
-                revision: ++version,
-                events: session.events,
-                claims: s.claims ?? session.claims,
-              });
-              resolve();
-            }, reject);
-            return;
-          }
-          const detail =
-            e.summary ??
-            e.reason ??
-            e.message ??
-            e.question ??
-            e.text ??
-            e.verdict?.label ??
-            e.payloads?.join("\n") ??
-            e.tactics?.map((x) => x.quote).join("\n") ??
-            e.status ??
-            "";
-          const activity = {
-            id: type === "step" ? "step-" + e.step : String(e.seq),
-            tool: e.tool ?? e.step ?? type,
-            status:
-              type === "error"
-                ? ("toolError" as const)
-                : e.status === "started"
-                  ? ("running" as const)
-                  : /unavailable|no_approved|no_channels_on_record|unknown_service|not_found|no_reference_domains/.test(
-                        e.status ?? "",
-                      )
-                    ? ("unavailable" as const)
-                    : ("done" as const),
-            detail: type === "error" ? providerFailure(detail) : detail,
-            parallel:
-              e.parallel ??
-              (type === "step"
-                ? session.events.find((item) => item.id === "step-" + e.step)
-                    ?.parallel
-                : undefined),
-            reviewGaps: e.gaps,
-            reviewRequests: e.requests,
-            reviewRound: e.round,
-            reviewEnough: e.enough,
-          };
-          session = {
-            ...session,
-            run: e.run,
-            revision: ++version,
-            claims: e.claims ? mapClaims(e.claims) : session.claims,
-            language:
-              e.claims?.language === "si" || e.claims?.language === "ta"
-                ? e.claims.language
-                : session.language,
-            events: [
-              ...session.events.filter((x) => x.id !== activity.id),
-              activity,
-            ],
-          };
-          update(session);
-        } catch {
-          fail(new ApiError("badResponse"));
-        }
-      });
-  });
 }

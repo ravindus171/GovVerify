@@ -29,7 +29,7 @@ See [backend integration](docs/backend-integration.md) for API behavior and depl
 
 Run `npm run dev:reviewer` in a second terminal for the separate reviewer frontend at `http://localhost:5174`. The citizen frontend stays on `http://localhost:5173` with `npm run dev`. Both forward `/api` to FastAPI on port 8000. Each dev server has its own dependency cache and a strict port.
 
-The reviewer access dialog validates the backend's configured `ADMIN_TOKEN` through `X-Admin-Token`. Enter the token in the dialog. Keep it server-side and in reviewer memory, never in `VITE_` settings, URLs or browser storage. Reload or Clear reviewer access removes it from the interface. No account or authentication infrastructure was added.
+The reviewer app uses Firebase email/password sign-in. The backend verifies Firebase ID tokens and authorizes only configured reviewer UIDs; the citizen app remains public. See `Backend/FIREBASE_REVIEWER_SETUP.md` for provisioning and configuration. Firebase web configuration is public; never put backend service-account credentials in `VITE_` variables.
 
 The reviewer frontend loads real campaign records, derives counts, shows pending/published/rejected queues, supporting reports, indicators and multilingual warnings, and confirms approval or rejection. Production data is never seeded by the UI. Empty queues stay empty. Missing backend reviewer configuration produces an unavailable message.
 

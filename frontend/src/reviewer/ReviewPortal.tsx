@@ -2,57 +2,66 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LockKeyhole, RefreshCw } from "lucide-react";
 import { reviews, type Review } from "../api/campaigns";
-import { CampaignQueue } from "../pages/Admin";
+import { CampaignQueue } from "./CampaignQueue";
 import { ErrorBox, Loading, errorKey } from "../components/common";
 import { Button } from "../components/ui/button";
 import { Overlay } from "../components/Overlay";
+import { DemoRadar } from "./DemoRadar";
+import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type Auth } from "firebase/auth";
+import { reviewerAuth } from "./firebase";
+import type { ReviewerToken } from "../api/transport";
+import { ApiError } from "../domain/models";
+import { watchReviewerSession } from "./session";
 
-type Access = { token: string; records: Review[] };
+type Access = { token: ReviewerToken; records: Review[] };
+const auth = reviewerAuth();
 function AccessDialog({
-  onAccept,
   onClose,
 }: {
-  onAccept: (access: Access) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [entry, setEntry] = useState(""),
+  const [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+    [error, setError] = useState(""),
+    [resetSent, setResetSent] = useState(false);
+  const emailInput = useRef<HTMLInputElement>(null);
   async function validate() {
-    if (request.current || !entry.trim()) return;
-    const c = new AbortController();
-    request.current = c;
+    if (!auth || busy || !email.trim() || !password) return;
     setBusy(true);
     setError("");
     try {
-      const token = entry.trim(),
-        records = await reviews(token, undefined, c.signal);
-      if (!c.signal.aborted) {
-        setEntry("");
-        onAccept({ token, records });
-      }
-    } catch (e) {
-      if (!c.signal.aborted) {
-        setEntry("");
-        setError(
-          errorKey(e) === "networkFail" ? "reviewUnavailable" : errorKey(e),
-        );
-      }
+      await signInWithEmailAndPassword(auth as Auth, email.trim(), password);
+      setPassword("");
+      onClose();
+    } catch {
+      setPassword("");
+      setError("reviewSignInFailed");
     } finally {
-      request.current = null;
-      if (!c.signal.aborted) setBusy(false);
+      setBusy(false);
+    }
+  }
+  async function resetPassword() {
+    if (!auth || busy || !email.trim()) return;
+    if (!emailInput.current?.reportValidity()) return;
+    setBusy(true);
+    setError("");
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setResetSent(true);
+    } catch (e) {
+      // Keep the response indistinguishable when email enumeration protection is off.
+      if (typeof e === "object" && e !== null && "code" in e && e.code === "auth/user-not-found") setResetSent(true);
+      else setError("reviewResetFailed");
+    } finally {
+      setBusy(false);
     }
   }
   return (
     <Overlay
       title={t("reviewAccess")}
-      onClose={() => {
-        request.current?.abort();
-        onClose();
-      }}
+      onClose={onClose}
     >
       <p>{t("reviewAccessHelp")}</p>
       <form
@@ -63,20 +72,26 @@ function AccessDialog({
         }}
       >
         <label>
-          {t("accessToken")}
+          {t("reviewEmail")}
           <input
-            type="password"
-            value={entry}
-            autoComplete="off"
+            ref={emailInput}
+            type="email"
+            value={email}
+            autoComplete="username"
             spellCheck={false}
             disabled={busy}
-            onChange={(e) => setEntry(e.target.value)}
+            required
+            onChange={(e) => { setEmail(e.target.value); setResetSent(false); }}
           />
         </label>
+        <label>{t("reviewPassword")}<input type="password" value={password} autoComplete="current-password" disabled={busy} required onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <ErrorBox code={error} />}
-        <Button disabled={busy || !entry.trim()}>
-          {t(busy ? "loading" : "reviewValidate")}
+        {!auth && <ErrorBox code="reviewAuthConfig" />}
+        {resetSent && <p role="status">{t("reviewResetSent")}</p>}
+        <Button disabled={busy || !auth || !email.trim() || !password}>
+          {t(busy ? "loading" : "reviewSignIn")}
         </Button>
+        <Button type="button" variant="outline" disabled={busy || !auth || !email.trim()} onClick={() => void resetPassword()}>{t("reviewReset")}</Button>
       </form>
     </Overlay>
   );
@@ -85,19 +100,52 @@ export default function ReviewPortal() {
   const { t, i18n } = useTranslation();
   const [access, setAccess] = useState<Access | null>(null),
     [dialog, setDialog] = useState(false),
+    [restoring, setRestoring] = useState(!!auth),
+    [authRetry, setAuthRetry] = useState(0),
     [tab, setTab] = useState<Review["status"]>("pending");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
+  const recordVersion = useRef(0);
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (!auth) return;
+    const activeAuth = auth;
+    return watchReviewerSession(
+      (onChange) => onAuthStateChanged(activeAuth, onChange),
+      (_user, token) => reviews(token, undefined, new AbortController().signal),
+      {
+        loading: () => setRestoring(true),
+        signedOut: () => { setAccess(null); setRestoring(false); },
+        authorized: (token, records) => {
+          setAccess({ token, records }); setError(""); setDialog(false); setRestoring(false);
+        },
+        failed: (e) => {
+          setAccess(null); setError(errorKey(e)); setRestoring(false);
+          if (errorKey(e) === "accessDenied") void signOut(activeAuth);
+        },
+      },
+      (user): ReviewerToken => async () => {
+        try { return await user.getIdToken(); }
+        catch (e) {
+          if (typeof e === "object" && e !== null && "code" in e &&
+              ["auth/user-disabled", "auth/user-token-expired", "auth/invalid-user-token"].includes(String(e.code)))
+            throw new ApiError("accessDenied");
+          throw e;
+        }
+      },
+    );
+  }, [authRetry]);
   useEffect(() => {
     document.title = t("campaignReview") + " | GovVerify";
   }, [t]);
   function release() {
+    recordVersion.current++;
     request.current?.abort();
     request.current = null;
     setAccess(null);
     setBusy(false);
+    if (auth) void signOut(auth);
   }
   function unauthorized() {
     release();
@@ -107,12 +155,13 @@ export default function ReviewPortal() {
   async function refresh() {
     if (!access || request.current) return;
     const c = new AbortController();
+    const version = recordVersion.current;
     request.current = c;
     setBusy(true);
     setError("");
     try {
       const records = await reviews(access.token, undefined, c.signal);
-      if (!c.signal.aborted)
+      if (!c.signal.aborted && recordVersion.current === version)
         setAccess((current) => (current ? { ...current, records } : null));
     } catch (e) {
       if (!c.signal.aborted) {
@@ -123,12 +172,6 @@ export default function ReviewPortal() {
       if (request.current === c) request.current = null;
       if (!c.signal.aborted) setBusy(false);
     }
-  }
-  function accepted(next: Access) {
-    setAccess(next);
-    setDialog(false);
-    setError("");
-    setTab("pending");
   }
   return (
     <>
@@ -181,18 +224,20 @@ export default function ReviewPortal() {
                 </Button>
               </>
             ) : (
-              <Button onClick={() => setDialog(true)}>
+              <Button disabled={restoring} onClick={() => setDialog(true)}>
                 {t("reviewAccess")}
               </Button>
             )}
           </div>
         </header>
+        {restoring && <Loading />}
         {error && (
           <ErrorBox
             code={error}
-            retry={access ? () => void refresh() : undefined}
+            retry={access ? () => void refresh() : auth?.currentUser ? () => setAuthRetry((n) => n + 1) : undefined}
           />
         )}
+        {access && <DemoRadar token={access.token} onChanged={() => void refresh()} onUnauthorized={unauthorized} />}
         <section className="review-overview" aria-label={t("reviewOverview")}>
           {(["pending", "approved", "rejected"] as const).map((status) => (
             <button
@@ -203,7 +248,7 @@ export default function ReviewPortal() {
               onClick={() => setTab(status)}
             >
               <span>
-                {t(status === "approved" ? "reviewPublished" : status)}
+                {t(status)}
               </span>
               <strong>
                 {access
@@ -224,7 +269,7 @@ export default function ReviewPortal() {
             <h2>
               {t(
                 tab === "approved"
-                  ? "reviewPublished"
+                  ? "approved"
                   : tab === "pending"
                     ? "reviewPending"
                     : "rejected",
@@ -237,7 +282,8 @@ export default function ReviewPortal() {
               tab={tab}
               onRefresh={() => void refresh()}
               onUnauthorized={unauthorized}
-              onDecision={(record) =>
+              onDecision={(record) => {
+                recordVersion.current++;
                 setAccess((current) =>
                   current
                     ? {
@@ -247,8 +293,8 @@ export default function ReviewPortal() {
                         ),
                       }
                     : null,
-                )
-              }
+                );
+              }}
             />
           </section>
         )}
@@ -260,9 +306,7 @@ export default function ReviewPortal() {
           <small>{t("footerIndependence")}</small>
         </div>
       </footer>
-      {dialog && (
-        <AccessDialog onAccept={accepted} onClose={() => setDialog(false)} />
-      )}
+      {dialog && <AccessDialog onClose={() => setDialog(false)} />}
     </>
   );
 }

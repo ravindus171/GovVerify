@@ -65,7 +65,21 @@ export function Emergency() {
       </div>
       <div className="emergency-grid">
         <section className="panel scenario-picker">
-          <h2>{t("scenario")}</h2>
+          <h2 id="scenario-heading">{t("scenario")}</h2>
+          <select
+            className="scenario-select"
+            aria-labelledby="scenario-heading"
+            value={scenario}
+            onChange={(event) =>
+              setScenario(event.target.value as keyof typeof scenarios)
+            }
+          >
+            {Object.keys(scenarios).map((key) => (
+              <option key={key} value={key}>
+                {t(key)}
+              </option>
+            ))}
+          </select>
           <div className="scenario-list">
             {(Object.keys(scenarios) as (keyof typeof scenarios)[]).map((k) => {
               const Icon = scenarios[k].icon;
@@ -84,15 +98,6 @@ export function Emergency() {
           </div>
         </section>
         <div className="stack">
-          <section className="panel recovery">
-            <h2>{t(scenario)}</h2>
-            <h3>{t("precautions")}</h3>
-            <ol className="procedure-list">
-              {scenarios[scenario].steps.map((k) => (
-                <li key={k}>{t(k)}</li>
-              ))}
-            </ol>
-          </section>
           <section
             className={
               "panel contacts-panel" +
@@ -105,7 +110,8 @@ export function Emergency() {
             }
             id="contacts"
           >
-            <h2>{t("registry")}</h2>
+            <h2>{t(scenario)}</h2>
+            <h3>{t("registry")}</h3>
             {data &&
               (demo ||
                 !data.sources.some((x) => x.approval === "approved")) && (
@@ -118,10 +124,20 @@ export function Emergency() {
             ) : (
               <>
                 <LanguageNote language={data.language} />
+                {!data.steps.length && !data.contacts?.length && (
+                  <Notice>{t("emptyData")}</Notice>
+                )}
                 <ol className="procedure-list">
-                  {data.steps.map((v, i) => (
-                    <li key={i}>{v}</li>
-                  ))}
+                  {data.steps
+                    .filter(
+                      (action) =>
+                        !data.contacts?.some(
+                          (contact) => contact.action === action,
+                        ),
+                    )
+                    .map((v, i) => (
+                      <li key={i}>{v}</li>
+                    ))}
                 </ol>
                 {data.contacts?.map((c, i) => (
                   <div key={i} className="source">
@@ -158,6 +174,14 @@ export function Emergency() {
                 {data.sources.length > 0 && <Evidence items={data.sources} />}
               </>
             )}
+          </section>
+          <section className="panel recovery">
+            <h2>{t("precautions")}</h2>
+            <ol className="procedure-list">
+              {scenarios[scenario].steps.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
+            </ol>
           </section>
         </div>
       </div>
