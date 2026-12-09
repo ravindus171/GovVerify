@@ -1,5 +1,7 @@
 # Backend refinement report
 
+> Historical notes: reviewer authentication is now described in `FIREBASE_REVIEWER_SETUP.md`.
+
 ## Findings and changes
 
 - Service lookup used token-set similarity, which could score a generic subset as an exact service match. Institution names and an extracted summary were also used as service queries. Detailed mode trusted a successful lookup chosen by the agent, even if the message did not support it. Matching now uses whole-query similarity and bounded service phrases, extracted service queries no longer default to the summary or institution, and agent promotion requires support in the source text. The extractor is instructed not to guess. Extraction itself is probabilistic, and translated service claims from screenshots cannot always be independently verified.

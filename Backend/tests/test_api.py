@@ -123,6 +123,13 @@ def test_screenshot_upload(client, monkeypatch):
     assert seen["note"] == "I already paid"
 
 
+def test_truncated_image_is_rejected_before_investigation(client):
+    response = client.post(
+        "/api/investigate", files={"image": ("x.png", b"\x89PNG\r\n\x1a\ninvalid", "image/png")}
+    )
+    assert response.status_code == 415
+
+
 @pytest.mark.parametrize(
     ("kwargs", "code"),
     [

@@ -547,7 +547,7 @@ def _disclosures(f: _Facts, outcome: str, dev: bool, amount: float | None = None
     if any(w["status"] == "unavailable" for w in web) or (has_links and not web):
         out.append("The Google Web Risk threat check was not run for this link.")
     if any(w["status"] == "no_threat_found" for w in web):
-        out.append("The link is not on Google Web Risk lists, but that does not prove it is safe.")
+        out.append("At least one checked link is not on Google Web Risk lists, but that does not prove it is safe.")
     if outcome == "consistent":
         out.append(
             "Consistent with official information does not prove the message is genuine. "

@@ -34,13 +34,21 @@ from app.tools.common import use_repository
 from tests.helpers import DRAFT
 
 TOKEN = "test-admin-token-123"
-HEADERS = {"X-Admin-Token": TOKEN}
+HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 HOST = "fine-payment.example"
 
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(settings, "admin_token", TOKEN)
+    from app.api import reviewer_auth
+    monkeypatch.setattr(settings, "firebase_project_id", "test-project")
+    monkeypatch.setattr(settings, "firebase_reviewer_uids", ["reviewer"])
+    monkeypatch.setattr(reviewer_auth, "firebase_app", lambda: object())
+    def verify(token, **kwargs):
+        if token != TOKEN:
+            raise ValueError("invalid")
+        return {"uid": "reviewer"}
+    monkeypatch.setattr(reviewer_auth.auth, "verify_id_token", verify)
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     service._paused.clear()
     with TestClient(app) as c:
@@ -167,7 +175,7 @@ def _fake_radar_agent(monkeypatch):
                 "case_ids": ids,
                 "title": f"Reports about {host}",
                 "indicators": {"hosts": [host]},
-                "warning": {"en": f"Messages with links to {host} are a scam.", "si": "", "ta": ""},
+                "warning": {"en": f"Messages with links to {host} are a scam.", "si": "වංචාවකි.", "ta": "மோசடி."},
                 "reason": "Same link.",
             }
         )
@@ -237,15 +245,15 @@ def test_fixture_labels_are_not_passed_to_the_workflow():
 # ---------- admin token ----------
 
 
-def test_short_admin_token_switches_the_admin_api_off(client, monkeypatch):
-    monkeypatch.setattr(settings, "admin_token", "short")
-    r = client.get("/api/admin/campaigns", headers={"X-Admin-Token": "short"})
+def test_missing_project_switches_the_admin_api_off(client, monkeypatch):
+    monkeypatch.setattr(settings, "firebase_project_id", "")
+    r = client.get("/api/admin/campaigns", headers=HEADERS)
     assert r.status_code == 503
 
 
 def test_repeated_wrong_admin_tokens_are_locked_out(client):
     codes = [
-        client.get("/api/admin/campaigns", headers={"X-Admin-Token": "wrong"}).status_code
+        client.get("/api/admin/campaigns", headers={"Authorization": "Bearer wrong"}).status_code
         for _ in range(7)
     ]
     assert codes[:5] == [401] * 5 and codes[5:] == [429, 429]

@@ -34,6 +34,7 @@ class Investigation:
     masked: list[str] = field(default_factory=list)  # kinds of numbers masked on arrival
     hidden_characters: bool = False  # hidden characters were removed on arrival
     source_key: str = ""  # hash of client + message: the Radar counts a resubmission once
+    reporter_key: str = ""  # ephemeral pseudonym, shared client addresses are not identities
     status: Status = "running"
     events: list[dict[str, Any]] = field(default_factory=list)
     result: dict[str, Any] | None = None
@@ -71,7 +72,7 @@ class InvestigationStore:
         return self._items.get(investigation_id)
 
     def create(self, **kwargs: Any) -> Investigation:
-        inv = Investigation(id=uuid.uuid4().hex[:16], **kwargs)
+        inv = Investigation(id=uuid.uuid4().hex, **kwargs)
         self._items[inv.id] = inv
         while len(self._items) > MAX_INVESTIGATIONS:
             self._items.popitem(last=False)
@@ -113,10 +114,15 @@ class InvestigationStore:
             inv.status = "needs_clarification"
         else:
             inv.status = "completed"
-        if inv.result and inv.radar_case is None:  # background; the citizen never waits
-            case = radar.schedule_case(inv.result, source_key=inv.source_key)
-            inv.radar_case = case.id if case else ""
         inv.add_event({"type": "status", "status": inv.status})
+        if inv.status == "completed" and inv.radar_case is None:
+            try:
+                case = radar.schedule_case(
+                    inv.result, source_key=inv.source_key, reporter_key=inv.reporter_key
+                )
+                inv.radar_case = case.id if case else ""
+            except Exception:
+                log.exception("could not schedule radar for investigation %s", inv.id)
 
 
 store = InvestigationStore()

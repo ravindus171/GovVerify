@@ -49,6 +49,32 @@ def test_retry_quota_failure_is_bounded(monkeypatch):
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize("status", [401, 403])
+def test_authentication_errors_are_unavailable_and_not_retried(monkeypatch, status):
+    monkeypatch.setattr(settings, "web_risk_api_key", "test-secret")
+    calls = []
+    def get(url, **kwargs):
+        calls.append(url)
+        return httpx.Response(status, request=httpx.Request("GET", url))
+    monkeypatch.setattr(httpx, "get", get)
+    response = check_web_risk(TEST_URL)
+    assert response["status"] == "unavailable"
+    assert len(calls) == 1
+    assert "test-secret" not in str(response)
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError("offline"), httpx.ReadTimeout("timeout")])
+def test_network_failures_are_unavailable_after_bounded_attempts(monkeypatch, error):
+    monkeypatch.setattr(settings, "web_risk_api_key", "test-secret")
+    calls = []
+    def get(*args, **kwargs):
+        calls.append(1)
+        raise error
+    monkeypatch.setattr(httpx, "get", get)
+    assert check_web_risk(TEST_URL)["status"] == "unavailable"
+    assert len(calls) == 2
+
+
 def test_transient_timeout_can_recover_without_reporting_a_false_threat(monkeypatch):
     monkeypatch.setattr(settings, "web_risk_api_key", "test-secret")
     calls = []

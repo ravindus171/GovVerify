@@ -1,5 +1,7 @@
 # Final stabilisation notes
 
+> Historical notes: reviewer authentication is now described in `FIREBASE_REVIEWER_SETUP.md`.
+
 ## Repeat reports and review
 
 Radar now uses an ephemeral HMAC of the available client network context. Within the Radar window, cases with that same context and a normalized shared host or phone are stored once. Campaign thresholds and additions also count each available context once, including when reports reach a campaign through different indicators. Cases with different contexts remain separate, even when messages are identical. Sender or institution alone is not enough to collapse submissions. Contexts are not verified people: shared networks may undercount and different networks may overcount. Keys rotate on process restart; exact-message deduplication continues to use the existing source key. No address or HMAC secret is stored in Radar.

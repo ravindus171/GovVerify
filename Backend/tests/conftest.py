@@ -4,7 +4,7 @@ import pytest
 
 from app.agents import workflow
 from app.agents.reviewer import ReviewDecision
-from app.api import admin
+from app.api import reviewer_auth
 from app.config import settings
 from app.radar.store import RadarStore, reset_radar_store
 
@@ -16,8 +16,11 @@ def quiet_background_agents(request, monkeypatch):
     monkeypatch.setattr(settings, "radar_store_path", "")
     monkeypatch.setattr(settings, "radar_demo_store_path", "")
     monkeypatch.setattr(settings, "radar_demo_enabled", False)
+    # Never contact live Firebase or authorize a configured local reviewer in tests.
+    monkeypatch.setattr(settings, "firebase_project_id", "")
+    monkeypatch.setattr(settings, "firebase_reviewer_uids", [])
     reset_radar_store(RadarStore(), RadarStore(demo=True))
-    admin._failures.reset()  # wrong-admin-token lockout starts fresh in every test
+    reviewer_auth._failures.reset()
     # The Evidence Reviewer would call Gemini when evidence is missing; tests that exercise the
     # real agent (test_workflow.py) or the loop (test_reviewer.py) opt out of this stand-in.
     if request.module.__name__.split(".")[-1] not in {"test_workflow", "test_reviewer"}:
