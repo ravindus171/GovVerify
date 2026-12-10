@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -7,46 +6,128 @@ import {
   LifeBuoy,
   MessageSquareWarning,
   MessageCircle,
-  Link2,
-  Building2,
-  CreditCard,
   CircleAlert,
   CircleHelp,
   CircleCheck,
   RadioTower,
-  ChevronDown,
+  ShieldCheck,
+  UserRound,
+  LockKeyhole,
+  MessageSquareOff,
+  ListChecks,
+  BookOpenCheck,
+  FileSearch,
+  Globe2,
+  ChevronRight,
 } from "lucide-react";
 import { HeroSection } from "./home/HeroSection";
 import { HowItWorksSection } from "./home/HowItWorksSection";
 import { Disclosure } from "../components/common";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../components/ui/tabs";
 
 export default function Home() {
-  const { t } = useTranslation(),
-    [sign, setSign] = useState("deadline");
+  const { t } = useTranslation();
   return (
     <>
       <HeroSection />
       <HowItWorksSection />
-      <details className="home-learning">
-        <summary><span>{t("readMessage")}<small>{t("sampleIntro")}</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6 lg:py-24" aria-labelledby="checks-heading">
-        <div className="max-w-2xl">
-          <h2 id="checks-heading" className="font-display text-h2 text-ink">{t("whatWeCheckTitle")}</h2>
-          <p className="mt-4 text-lg leading-relaxed text-body">{t("whatWeCheckIntro")}</p>
-        </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {([[MessageCircle, "checkSender", "checkSenderBody"], [Link2, "checkLink", "checkLinkBody"], [Building2, "checkInstitution", "checkInstitutionBody"], [CreditCard, "checkPayment", "checkPaymentBody"]] as const).map(([Icon, title, body]) => (
-            <article key={title} className="rounded-surface border border-line bg-white p-6">
-              <Icon size={26} className="text-ink" aria-hidden="true" />
-              <h3 className="mt-5 font-display text-h3 text-ink">{t(title)}</h3>
-              <p className="mt-3 leading-relaxed text-body">{t(body)}</p>
-            </article>
-          ))}
+      
+      <section
+        className="home-checks"
+        aria-labelledby="checks-heading"
+      >
+        <div className="home-section-inner">
+          <div className="home-section-heading">
+            <h2 id="checks-heading">
+              {t("whatWeCheckTitle")}
+            </h2>
+
+            <p className="capability-statement">
+              {t("homeWhyStatement")}
+            </p>
+
+            <p>{t("homeWhyIntro")}</p>
+          </div>
+
+          <div className="home-checks-grid">
+            {(
+              [
+                [
+                  MessageCircle,
+                  ["checkSender", "checkLink"],
+                  ["checkSenderBody", "checkLinkBody"],
+                ],
+                [
+                  ListChecks,
+                  ["homeProcedure"],
+                  [
+                    "homeProcedureBody",
+                    "checkInstitutionBody",
+                    "checkPaymentBody",
+                  ],
+                ],
+                [
+                  FileSearch,
+                  ["homeAdaptive"],
+                  ["homeAdaptiveBody"],
+                ],
+                [
+                  BookOpenCheck,
+                  ["homeEvidence"],
+                  ["homeEvidenceBody"],
+                ],
+              ] as const
+            ).map(([Icon, titles, descriptions]) => (
+              <article
+                key={titles[0]}
+                className="home-check-card"
+              >
+                <div className="capability-icon">
+                  <Icon
+                    size={24}
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="capability-copy">
+                  <h3>
+                    {titles.map((key) => t(key)).join(" / ")}
+                  </h3>
+
+                  {descriptions.map((key) => (
+                    <p key={key}>{t(key)}</p>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="capability-footer">
+            <div className="capability-language">
+              <Globe2 size={22} aria-hidden="true" />
+
+              <div>
+                <h3>{t("homeLanguages")}</h3>
+                <p>{t("homeLanguagesBody")}</p>
+              </div>
+            </div>
+
+            <Link className="capability-link" to="/about">
+              {t("homeUnderstand")}
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
-      <section className="bg-cream px-4 py-14 sm:px-6 lg:py-24" aria-labelledby="sample-result-heading">
-        <div className="mx-auto grid w-full max-w-[1200px] gap-8 lg:grid-cols-2 lg:items-start">
+      <section className="home-result-section" aria-labelledby="sample-result-heading"
+      >
+        <div className="home-section-inner home-result-grid">
           <div className="max-w-xl"><p className="text-sm font-semibold text-ink-muted">{t("fictionalExample")}</p><h2 id="sample-result-heading" className="mt-3 font-display text-h2 text-ink">{t("sampleResultTitle")}</h2><p className="mt-4 text-lg leading-relaxed text-body">{t("sampleResultIntro")}</p></div>
           <Tabs defaultValue="risk" className="rounded-tile border border-line bg-white p-6 sm:p-8">
             <TabsList aria-label={t("sampleResultTitle")} className="flex flex-wrap gap-2">
@@ -56,42 +137,52 @@ export default function Home() {
           </Tabs>
         </div>
       </section>
-      <section className="sample-band">
-        <div className="editorial-inner">
-          <div>
-            <MessageSquareWarning size={32} />
-            <h2>{t("readMessage")}</h2>
+      <section
+        className="home-warning-section"
+        aria-labelledby="warning-heading"
+      >
+        <div className="home-section-inner">
+          <div className="home-section-heading">
+            <MessageSquareWarning
+              size={28}
+              className="warning-heading-icon"
+              aria-hidden="true"
+            />
+            <h2 id="warning-heading">
+              {t("readMessage")}
+            </h2>
             <p>{t("sampleIntro")}</p>
           </div>
-          <div className="sample-paper" aria-live="polite">
-            <small>{t("fictionalExample")}</small>
-            <blockquote>
-              “{t("sampleLead")}{" "}
-              <mark>
-                {t(sign === "deadline" ? "sampleDeadline" : "sampleLink")}
-              </mark>
-              ”
-            </blockquote>
-            <p>{t(sign === "deadline" ? "deadlineHelp" : "linkHelp")}</p>
-            <div className="actions" role="group" aria-label={t("readMessage")}>
-              {["deadline", "destination"].map((k) => (
-                <button
-                  key={k}
-                  aria-pressed={sign === k}
-                  className="filter-chip"
-                  onClick={() => setSign(k)}
-                >
-                  {t(k)}
-                </button>
-              ))}
-            </div>
+
+          <div className="home-warning-grid">
+            {(
+              [
+                ["fictionMessageOne", "fictionHelpOne"],
+                ["fictionMessageTwo", "fictionHelpTwo"],
+                ["fictionMessageThree", "fictionHelpThree"],
+              ] as const
+            ).map(([message, help], index) => (
+              <article
+                key={message}
+                className="home-warning-card"
+              >
+                <div className="warning-card-top">
+                  <span className="warning-number">
+                    0{index + 1}
+                  </span>
+                  <small>{t("fictionalExample")}</small>
+                </div>
+
+                <blockquote>
+                  “{t(message)}”
+                </blockquote>
+
+                <p>{t(help)}</p>
+              </article>
+            ))}
           </div>
         </div>
-        <div className="editorial-inner mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {([['fictionMessageOne','fictionHelpOne'],['fictionMessageTwo','fictionHelpTwo'],['fictionMessageThree','fictionHelpThree']] as const).map(([message,help]) => <article key={message} className="rounded-surface border border-line bg-white p-6"><small className="font-semibold text-ink-muted">{t("fictionalExample")}</small><blockquote className="mt-3 font-display text-xl text-ink">“{t(message)}”</blockquote><p className="mt-3 leading-relaxed text-body">{t(help)}</p></article>)}
-        </div>
       </section>
-      </details>
       <section className="resource-band">
         <div className="editorial-inner">
           {(
@@ -130,8 +221,36 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <section className="trust-details" aria-labelledby="safety-heading">
-        <h2 id="safety-heading">{t("safetyListTitle")}</h2><ul>{["safetyNoAccount","safetyNoSecrets","safetyNoMessages","safetyIndependent"].map(key => <li key={key}>{t(key)}</li>)}</ul>
+      <section
+        className="trust-details"
+        aria-labelledby="safety-heading"
+      >
+        <div className="trust-heading">
+          <ShieldCheck size={28} aria-hidden="true" />
+
+          <h2 id="safety-heading">
+            {t("safetyListTitle")}
+          </h2>
+        </div>
+
+        <ul className="trust-grid">
+          {(
+            [
+              [UserRound, "safetyNoAccount"],
+              [LockKeyhole, "safetyNoSecrets"],
+              [MessageSquareOff, "safetyNoMessages"],
+              [Landmark, "safetyIndependent"],
+            ] as const
+          ).map(([Icon, key]) => (
+            <li key={key} className="trust-item">
+              <div className="trust-icon">
+                <Icon size={20} aria-hidden="true" />
+              </div>
+
+              <p>{t(key)}</p>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );
