@@ -4,7 +4,7 @@ You get an SMS: your traffic fine is overdue, pay within 24 hours or lose your l
 
 Sentriq is for that moment. Paste the message, a link or a screenshot, and it checks the claims against reviewed records of how Sri Lankan government services actually work: who runs the service, which websites are theirs, and how you're really supposed to pay. Then it shows you what it found, where each fact came from, and what it couldn't check.
 
-Built for the GDG Sri Lanka hackathon.
+Built for DevFest Sri Lanka 2026 AI Kasthiram.
 
 **[Watch the 3-minute demo](https://drive.google.com/file/d/1pg_r4eqgszgfZzTtaFMBFjXokaaUF30o/view)**
 
