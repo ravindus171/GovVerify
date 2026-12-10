@@ -1,12 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, FilePenLine, MessageCircle, Share2 } from "lucide-react";
+import {
+  Copy,
+  FilePenLine,
+  MessageCircle,
+  Share2,
+  Mail,
+  Globe2,
+  Phone,
+  Info,
+} from "lucide-react";
 import { LeaveGuard } from "../../components/LeaveGuard";
 import { Overlay } from "../../components/Overlay";
 import { api, demo } from "../../api";
 import { locale } from "../../i18n";
 import { Button } from "../../components/ui/button";
-import { ErrorBox, LanguageNote, errorKey } from "../../components/common";
+import {
+  ErrorBox,
+  LanguageNote,
+  Loading,
+  Disclosure,
+  errorKey,
+} from "../../components/common";
 import type {
   FollowUpMessage,
   InvestigationSession,
@@ -14,6 +29,9 @@ import type {
   ReportDraft,
 } from "../../domain/models";
 import { draftText } from "../../domain/safety";
+import { SafeMarkdown } from "../../components/SafeMarkdown";
+import { prepareReportText, reportContactKind } from "./reportPresentation";
+import { ApiError } from "../../domain/models";
 export function Assistance({ s }: { s: InvestigationSession }) {
   const { t } = useTranslation();
   const [q, setQ] = useState(""),
@@ -26,12 +44,10 @@ export function Assistance({ s }: { s: InvestigationSession }) {
     [err, setErr] = useState<{ key: string; area: string } | null>(null);
   const [area, setArea] = useState(""),
     [dirty, setDirty] = useState(false),
-    [confirm, setConfirm] = useState(false),
     [meta, setMeta] = useState<ReportDraft>();
   function close() {
     if (busy) return;
-    if (area === "draft" && dirty) setConfirm(true);
-    else setArea("");
+    setArea("");
   }
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -60,11 +76,16 @@ export function Assistance({ s }: { s: InvestigationSession }) {
         setQ("");
       }
     });
-  const generate = () =>
+  const generate = (draftKind = kind) =>
     run("draft", async (signal) => {
-      const d = await api.draft(s.id, kind, locale(), signal);
+      const d = await api.draft(s.id, draftKind, locale(), signal);
+      if (!d.text.trim()) throw new ApiError("badResponse");
       if (!signal.aborted) {
-        setDraft(demo ? draftText(d.text) : d.text);
+        const text = prepareReportText(
+          d.text,
+          t("reportAttachmentPending", { lng: d.language }),
+        );
+        setDraft(demo ? draftText(text) : text);
         setMeta(d);
         setDirty(false);
         setDraftLang(d.language);
@@ -92,7 +113,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
             variant="outline"
             onClick={() => {
               setArea("draft");
-              if (!draftLang) void generate();
+              if (!draftLang && s.capabilities.draft) void generate();
             }}
           >
             <FilePenLine size={18} />
@@ -110,7 +131,7 @@ export function Assistance({ s }: { s: InvestigationSession }) {
                 {messages.map((m, i) => (
                   <div key={i} className="conversation">
                     <strong>{m.q}</strong>
-                    <p>{m.a.text}</p>
+                    <SafeMarkdown>{m.a.text}</SafeMarkdown>
                     <LanguageNote language={m.a.language} />
                     {m.a.references.length > 0 && (
                       <small>
@@ -155,48 +176,66 @@ export function Assistance({ s }: { s: InvestigationSession }) {
       )}
       {area === "draft" && (
         <Overlay drawer title={t("report")} onClose={close}>
-          <p>{t("draftNote")}</p>
+          <p className="report-intro">{t("reportIntro")}</p>
           {s.capabilities.draft ? (
             <>
-              <div className="actions">
-                {demo && (
+              {demo && (
+                <div className="actions">
                   <select
                     aria-label={t("drafts")}
                     value={kind}
                     disabled={!!busy}
                     onChange={(e) => {
-                      setKind(e.target.value as typeof kind);
+                      const next = e.target.value as typeof kind;
+                      setKind(next);
                       setDraft("");
                       setDraftLang(undefined);
+                      setMeta(undefined);
                       setNote("");
+                      void generate(next);
                     }}
                   >
                     <option value="report">{t("report")}</option>
                     <option value="family">{t("family")}</option>
                   </select>
-                )}
-                <Button
-                  variant="outline"
-                  disabled={!!busy || dirty}
-                  onClick={() => void generate()}
-                >
-                  {t(busy === "draft" ? "loading" : "generate")}
-                </Button>
-              </div>
+                </div>
+              )}
+              {busy === "draft" && <Loading />}
               {err?.area === "draft" && (
                 <ErrorBox code={err.key} retry={() => void generate()} />
               )}{" "}
               {draftLang && (
                 <>
                   {meta?.recipients?.length ? (
-                    <div>
-                      <strong>{t("reporting")}</strong>
-                      {meta.recipients.map((r) => (
-                        <p key={r.contact}>
-                          {r.name} · {r.contact}
-                        </p>
-                      ))}
-                    </div>
+                    <section
+                      className="report-destinations"
+                      aria-labelledby="report-destinations-title"
+                    >
+                      <h3 id="report-destinations-title">{t("reporting")}</h3>
+                      <ul>
+                        {meta.recipients.map((recipient) => {
+                          const kind = reportContactKind(recipient.contact);
+                          const Icon =
+                            kind === "reportContactEmail"
+                              ? Mail
+                              : kind === "reportContactWeb"
+                                ? Globe2
+                                : kind === "reportContactPhone"
+                                  ? Phone
+                                  : Info;
+                          return (
+                            <li key={recipient.contact}>
+                              <Icon size={18} aria-hidden="true" />
+                              <div>
+                                <strong>{recipient.name}</strong>
+                                <span>{t(kind)}</span>
+                                <code>{recipient.contact}</code>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
                   ) : null}
                   {meta?.subject !== undefined && (
                     <label>
@@ -213,7 +252,8 @@ export function Assistance({ s }: { s: InvestigationSession }) {
                   <label htmlFor="draft">{t("draftPreview")}</label>
                   <textarea
                     id="draft"
-                    rows={6}
+                    rows={12}
+                    className="report-message"
                     value={draft}
                     onChange={(e) => {
                       setDraft(e.target.value);
@@ -222,7 +262,12 @@ export function Assistance({ s }: { s: InvestigationSession }) {
                     }}
                   />
                   <LanguageNote language={draftLang} />
-                  <small>{meta?.note ?? t("draftPrivacy")}</small>
+                  <p className="report-disclaimer">{t("reportDisclaimer")}</p>
+                  {meta?.note && (
+                    <Disclosure title={t("details")}>
+                      <p>{meta.note}</p>
+                    </Disclosure>
+                  )}
                   <div className="actions">
                     <Button
                       variant="outline"
@@ -271,25 +316,6 @@ export function Assistance({ s }: { s: InvestigationSession }) {
             </>
           ) : (
             <p>{t("unavailableFeature")}</p>
-          )}
-          {confirm && (
-            <Overlay
-              title={t("discardTitle")}
-              onClose={() => setConfirm(false)}
-            >
-              <p>{t("discardBody")}</p>
-              <Button
-                onClick={() => {
-                  setConfirm(false);
-                  setArea("");
-                  setDirty(false);
-                  setDraftLang(undefined);
-                  setDraft("");
-                }}
-              >
-                {t("leave")}
-              </Button>
-            </Overlay>
           )}
         </Overlay>
       )}

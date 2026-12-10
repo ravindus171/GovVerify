@@ -1,10 +1,10 @@
-# GovVerify design system
+# Sentriq design system
 
 The light theme’s white navigation, cream pages and navy editorial sections share a centered 80rem content width. The homepage places the working composer beside a lifestyle photograph. At narrow widths the composer comes first. The dedicated verification page pairs the same form with privacy guidance and an explanation of the checks.
 
 | Role | Value |
 | --- | --- |
-| Ink, hero and footer | `#0B1B3F` |
+| Ink, hero and footer | `#0b1b3f` |
 | Page and cards | `#FBF8F3`, `#FFFFFF` |
 | Body support on light and dark surfaces | `#51607F`, `#B7C2DD` |
 | Primary action | `#FF8A1F` with navy text |

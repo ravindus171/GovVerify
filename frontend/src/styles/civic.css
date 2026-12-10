@@ -1,9 +1,16 @@
+.site-header { background: var(--color-ink); color: white; border-color: transparent; --focus-ring: white; }
+.site-header .brand, .site-header .nav a, .site-header .nav a.active, .site-header .language select { color: white; }
+.site-header .nav.open { background: var(--color-ink); }
+.site-header .nav-toggle, .site-header .nav-toggle:hover, .site-header .nav-toggle:focus { color: white; background: transparent; }
+.site-header .language option { color: var(--color-ink); }
 .nav a {
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: var(--text);
+  text-decoration: none;
 }
 .nav a.active {
-  color: var(--text);
+  color: white;
 }
 .nav a.active:after {
   background: var(--color-orange);
@@ -22,6 +29,7 @@
 }
 .civic-footer {
   background: var(--color-ink);
+  --focus-ring: #fff;
   --body: #eef1f8;
   --muted: var(--on-navy);
   --border: #3a4b69;
@@ -43,7 +51,13 @@
   min-height: 44px;
   font-size: 0.875rem;
   color: var(--on-navy);
+  text-decoration: none;
 }
+.footer-inner nav a:hover, .footer-bottom nav a:hover { color: white; text-decoration: none; }
+.footer-languages { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.footer-languages button { min-height: 44px; color: var(--on-navy); text-decoration: underline; }
+.footer-languages button[aria-pressed="true"] { color: white; font-weight: 700; }
+.composer-help .example-button { min-height: 44px; border: 1px solid var(--color-control-line); border-radius: 999px; padding: 0.5rem 1rem; }
 .btn-primary {
   border-radius: 2rem;
   box-shadow: none;
@@ -104,8 +118,17 @@
   background: var(--surface);
   max-height: 90dvh;
   overflow-wrap: anywhere;
+  padding: 1.5rem;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 1.5rem;
 }
-.overlay header {
+.overlay > header {
+  position: sticky;
+  top: -1.5rem;
+  background: var(--surface);
+  z-index: 2;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -115,6 +138,7 @@
   margin: 0;
 }
 .drawer {
+  width: min(40rem, calc(100% - 1.5rem));
   margin: 0 0 0 auto;
   height: 100dvh;
   max-height: 100dvh;
@@ -125,6 +149,8 @@
   background: rgb(11 27 63 / 0.55);
 }
 .overlay .actions {
+  flex-wrap: wrap;
+  gap: 0.75rem;
   display: flex;
 }
 .canvas-stage canvas {
@@ -230,7 +256,7 @@ td {
   display: block;
 }
 .emergency-grid > .stack {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 1.5rem;
   align-items: start;
 }
@@ -247,9 +273,16 @@ td {
 .scenario-list button > svg:last-child {
   display: none;
 }
+.scenario-list button > svg.scenario-selected:last-child {
+  display: block;
+  color: var(--color-orange);
+}
 .scenario-list button[aria-pressed="true"] {
-  border-color: #ad550a;
-  color: var(--text);
+  border-color: var(--color-ink);
+  color: var(--color-white);
+}
+.scenario-select {
+  display: none;
 }
 @media (max-width: 700px) {
   .emergency-grid > .stack {
@@ -288,7 +321,7 @@ td {
   min-height: 9rem;
 }
 .prep {
-  background: var(--color-caution-surface);
+  background: var(--surface);
 }
 .check-layout > .stack {
   gap: 1.5rem;
@@ -477,8 +510,8 @@ h3 {
   min-height: 8.5rem;
 }
 .scenario-list button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--color-orange);
-  background: var(--color-accent-surface);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+  background: var(--color-ink);
 }
 .recovery > h2 {
   margin-bottom: 1rem;
@@ -534,16 +567,25 @@ h3 {
   display: block;
 }
 .campaign-indicators {
-  font-size: 0.875rem !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.875rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
 }
+.alert-empty { display: grid; justify-items: start; gap: 1rem; }
+.alert-empty > svg, .alert-empty .btn { margin: 0; }
 .service-card:has(.campaign-review) {
-  grid-template-rows: auto auto auto 1fr auto;
+  display: flex;
+  flex-direction: column;
 }
 .service-card:has(.campaign-review) > .btn {
-  justify-self: start;
+  align-self: flex-start;
+  margin-top: auto;
 }
+.service-card h2 a { text-decoration: none; }
+.service-card h2 a:hover { text-decoration: none; }
 .report-section {
   padding-block: 2rem;
 }
@@ -558,7 +600,7 @@ h3 {
   max-width: 70ch;
   margin-top: 1rem;
 }
-.primary-advice h3 {
+.primary-advice h2 {
   font-size: 1.125rem;
   color: var(--text);
 }
@@ -603,35 +645,14 @@ h3 {
 .event-details > p {
   margin-top: 0.75rem;
 }
-.overlay {
-  padding: 1.5rem;
-  gap: 1.25rem;
-  overscroll-behavior: contain;
-  scroll-padding-block: 5rem 1.5rem;
-}
-.overlay > header {
-  position: sticky;
-  top: -1.5rem;
-  background: var(--surface);
-  z-index: 2;
-  padding-block: 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
 .overlay > header h2 {
   font-size: 1.5rem;
 }
 .overlay .spec {
   margin-block: 0.5rem;
 }
-.overlay .actions {
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
 .overlay textarea {
   min-height: 9rem;
-}
-.drawer {
-  width: min(40rem, calc(100% - 1.5rem));
 }
 .footer-inner {
   padding-block: 2.5rem 2rem;
@@ -671,14 +692,13 @@ h3 {
     padding: 1.5rem;
   }
   .scenario-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: none;
   }
-  .scenario-list button {
-    min-height: 7.5rem;
-  }
-  .scenario-list button:last-child {
-    grid-column: 1 / -1;
-    min-height: 5rem;
+  .scenario-select {
+    display: block;
+    width: 100%;
+    margin-top: var(--space-16);
+    font-size: 1rem;
   }
   .footer-inner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -693,6 +713,7 @@ h3 {
   }
   .drawer {
     width: 100%;
+    max-width: 100%;
     border-radius: 0;
   }
   .overlay {

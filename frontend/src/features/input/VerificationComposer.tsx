@@ -23,7 +23,11 @@ import { ImageEditor, type EditorHandle } from "./ImageEditor";
 import { LeaveGuard } from "../../components/LeaveGuard";
 
 const actedNote = "I already paid or clicked";
-export function VerificationComposer() {
+export function VerificationComposer({
+  variant = "full",
+}: {
+  variant?: "compact" | "full";
+}) {
   const { t, i18n } = useTranslation(),
     { setActive } = useSession(),
     navigate = useNavigate(),
@@ -154,33 +158,41 @@ export function VerificationComposer() {
           </small>
         )}
         <div className="composer-controls">
-          <ImageEditor
-            ref={editor}
-            key={version}
-            seedExample={
-              version === 0 && !!seed && location.state?.format === "image"
-            }
-            busy={busy}
-            onReplace={(hasImage) => {
-              setError("");
-              syntheticImage.current = false;
-              setAttached(hasImage);
-            }}
-          />
-          <Button type="submit" disabled={busy}>
-            {t(busy ? "starting" : "beginCheck")}
-            <ArrowRight size={18} />
-          </Button>
+          <div className="composer-upload">
+            <ImageEditor
+              ref={editor}
+              key={version}
+              seedExample={
+                version === 0 && !!seed && location.state?.format === "image"
+              }
+              busy={busy}
+              onReplace={(hasImage) => {
+                setError("");
+                syntheticImage.current = false;
+                setAttached(hasImage);
+              }}
+            />
+          </div>
+          <div className="composer-submit">
+            <Button type="submit" disabled={busy}>
+              {t(busy ? "starting" : "beginCheck")}
+              <ArrowRight size={18} />
+            </Button>
+          </div>
         </div>
-        <details className="options" open={hint ? true : undefined}>
-          <summary>
-            <SlidersHorizontal size={15} />
-            {t("options")}
-            <span>{t(mode)}</span>
-          </summary>
-          <fieldset disabled={busy}>
-            <legend className="sr-only">{t("options")}</legend>
-            <div className="mode-options">
+        {variant === "full" && (
+          <small className="mt-2 block text-body">
+            {t("whyAskScreenshot")}
+          </small>
+        )}
+        {variant === "full" && (
+          <fieldset
+            disabled={busy}
+            aria-describedby="mode-description"
+            className="mt-5"
+          >
+            <legend className="font-semibold text-ink">{t("options")}</legend>
+            <div className="mode-options mt-3">
               {(["fast", "agent"] as const).map((k) => {
                 const Icon = k === "fast" ? Zap : Layers;
                 return (
@@ -197,6 +209,22 @@ export function VerificationComposer() {
                 );
               })}
             </div>
+            <p id="mode-description">
+              {t(mode === "fast" ? "quickModeHelp" : "detailedModeHelp")}
+            </p>
+          </fieldset>
+        )}
+        <details
+          className="options"
+          open={hint ? true : undefined}
+          hidden={variant === "compact"}
+        >
+          <summary>
+            <SlidersHorizontal size={15} />
+            {t("additionalDetails")}
+          </summary>
+          <fieldset disabled={busy}>
+            <legend className="sr-only">{t("options")}</legend>
             <label>
               {t("optionalService")}
               <input
@@ -205,6 +233,7 @@ export function VerificationComposer() {
                 onChange={(e) => setHint(e.target.value)}
               />
             </label>
+            <small>{t("whyAskService")}</small>
             <label className="checkbox">
               <input
                 type="checkbox"
@@ -213,6 +242,7 @@ export function VerificationComposer() {
               />
               {t("alreadyActed")}
             </label>
+            <small>{t("whyAskPaid")}</small>
             <label>
               {t("citizenNote")}
               <textarea
@@ -222,9 +252,14 @@ export function VerificationComposer() {
                 onChange={(e) => setCitizenNote(e.target.value)}
               />
             </label>
-            <Link to="/emergency">{t("emergency")}</Link>
+            <small>{t("whyAskNote")}</small>
           </fieldset>
         </details>
+        {variant === "compact" && (
+          <Link className="text-link" to="/verify">
+            {t("fullOptions")}
+          </Link>
+        )}
         <div className="composer-help">
           <button
             type="button"
@@ -237,6 +272,7 @@ export function VerificationComposer() {
           {examplesEnabled && (
             <button
               type="button"
+              className="example-button"
               disabled={busy}
               onClick={() => (dirty ? setModal("sample") : sample())}
             >
@@ -244,7 +280,6 @@ export function VerificationComposer() {
             </button>
           )}
         </div>
-        {demo && <small>{t("demoNote")}</small>}
         {error && <ErrorBox id="form-error" code={error} />}
       </form>
       {modal && (

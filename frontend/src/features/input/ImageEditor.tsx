@@ -6,7 +6,7 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ImagePlus, RotateCcw, Undo2, Upload, X } from "lucide-react";
+import { ImagePlus, Info, RotateCcw, Undo2, Upload, X } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { ErrorBox, Disclosure } from "../../components/common";
 import { Overlay } from "../../components/Overlay";
@@ -65,6 +65,10 @@ export function ImageEditor({
     saved: Rect[];
   } | null>(null);
   const thumbnail = useRef<HTMLCanvasElement>(null);
+  const attachControl = useRef<HTMLButtonElement>(null);
+  const previewControl = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  const hadImage = useRef(!!seedExample);
   const canvas = useRef<HTMLCanvasElement>(null),
     picker = useRef<HTMLInputElement>(null),
     seq = useRef(0),
@@ -81,6 +85,14 @@ export function ImageEditor({
     [error, setError] = useState(""),
     [decoding, setDecoding] = useState(false),
     [coords, setCoords] = useState([10, 10, 40, 12]);
+  useEffect(() => {
+    // Adding/removing an attachment replaces its trigger in the DOM. Restore
+    // keyboard focus to the corresponding control after the editor closes.
+    if ((wasEditing.current && !editing) || (hadImage.current && !img))
+      (img ? previewControl.current : attachControl.current)?.focus();
+    wasEditing.current = editing;
+    hadImage.current = !!img;
+  }, [editing, img]);
   useEffect(
     () => () => {
       seq.current++;
@@ -195,8 +207,9 @@ export function ImageEditor({
       {!img ? (
         <>
           <button
+            ref={attachControl}
             type="button"
-            className="drop"
+            className="drop min-h-12 rounded-control border border-control-line"
             onClick={() => picker.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -210,6 +223,7 @@ export function ImageEditor({
             <strong>{t(decoding ? "fileBusy" : "attach")}</strong>
             <small>{t("fileTypes", { size: imageMB })}</small>
           </button>
+          <p className="upload-helper"><Info size={15} aria-hidden="true" /><span>{t("uploadHelper")}</span></p>
         </>
       ) : (
         <>
@@ -222,6 +236,7 @@ export function ImageEditor({
             />
             <span className="file-info">{fileInfo || t("imgAlt")}</span>
             <button
+              ref={previewControl}
               type="button"
               onClick={() => {
                 setRects(saved);
@@ -246,7 +261,7 @@ export function ImageEditor({
               <p className="muted" id="redact-help">
                 {t("redactHelp")}
               </p>
-              <div className="canvas-stage">
+              <div className="canvas-stage rounded-surface bg-raised p-3">
                 <canvas
                   ref={canvas}
                   width={img.width}

@@ -1,5 +1,7 @@
 # Backend integration
 
+> Historical notes: reviewer shared-token instructions below are superseded by `Backend/FIREBASE_REVIEWER_SETUP.md`.
+
 The live adapter targets the FastAPI routes in `Backend/app/api`. The demo adapter is a separate, explicitly selected transport.
 
 - Creation sends multipart `text` and/or `image`, `fast` or `agent` mode, optional `service_hint` and `citizen_note`. Limits are 5,000 characters and one PNG, JPEG or WebP up to 5 MiB. Applied redactions are flattened into a new PNG before upload.
@@ -77,13 +79,13 @@ No confirmed Missing or Partially integrated citizen-facing gap remains from thi
 | POST /api/admin/campaigns/{campaign_id}/approve | Optional JSON {note}, default empty, max 300 | Existing review acknowledgement and confirmation; no new implementation |
 | POST /api/admin/campaigns/{campaign_id}/reject | Same optional body | Existing review and confirmation; no new implementation |
 
-All require X-Admin-Token equal to ADMIN_TOKEN. Unconfigured returns 503, invalid/missing token 401. Decisions return 404 for missing campaign or 409 for already-reviewed campaign. Response extends the public campaign with status/reason/review_note/cases[{id,reported,outcome,summary}]. Decisions resume the paused Radar workflow. Token stays in component memory and is backend-validated in a compact access dialog. The lightweight reviewer portal now runs separately on port 5174. Reviewer identities, revocation and authentication infrastructure remain outside scope.
+All require a Firebase bearer ID token for a server-allowlisted reviewer UID. Unconfigured returns 503, invalid/missing token 401 and a non-allowlisted account 403. Decisions return 404 for a missing campaign or 409 for an already-reviewed campaign. The separate reviewer app runs on port 5174; see `Backend/FIREBASE_REVIEWER_SETUP.md`.
 
 ## Backend developer handoff
 
 - Investigation IDs allow access to retained results, events and follow-up actions without per-citizen authentication. Durable personal history would require authenticated ownership, persistent storage, retention and deletion controls, and a scoped listing endpoint. CORS governs browser origins only.
-- The reviewer API uses a shared token. Individual revocation and attribution would require reviewer identities and authorization on the server. Some backend failure events include raw provider exception text. The UI suppresses those details. The API should sanitize them before transmission.
-- The development proxy serves same-origin API requests. Separate production origins need an explicit backend CORS allowlist. The backend default allows `http://localhost:5173`. Disable development surfaces and select reviewed records for a public deployment.
+- Reviewer access uses Firebase identity and a server-side UID allowlist. The backend verifies revocation on protected requests; attribution and audit logging remain separate concerns.
+- The development proxy serves same-origin API requests. Separate production origins need an explicit backend CORS allowlist. The backend defaults allow `http://localhost:5173` and `http://localhost:5174`. Disable development surfaces and select reviewed records for a public deployment.
 - Server cancellation, original-attachment recovery, scenario-only report drafting and calibrated verdict confidence each require a separate backend contract if introduced. No UI control implies that these features are available. Registry and general explanation translations also require additional reviewed content or a language-aware response contract.
 
 ## Files changed in the integration pass
@@ -127,4 +129,4 @@ Final-pass frontend edits cover the shared composer, investigation adapter and d
 
 Access validation retrieves all campaign records once. Overview counts and status queues derive from those records. Decisions apply the canonical returned campaign to local state. Refresh reloads server state. Unauthorized responses clear credentials and records. A 409 refreshes the queue. Supporting evidence is the anonymized case data supplied by the backend, with no invented official citations. Publication remains an explicit confirmed backend decision.
 
-Reviewer validation used an isolated backend copy with an in-memory store, generated test-only token and two synthetic campaign proposals. Browser checks on ports 5173/5174 verified backend token rejection/validation, supporting reports, duplicate-submit protection, confirmation cancellation, approval visible through the actual public campaign endpoint and citizen alerts page, rejection remaining unpublished, empty queues, 401/503 recovery, reload clearing access, and English/Sinhala/Tamil mobile layouts. No test campaigns or credentials were written to the real backend. The current backend environment has no ADMIN_TOKEN, so reviewer access requires that existing server setting to be provisioned.
+Historical reviewer validation used an isolated in-memory store and synthetic campaign proposals. Current Firebase provisioning and verification are documented in `Backend/FIREBASE_REVIEWER_SETUP.md`.

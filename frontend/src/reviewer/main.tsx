@@ -8,9 +8,13 @@ import "@fontsource/noto-sans-sinhala/sinhala-400.css";
 import "@fontsource/noto-sans-tamil/tamil-400.css";
 import "../i18n";
 import "../styles.css";
-import "../styles/civic.css";
 import "./reviewer.css";
 import ReviewPortal from "./ReviewPortal";
+
+document.title = "sentriq | Scam Campaign Review";
+document
+  .querySelector('meta[name="description"]')
+  ?.setAttribute("content", "Restricted Scam Campaign Radar review workspace.");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

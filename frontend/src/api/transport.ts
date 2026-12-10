@@ -5,12 +5,13 @@ export const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(
   /\/$/,
   "",
 );
+export type ReviewerToken = () => Promise<string>;
 export async function request<S extends z.ZodType>(
   path: string,
   schema: S,
   signal: AbortSignal,
   body?: FormData | object,
-  token?: string,
+  token?: ReviewerToken,
 ): Promise<z.output<S>> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -19,6 +20,23 @@ export async function request<S extends z.ZodType>(
   // A helper answer can wait in the backend's Gemini pacing queue.
   const timer = setTimeout(abort, path.endsWith("/follow-up") ? 120000 : 20000);
   try {
+    // Token refresh can stall before fetch starts. Bound it by the same
+    // cancellation/deadline as the HTTP request and remove the listener on settle.
+    let tokenAbort: () => void = () => {};
+    const idToken = token
+      ? await new Promise<string>((resolve, reject) => {
+          const cancelled = () =>
+            reject(new DOMException("Aborted", "AbortError"));
+          tokenAbort = cancelled;
+          controller.signal.addEventListener("abort", cancelled, {
+            once: true,
+          });
+          if (controller.signal.aborted) cancelled();
+          else void token().then(resolve, reject);
+        }).finally(() =>
+          controller.signal.removeEventListener("abort", tokenAbort),
+        )
+      : undefined;
     const json = body !== undefined && !(body instanceof FormData);
     const response = await fetch(base + path, {
       method: body === undefined ? "GET" : "POST",
@@ -29,7 +47,7 @@ export async function request<S extends z.ZodType>(
       headers: {
         Accept: "application/json",
         ...(json ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { "X-Admin-Token": token } : {}),
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
       },
       body:
         body instanceof FormData

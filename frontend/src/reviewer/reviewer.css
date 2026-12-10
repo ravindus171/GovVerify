@@ -1,24 +1,43 @@
+@layer legacy {
 .reviewer-header {
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.reviewer-header-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-24);
+  flex-shrink: 0;
 }
 .reviewer-purpose {
-  color: var(--muted);
+  color: #d7dfef;
   font-size: 0.875rem;
   padding-inline: 1.5rem;
 }
 .reviewer-shell {
   padding-block: 2.5rem 4rem;
 }
+.demo-radar {
+  margin-block: var(--space-24);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.demo-radar .actions {
+  flex-wrap: wrap;
+}
 .review-overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 1rem;
   margin-block: 2rem;
 }
 .review-overview button {
   text-align: start;
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 1rem 1.25rem;
   color: var(--body);
   cursor: pointer;
 }
@@ -27,19 +46,22 @@
   cursor: default;
 }
 .review-overview button[aria-pressed="true"] {
-  border-color: var(--color-orange);
-  box-shadow: inset 0 3px 0 var(--color-orange);
+    border-color: var(--color-orange);
+    box-shadow: inset 0 -3px 0 var(--color-orange);
 }
+.review-overview button > svg { color: var(--color-ink); }
 .review-overview strong {
+  grid-column: 1 / -1;
   font: 600 2rem var(--font-display);
   color: var(--text);
 }
-.review-locked {
-  max-width: 42rem;
+.review-login {
+  width: min(100%, 32rem);
+  margin-inline: auto;
   display: grid;
   gap: 1rem;
 }
-.review-locked p {
+.review-login p {
   margin: 0;
 }
 .review-queue > h2 {
@@ -114,7 +136,13 @@
     margin-bottom: 0.25rem;
   }
   .reviewer-header {
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .reviewer-header-actions {
+    margin-inline-start: auto;
   }
   .reviewer-purpose {
     display: none;
@@ -132,4 +160,6 @@
   .reviewer-shell {
     padding-block: 1.5rem 3rem;
   }
+}
+
 }

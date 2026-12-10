@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { webUrl } from "../domain/safety";
+import { ChannelName } from "../features/services/ChannelName";
 import { api, demo } from "../api";
 import { locale } from "../i18n";
 import {
@@ -69,7 +70,7 @@ export function Services() {
         </div>
       </div>
       {demo && <Notice>{t("reviewedOnly")}</Notice>}
-      <section className="filter-panel" aria-label={t("search")}>
+      <section className="filter-panel rounded-2xl border border-line bg-white" aria-label={t("search")}>
         <label>
           <span>{t("search")}</span>
           <span className="search-field">
@@ -119,7 +120,7 @@ export function Services() {
       ) : (
         <div className="directory">
           {visible.map((s) => (
-            <article className="service-card" key={s.id}>
+            <article className="service-card rounded-2xl border border-line bg-white" key={s.id}>
               <div className="service-meta">
                 <ServiceIcon id={s.id} />
                 <ChevronRight size={17} aria-hidden="true" />
@@ -139,12 +140,11 @@ export function Services() {
                 <LanguageNote language={s.language} />
               </div>
               <div className="service-card-footer">
-                <span className="review-state">
-                  {t("reviewStatus")} ·{" "}
+                {s.reviewStatus !== "approved" && <span className="review-state">
                   {t("review_" + (s.reviewStatus ?? "unknown"), {
                     defaultValue: t("unknown"),
                   })}
-                </span>
+                </span>}
                 <span className="text-link" aria-hidden="true">
                   {t("details")} <ChevronRight size={16} />
                 </span>
@@ -196,7 +196,6 @@ export function Service() {
               <p>{s.institution}</p>
             </div>
             <span className="pill">
-              {t("reviewStatus")} ·{" "}
               {t("review_" + (s.reviewStatus ?? "unknown"), {
                 defaultValue: t("unknown"),
               })}
@@ -289,7 +288,9 @@ export function Service() {
                 )}
                 {s.channels.map((c, i) => (
                   <div key={i}>
-                    <strong>{c.name}</strong>
+                    <strong>
+                      <ChannelName channel={c} />
+                    </strong>
                     {c.destination && <p>{c.destination}</p>}
                   </div>
                 ))}

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   Banknote,
   ChevronRight,
+  CircleCheck,
   CircleHelp,
   CreditCard,
   Fingerprint,
@@ -57,7 +58,7 @@ export function Emergency() {
         <div>
           <span className="section-kicker">
             <LifeBuoy size={17} />
-            {t("precautions")}
+            {t("navHelp")}
           </span>
           <h1>{t("emergency")}</h1>
           <p>{t("emIntro")}</p>
@@ -65,7 +66,21 @@ export function Emergency() {
       </div>
       <div className="emergency-grid">
         <section className="panel scenario-picker">
-          <h2>{t("scenario")}</h2>
+          <h2 id="scenario-heading">{t("scenario")}</h2>
+          <select
+            className="scenario-select"
+            aria-labelledby="scenario-heading"
+            value={scenario}
+            onChange={(event) =>
+              setScenario(event.target.value as keyof typeof scenarios)
+            }
+          >
+            {Object.keys(scenarios).map((key) => (
+              <option key={key} value={key}>
+                {t(key)}
+              </option>
+            ))}
+          </select>
           <div className="scenario-list">
             {(Object.keys(scenarios) as (keyof typeof scenarios)[]).map((k) => {
               const Icon = scenarios[k].icon;
@@ -77,22 +92,13 @@ export function Emergency() {
                 >
                   <Icon size={18} />
                   {t(k)}
-                  <ChevronRight size={16} />
+                  {k === scenario ? <CircleCheck size={16} className="scenario-selected" aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                 </button>
               );
             })}
           </div>
         </section>
         <div className="stack">
-          <section className="panel recovery">
-            <h2>{t(scenario)}</h2>
-            <h3>{t("precautions")}</h3>
-            <ol className="procedure-list">
-              {scenarios[scenario].steps.map((k) => (
-                <li key={k}>{t(k)}</li>
-              ))}
-            </ol>
-          </section>
           <section
             className={
               "panel contacts-panel" +
@@ -105,7 +111,8 @@ export function Emergency() {
             }
             id="contacts"
           >
-            <h2>{t("registry")}</h2>
+            <h2>{t(scenario)}</h2>
+            <h3>{t("registry")}</h3>
             {data &&
               (demo ||
                 !data.sources.some((x) => x.approval === "approved")) && (
@@ -118,10 +125,20 @@ export function Emergency() {
             ) : (
               <>
                 <LanguageNote language={data.language} />
+                {!data.steps.length && !data.contacts?.length && (
+                  <Notice>{t("emptyData")}</Notice>
+                )}
                 <ol className="procedure-list">
-                  {data.steps.map((v, i) => (
-                    <li key={i}>{v}</li>
-                  ))}
+                  {data.steps
+                    .filter(
+                      (action) =>
+                        !data.contacts?.some(
+                          (contact) => contact.action === action,
+                        ),
+                    )
+                    .map((v, i) => (
+                      <li key={i}>{v}</li>
+                    ))}
                 </ol>
                 {data.contacts?.map((c, i) => (
                   <div key={i} className="source">
@@ -135,7 +152,7 @@ export function Emergency() {
                         ) : (
                           <span>{c.phone}</span>
                         ))}
-                      {c.email && <span>{c.email}</span>}
+                      {c.email && (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) ? <a href={"mailto:" + c.email}>{c.email}</a> : <span>{c.email}</span>)}
                       {c.url && webUrl(c.url) && (
                         <a
                           href={c.url}
@@ -155,9 +172,17 @@ export function Emergency() {
                     {t("report")}
                   </Link>
                 )}
-                {data.sources.length > 0 && <Evidence items={data.sources} />}
+                {data.sources.length > 0 && <details className="disclosure"><summary>{t("evidence")} ({data.sources.length})</summary><Evidence items={data.sources} /></details>}
               </>
             )}
+          </section>
+          <section className="panel recovery">
+            <h2>{t("precautions")}</h2>
+            <ol className="procedure-list">
+              {scenarios[scenario].steps.map((k) => (
+                <li key={k}>{t(k)}</li>
+              ))}
+            </ol>
           </section>
         </div>
       </div>
