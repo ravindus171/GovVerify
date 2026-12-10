@@ -68,6 +68,7 @@ class Case(BaseModel):
     # Same report submitted again (same client and message, or the same demo fixture id):
     # it is stored once, so it cannot inflate a campaign's report count.
     source_key: str = ""
+    reporter_key: str = ""  # keyed process-local pseudonym; not a verified person
     demo: bool = False
 
     def values(self, by: Indicator) -> list[str]:
@@ -101,6 +102,7 @@ class Campaign(BaseModel):
     service_id: str = ""
     tactics: list[str] = Field(default_factory=list)
     warning: dict[str, str]  # en / si / ta, drafted by the Radar agent, approved by an admin
+    pending_warning: dict[str, str] | None = None  # draft, never exposed publicly
     reason: str = ""  # the agent's note on why these cases belong together
     created_at: datetime = Field(default_factory=now)
     first_reported_at: datetime | None = None  # earliest report in the campaign
@@ -119,6 +121,7 @@ class Campaign(BaseModel):
             "id": self.id,
             "title": self.title,
             "report_count": self.report_count,
+            "report_count_note": "Reports are not verified counts of distinct people or victims.",
             "service_id": self.service_id,
             "tactics": self.tactics,
             "indicators": self.indicators.model_dump(),
@@ -168,6 +171,16 @@ class RadarStore:
                 same = next(
                     (c for c in self.cases.values() if c.source_key == case.source_key), None
                 )
+                if same:
+                    return same
+            # A shared host or phone is stronger than an institution/sender name. Keep
+            # one case per available reporter context and indicator in the Radar window.
+            # This is conservative for shared networks and cannot prove independence.
+            if case.reporter_key:
+                recent = now() - timedelta(hours=settings.radar_window_hours)
+                same = next((c for c in self.cases.values()
+                    if c.reporter_key == case.reporter_key and c.created_at >= recent
+                    and any(set(c.values(by)) & set(case.values(by)) for by in ("host", "phone"))), None)
                 if same:
                     return same
             case.demo = self.demo

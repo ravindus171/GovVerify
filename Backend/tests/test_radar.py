@@ -59,7 +59,11 @@ def proposal(case_ids, **kw) -> CampaignProposal:
 @pytest.fixture
 def radar(monkeypatch):
     monkeypatch.setattr(settings, "radar_enabled", True)
-    monkeypatch.setattr(settings, "admin_token", TOKEN)
+    from app.api import reviewer_auth
+    monkeypatch.setattr(settings, "firebase_project_id", "test-project")
+    monkeypatch.setattr(settings, "firebase_reviewer_uids", ["reviewer"])
+    monkeypatch.setattr(reviewer_auth, "firebase_app", lambda: object())
+    monkeypatch.setattr(reviewer_auth.auth, "verify_id_token", lambda token, **kwargs: {"uid": "reviewer"} if token == TOKEN else {})
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     service._paused.clear()
     return get_radar_store()
@@ -192,6 +196,7 @@ async def test_rejected_campaign_never_goes_live(radar, monkeypatch):
             "Warning rejected",
         ),
         ({"warning": None}, "no warning"),
+        ({"warning": {"en": "Warning", "si": "বিদ্যুৎ වංචාවකි", "ta": "மோசடி"}}, "translation review"),
     ],
 )
 async def test_bad_proposals_are_rejected_by_code(radar, monkeypatch, change, why):
@@ -251,6 +256,42 @@ async def test_new_report_joins_an_existing_campaign(radar, monkeypatch):
     out = await service.analyse(new.id)
     assert out == {"action": "added", "campaign_id": camp.id}
     assert radar.get_campaign(camp.id).report_count == 3
+
+
+async def test_adding_evidence_cannot_rewrite_approved_warning_or_indicators(radar, monkeypatch):
+    old = seed(radar)
+    camp = radar.add_campaign(Campaign(
+        title="Reviewed title", status="approved", case_ids=old,
+        indicators=Indicators(hosts=[SCAM_HOST]),
+        warning={"en": "Reviewed warning", "si": "වංචාවකි", "ta": "மோசடி"},
+    ))
+    before = camp.model_dump()
+    use_proposal(monkeypatch, lambda c: CampaignProposal.model_validate({
+        "action": "add_to_campaign", "campaign_id": camp.id, "title": "Changed",
+        "indicators": {"hosts": ["unreviewed.example"]},
+        "warning": {"en": "Changed", "si": "වංචාවකි", "ta": "மோசடி"},
+    }))
+    new = radar.add_case(case(phone=""))
+    assert (await service.analyse(new.id))["action"] == "added"
+    after = radar.get_campaign(camp.id).model_dump()
+    for field in ("title", "warning", "indicators", "status", "service_id", "tactics"):
+        assert after[field] == before[field]
+    assert new.id in after["case_ids"]
+
+
+async def test_same_context_does_not_increment_existing_campaign_via_other_indicator(radar, monkeypatch):
+    old = radar.add_case(case(host="first.example", phone="", reporter_key="same"))
+    camp = radar.add_campaign(Campaign(
+        title="t", status="approved", case_ids=[old.id],
+        indicators=Indicators(hosts=["first.example", "second.example"]),
+        warning={"en": "w"},
+    ))
+    new = radar.add_case(case(host="second.example", phone="", reporter_key="same"))
+    use_proposal(monkeypatch, lambda c: CampaignProposal(action="add_to_campaign", campaign_id=camp.id))
+    out = await service.analyse(new.id)
+    assert out["action"] == "none"
+    assert camp.case_ids == [old.id]
+    assert radar.get_cases([new.id])  # retain the additional evidence
 
 
 # ---------- the real Radar agent, with a fake model ----------
@@ -344,16 +385,37 @@ def client(radar):
 def test_admin_api_needs_the_token(client, monkeypatch):
     assert client.get("/api/admin/campaigns").status_code == 401
     assert client.get("/api/admin/campaigns", headers={"X-Admin-Token": "x"}).status_code == 401
-    monkeypatch.setattr(settings, "admin_token", "")
-    r = client.get("/api/admin/campaigns", headers={"X-Admin-Token": ""})
+    monkeypatch.setattr(settings, "firebase_project_id", "")
+    r = client.get("/api/admin/campaigns", headers={"Authorization": "Bearer test"})
     assert r.status_code == 503
+
+
+def test_warning_draft_requires_explicit_revision_approval(client, radar):
+    evidence_case = radar.add_case(case())
+    camp = radar.add_campaign(Campaign(
+        title="Reviewed", status="approved", case_ids=[evidence_case.id], indicators=Indicators(hosts=[SCAM_HOST]),
+        warning={"en": "Old", "si": "පැරණි", "ta": "பழைய"},
+    ))
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    path = f"/api/admin/campaigns/{camp.id}"
+    draft = {"en": "Check official channels.", "si": "නිල මාර්ග පරීක්ෂා කරන්න.", "ta": "அதிகாரப்பூர்வ வழிகளைச் சரிபார்க்கவும்."}
+    assert client.post(path + "/warning-draft", json=draft).status_code == 401
+    response = client.post(path + "/warning-draft", json=draft, headers=headers)
+    assert response.status_code == 200
+    revision = response.json()["pending_warning_revision"]
+    assert client.get("/api/campaigns").json()[0]["warning"]["en"] == "Old"
+    assert client.post(path + "/approve-warning", json={"revision": "0" * 64}, headers=headers).status_code == 409
+    assert client.post(path + "/approve-warning", json={"revision": revision}, headers=headers).status_code == 200
+    assert client.get("/api/campaigns").json()[0]["warning"] == draft
+    assert camp.case_ids == [evidence_case.id] and camp.indicators.hosts == [SCAM_HOST]
+    assert camp.status == "approved" and camp.hidden is False
 
 
 async def test_admin_approves_through_the_api(client, radar, monkeypatch):
     old = seed(radar)
     use_proposal(monkeypatch, lambda c: proposal([*old, c.id]))
     out = await service.analyse(radar.add_case(case()).id)
-    headers = {"X-Admin-Token": TOKEN}
+    headers = {"Authorization": f"Bearer {TOKEN}"}
 
     pending = client.get("/api/admin/campaigns?status=pending", headers=headers).json()
     assert [c["id"] for c in pending] == [out["campaign_id"]]

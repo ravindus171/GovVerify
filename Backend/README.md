@@ -37,7 +37,9 @@ Open `.env` and set:
 | `WEB_RISK_API_KEY` | Optional. Google Web Risk key; leave empty to skip that check |
 | `DEV_USE_PENDING_RECORDS` | `true` uses draft dataset records; `false` uses only approved ones |
 | `CORS_ORIGINS` | Frontend address, e.g. `["http://localhost:5173"]` |
-| `ADMIN_TOKEN` | Any long random text. Needed to approve scam campaigns; empty turns the admin API off |
+| `FIREBASE_PROJECT_ID` | Firebase project ID for verifying reviewer ID tokens |
+| `FIREBASE_REVIEWER_UIDS` | JSON array of explicitly approved reviewer UIDs; empty disables reviewer access |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Optional secret service-account JSON; otherwise use application default credentials |
 | `RADAR_ENABLED` | `true` runs the Scam Campaign Radar in the background after each check |
 
 Never commit `.env`. It is already in `.gitignore`.
@@ -76,8 +78,8 @@ To see the agent graph step by step, run `uv run adk web playground` and pick `g
 | POST | `/api/report-draft` | Report draft to copy. JSON: `{"investigation_id": "..."}` |
 | GET | `/api/services`, `/api/guidance` | Registry data |
 | GET | `/api/campaigns` | Approved scam campaign warnings |
-| GET | `/api/admin/campaigns?status=pending` | Campaigns waiting for approval. Header `X-Admin-Token` |
-| POST | `/api/admin/campaigns/{id}/approve` | Publish a campaign warning. Header `X-Admin-Token`, optional JSON `{"note": "..."}` |
+| GET | `/api/admin/campaigns?status=pending` | Campaigns waiting for approval. Header `Authorization: Bearer <Firebase ID token>` |
+| POST | `/api/admin/campaigns/{id}/approve` | Publish a campaign warning. Bearer ID token; optional JSON `{"note": "..."}` |
 | POST | `/api/admin/campaigns/{id}/reject` | Reject a campaign. Same as approve |
 
 In the clarify endpoint, the answer is used as the service, or as the sender when the

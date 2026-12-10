@@ -1,7 +1,11 @@
 """Investigation endpoints: start, live events (SSE), result, clarify, follow-up, report draft."""
 
 import hashlib
+import hmac
+import io
 import json
+import secrets
+import unicodedata
 from collections.abc import AsyncIterator
 from typing import Literal
 
@@ -17,6 +21,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import StreamingResponse
+from PIL import Image, UnidentifiedImageError
 
 from app.agents.helper import follow_up
 from app.agents.llm import AIUnavailableError
@@ -37,9 +42,11 @@ from app.api.store import Investigation, store
 from app.safety.input_checks import clean_text, detect_image_type
 from app.safety.output_guard import check_follow_up
 from app.safety.rate_limit import client_key, limit_requests
+from app.tools.qr import MAX_PIXELS
 
 router = APIRouter(prefix="/api", tags=["investigations"])
 KEEPALIVE_SECONDS = 15
+_REPORTER_SECRET = secrets.token_bytes(32)  # ephemeral; never persist an address or secret
 
 
 def _get(investigation_id: str) -> Investigation:
@@ -119,14 +126,29 @@ async def start_investigation(
         real = detect_image_type(data)  # trust the file's bytes, not its declared type
         if real is None:
             raise HTTPException(415, "The file is not a valid PNG, JPEG or WebP image.")
+        try:
+            with Image.open(io.BytesIO(data)) as decoded:
+                if decoded.width * decoded.height > MAX_PIXELS:
+                    raise HTTPException(413, "Image dimensions are too large.")
+                decoded.verify()
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+            raise HTTPException(415, "The image could not be decoded safely.") from exc
         mime = real
     if not text and not data:
         raise HTTPException(422, "Send the message text, a screenshot, or both.")
 
     # Store only the masked text (no OTP, card or NIC numbers), never the raw submission.
-    cleaned, note = clean_text(text), clean_text(citizen_note.strip())
+    cleaned, note, hint = (
+        clean_text(text), clean_text(citizen_note.strip()), clean_text(service_hint.strip())
+    )
     image_digest = hashlib.sha256(data or b"").hexdigest()
-    parts = [client_key(request), cleaned.text, image_digest]
+    normalised_text = " ".join(unicodedata.normalize("NFKC", cleaned.text).casefold().split())
+    client = client_key(request)
+    reporter_key = (
+        hmac.new(_REPORTER_SECRET, client.encode(), hashlib.sha256).hexdigest()
+        if client != "unknown" else ""
+    )
+    parts = [client, normalised_text, image_digest]
     digest = hashlib.sha256("|".join(parts).encode()).hexdigest()[:24]
     inv = store.create(
         text=cleaned.text,
@@ -134,11 +156,12 @@ async def start_investigation(
         mime_type=mime,
         mode=mode,
         citizen_note=note.text,
-        service_hint=service_hint.strip(),
+        service_hint=hint.text,
         language=language,
-        masked=sorted(set(cleaned.masked + note.masked)),
-        hidden_characters=cleaned.hidden_characters,
+        masked=sorted(set(cleaned.masked + note.masked + hint.masked)),
+        hidden_characters=(cleaned.hidden_characters or note.hidden_characters or hint.hidden_characters),
         source_key=digest,
+        reporter_key=reporter_key,
     )
     if wait:
         await store.execute(inv)
@@ -209,14 +232,20 @@ async def clarify(
     """Answer the clarification question (which service, or the sender shown on the message)
     and re-run the investigation."""
     inv = _get(investigation_id)
-    if inv.status == "running":
-        raise HTTPException(409, "The investigation is still running.")
-    asked = next((e for e in reversed(inv.events) if e["type"] == "clarification_needed"), {})
+    if inv.status != "needs_clarification":
+        raise HTTPException(409, "The investigation is not awaiting clarification.")
+    asked = next((e for e in reversed(inv.events) if e["type"] == "clarification_needed" and e["run"] == inv.run), {})
+    cleaned_answer = clean_text(body.answer.strip())
+    answer = cleaned_answer.text
+    if not answer:
+        raise HTTPException(422, "The clarification answer must not be empty.")
+    inv.masked = sorted(set(inv.masked + cleaned_answer.masked))
+    inv.hidden_characters = inv.hidden_characters or cleaned_answer.hidden_characters
     if asked.get("field") == "sender":
-        note = f"Sender shown on the message: {body.answer.strip()}"
+        note = f"Sender shown on the message: {answer}"
         inv.citizen_note = f"{inv.citizen_note}\n{note}".strip()
     else:
-        inv.service_hint = body.answer.strip()
+        inv.service_hint = answer
     inv.status = "running"
     if wait:
         await store.execute(inv)
@@ -233,7 +262,7 @@ async def clarify(
 async def investigation_follow_up(investigation_id: str, body: FollowUpRequest) -> FollowUpResponse:
     """Ask the helper a question about a finished investigation. The verdict never changes."""
     inv = _get(investigation_id)
-    if not inv.result:
+    if inv.status != "completed" or not inv.result:
         raise HTTPException(409, "The investigation has no result yet.")
     r = inv.result
     context = {
@@ -247,7 +276,7 @@ async def investigation_follow_up(investigation_id: str, body: FollowUpRequest) 
         "explanation": r["explanation"],
     }
     try:
-        answer = await follow_up(body.question, context)
+        answer = await follow_up(clean_text(body.question).text, context)
     except AIUnavailableError as exc:
         raise HTTPException(503, f"The AI helper is unavailable: {exc}") from exc
     if check_follow_up(answer, context):  # unsafe claim or invented contact

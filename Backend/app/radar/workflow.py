@@ -42,6 +42,18 @@ def _shares_indicator(case: Case, ind: dict[str, set[str]]) -> bool:
     return any(set(case.values(by)) & ind[by] for by in ("host", "sender", "phone"))
 
 
+def _distinct_contexts(cases: list[Case]) -> list[Case]:
+    # Reporter keys are only a network-context signal, never proof of distinct people.
+    seen: set[str] = set()
+    unique = []
+    for case in cases:
+        key = f"reporter:{case.reporter_key}" if case.reporter_key else f"case:{case.id}"
+        if key not in seen:
+            unique.append(case)
+            seen.add(key)
+    return unique
+
+
 @node
 async def prefilter(ctx: Context, node_input: Any) -> Event:
     store = get_radar_store()
@@ -52,19 +64,20 @@ async def prefilter(ctx: Context, node_input: Any) -> Event:
     # One more step out too: a report linked through another (same phone, different link)
     # counts, because the Radar agent can follow that chain with its searches.
     first = {c.id: c for cases in store.similar(case[0]).values() for c in cases}
-    similar = set(first)
+    similar = dict(first)
     for c in first.values():
-        similar |= {x.id for cases in store.similar(c).values() for x in cases}
-    similar.discard(case[0].id)
+        similar.update({x.id: x for cases in store.similar(c).values() for x in cases})
+    similar.pop(case[0].id, None)
+    count = len(_distinct_contexts([case[0], *similar.values()]))
     known = any(
         _shares_indicator(case[0], c.indicators.normalised())
         for c in store.list_campaigns()
         if c.status != "rejected"
     )
-    if len(similar) + 1 < settings.radar_min_cases and not known:
+    if count < settings.radar_min_cases and not known:
         ctx.state["radar_result"] = {
             "action": "none",
-            "reason": f"{len(similar)} similar recent report(s); not enough for a campaign.",
+            "reason": f"{count} similar reporter context(s); not enough for a campaign.",
         }
         return Event(route="skip")
     return Event(route="analyse")
@@ -94,6 +107,18 @@ def _warning_problems(warning: dict[str, str], ind: dict[str, set[str]]) -> list
     return problems
 
 
+def translation_problems(warning: dict[str, str]) -> list[str]:
+    """Flag missing scripts and foreign South Asian scripts; this cannot verify meaning."""
+    problems = []
+    for lang, lower, upper in (("si", 0x0D80, 0x0DFF), ("ta", 0x0B80, 0x0BFF)):
+        value = warning.get(lang, "")
+        if not any(lower <= ord(c) <= upper for c in value):
+            problems.append(f"{lang}: expected script missing")
+        if any(0x0980 <= ord(c) <= 0x0DFF and not lower <= ord(c) <= upper for c in value):
+            problems.append(f"{lang}: unexpected Indic script")
+    return problems
+
+
 @node
 async def validate(ctx: Context) -> Event:
     """Check the agent's proposal against the stored cases. No AI."""
@@ -115,6 +140,10 @@ async def validate(ctx: Context) -> Event:
             return stop("Proposed campaign does not exist.")
         if not _shares_indicator(case[0], camp.indicators.normalised()):
             return stop("The case shares no indicator with that campaign.")
+        if case[0].reporter_key and any(
+            old.reporter_key == case[0].reporter_key for old in store.get_cases(camp.case_ids)
+        ):
+            return stop("This reporter context is already represented in the campaign.")
         if new_case not in camp.case_ids:
             camp.case_ids.append(new_case)
             store.update_campaign(camp)
@@ -138,15 +167,21 @@ async def validate(ctx: Context) -> Event:
     seen = {by: {v for c in cases for v in c.values(by)} for by in ("host", "sender", "phone")}
     if any(ind[by] - seen[by] for by in ind):
         return stop("The proposal names indicators that no recent case contains.")
+    cases = _distinct_contexts([next(c for c in cases if c.id == new_case), *cases])
     if len(cases) < settings.radar_min_cases:
         return stop(f"Only {len(cases)} matching case(s); {settings.radar_min_cases} are needed.")
     warning = (p.get("warning") or {}) if isinstance(p.get("warning"), dict) else {}
     warning = {k: str(v).strip()[:600] for k, v in warning.items() if k in {"en", "si", "ta"}}
     if not warning.get("en"):
         return stop("The proposal has no warning text.")
+    if any(not warning.get(lang) for lang in ("si", "ta")):
+        return stop("The proposal needs a warning in English, Sinhala and Tamil.")
     problems = _warning_problems(warning, ind)
     if problems:
         return stop("Warning rejected: " + "; ".join(problems))
+    problems = translation_problems(warning)
+    if problems:
+        return stop("Warning requires translation review: " + "; ".join(problems))
 
     tactics = sorted({t for c in cases for t in c.tactics})
     services = [c.service_id for c in cases if c.service_id]

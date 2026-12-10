@@ -182,6 +182,15 @@ def test_clean_web_risk_never_means_safe():
     assert any("does not prove it is safe" in d for d in v.disclosures)
 
 
+def test_mixed_web_risk_disclosure_does_not_describe_all_urls_as_unlisted():
+    v = decide([
+        {"tool": "check_web_risk", "status": "no_threat_found", "url": "https://example.com"},
+        {"tool": "check_web_risk", "status": "threat_found", "url": "https://bad.example", "threat_types": ["MALWARE"]},
+    ], accept_unverified_evidence=False)
+    assert v.outcome == "high_risk"
+    assert any("At least one checked link" in d and "does not prove" in d for d in v.disclosures)
+
+
 def test_no_tool_results_is_unverified():
     v = decide([], accept_unverified_evidence=False)
     assert v.outcome == "unverified"

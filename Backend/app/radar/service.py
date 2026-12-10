@@ -7,6 +7,8 @@ waits for it. A workflow that proposes a campaign pauses at its human-approval s
 """
 
 import asyncio
+import hashlib
+import json
 import logging
 import uuid
 from dataclasses import dataclass
@@ -96,7 +98,7 @@ async def analyse(case_id: str) -> dict[str, Any]:
         return state.get("radar_result", {"action": "none"})
 
 
-def schedule_case(result: dict[str, Any], source_key: str = "") -> Case | None:
+def schedule_case(result: dict[str, Any], source_key: str = "", reporter_key: str = "") -> Case | None:
     """Record a finished investigation and analyse it in the background. A report already
     recorded (same source_key) is not recorded or analysed again."""
     if not settings.radar_enabled:
@@ -105,6 +107,7 @@ def schedule_case(result: dict[str, Any], source_key: str = "") -> Case | None:
     if case is None:
         return None
     case.source_key = source_key
+    case.reporter_key = reporter_key
     stored = get_radar_store().add_case(case)
     if stored.id != case.id:
         return stored  # duplicate submission: counted once
@@ -128,8 +131,37 @@ async def review_campaign(campaign_id: str, approve: bool, note: str = "") -> Ca
     store = store_of(campaign_id)
     if store is None:
         return None
-    with use_radar_store(store):
-        return await _review(store, campaign_id, approve, note)
+    async with _lock:
+        with use_radar_store(store):
+            camp = store.get_campaign(campaign_id)
+            if camp is None or camp.status != "pending":
+                return None
+            return await _review(store, campaign_id, approve, note)
+
+
+def warning_revision(warning: dict[str, str]) -> str:
+    payload = json.dumps(warning, sort_keys=True, ensure_ascii=False).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+async def edit_warning(campaign_id: str, warning: dict[str, str] | None, revision: str = "") -> Campaign | None:
+    """Save a private draft or explicitly approve the exact reviewed draft."""
+    store = store_of(campaign_id)
+    if store is None:
+        return None
+    async with _lock:
+        camp = store.get_campaign(campaign_id)
+        if not camp or camp.status != "approved":
+            return None
+        if warning is not None:
+            camp.pending_warning = warning
+        elif camp.pending_warning and revision == warning_revision(camp.pending_warning):
+            camp.warning = camp.pending_warning
+            camp.pending_warning = None
+            camp.reviewed_at = now()
+        else:
+            return None
+        return store.update_campaign(camp)
 
 
 async def _review(store, campaign_id: str, approve: bool, note: str) -> Campaign | None:

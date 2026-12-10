@@ -58,7 +58,7 @@ def health() -> dict:
         "dev_use_pending_records": settings.dev_use_pending_records,
         "data_dir_found": settings.data_path.is_dir(),
         "radar_enabled": settings.radar_enabled,
-        "admin_api_enabled": bool(settings.admin_token),
+        "admin_api_enabled": bool(settings.firebase_project_id and settings.firebase_reviewer_uids),
     }
 
 

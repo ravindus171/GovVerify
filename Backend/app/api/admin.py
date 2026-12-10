@@ -1,46 +1,37 @@
 """Campaign Radar endpoints: admins approve, reject or hide proposed campaigns; citizens see
 approved warnings. Admins also seed and reset the separate demo Radar.
 
-Admin endpoints need the X-Admin-Token header to equal ADMIN_TOKEN (.env). With no ADMIN_TOKEN
-set, or one shorter than 16 characters, they are switched off (503). Repeated wrong tokens from
-one client are refused for a while (429).
+Every admin endpoint requires a verified Firebase ID token and an allowlisted reviewer UID.
 """
 
 import asyncio
-import secrets
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.reviewer_auth import require_admin
 from app.config import settings
 from app.radar import demo, service
 from app.radar.store import Campaign, get_demo_store, get_live_store, store_of
-from app.safety.rate_limit import SlidingWindow, client_key
+from app.radar.workflow import _warning_problems, translation_problems
 
 router = APIRouter(prefix="/api", tags=["campaigns"])
-MIN_TOKEN_CHARS = 16
-_failures = SlidingWindow(5, 300)  # 5 wrong tokens per 5 minutes per client
 _seed_task: asyncio.Task | None = None
-
-
-def require_admin(
-    request: Request, x_admin_token: str = Header("", description="Must equal ADMIN_TOKEN.")
-) -> None:
-    if len(settings.admin_token) < MIN_TOKEN_CHARS:
-        raise HTTPException(
-            503, f"Admin API is switched off: set ADMIN_TOKEN (at least {MIN_TOKEN_CHARS} chars)."
-        )
-    key = client_key(request)
-    if secrets.compare_digest(x_admin_token.encode(), settings.admin_token.encode()):
-        return
-    if _failures.hit(key) is not None:
-        raise HTTPException(429, "Too many wrong admin tokens. Try again later.")
-    raise HTTPException(401, "Invalid admin token.")
 
 
 class ReviewRequest(BaseModel):
     note: str = Field("", max_length=300, description="Optional reviewer note.")
+
+
+class WarningDraft(BaseModel):
+    en: str = Field(min_length=1, max_length=600)
+    si: str = Field(min_length=1, max_length=600)
+    ta: str = Field(min_length=1, max_length=600)
+
+
+class WarningApproval(BaseModel):
+    revision: str = Field(min_length=64, max_length=64)
 
 
 def _admin_view(c: Campaign) -> dict:
@@ -50,6 +41,9 @@ def _admin_view(c: Campaign) -> dict:
         "hidden": c.hidden,
         "reason": c.reason,
         "review_note": c.review_note,
+        "translation_review_flags": translation_problems(c.warning),
+        "pending_warning": c.pending_warning,
+        "pending_warning_revision": service.warning_revision(c.pending_warning) if c.pending_warning else None,
         "cases": [
             {
                 "id": x.id,
@@ -93,6 +87,8 @@ async def _review(campaign_id: str, approve: bool, note: str) -> dict:
     if camp.status != "pending":
         raise HTTPException(409, f"Campaign is already {camp.status}.")
     camp = await service.review_campaign(campaign_id, approve, note)
+    if camp is None:
+        raise HTTPException(409, "Campaign is no longer awaiting review.")
     return _admin_view(camp)
 
 
@@ -106,6 +102,30 @@ async def approve_campaign(campaign_id: str, body: ReviewRequest | None = None) 
 async def reject_campaign(campaign_id: str, body: ReviewRequest | None = None) -> dict:
     """Reject the proposal. Nothing is shown to citizens."""
     return await _review(campaign_id, False, (body or ReviewRequest()).note)
+
+
+@router.post("/admin/campaigns/{campaign_id}/warning-draft", dependencies=[Depends(require_admin)])
+async def draft_warning(campaign_id: str, body: WarningDraft) -> dict:
+    store = store_of(campaign_id)
+    camp = store.get_campaign(campaign_id) if store else None
+    if camp is None:
+        raise HTTPException(404, "Campaign not found.")
+    warning = {k: v.strip() for k, v in body.model_dump().items()}
+    problems = translation_problems(warning) + _warning_problems(warning, camp.indicators.normalised())
+    if not all(warning.values()) or problems:
+        raise HTTPException(422, "Warning must have valid translations and only supported indicators.")
+    updated = await service.edit_warning(campaign_id, warning)
+    if updated is None:
+        raise HTTPException(409, "Only approved campaigns can have warning drafts.")
+    return _admin_view(updated)
+
+
+@router.post("/admin/campaigns/{campaign_id}/approve-warning", dependencies=[Depends(require_admin)])
+async def approve_warning(campaign_id: str, body: WarningApproval) -> dict:
+    updated = await service.edit_warning(campaign_id, None, body.revision)
+    if updated is None:
+        raise HTTPException(409, "Campaign or warning revision is no longer available.")
+    return _admin_view(updated)
 
 
 def _set_hidden(campaign_id: str, hidden: bool) -> dict:

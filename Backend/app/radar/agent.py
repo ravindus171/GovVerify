@@ -29,9 +29,9 @@ class ProposedIndicators(BaseModel):
 
 
 class CampaignWarning(BaseModel):
-    en: str = Field(description="Public warning in English, 1-3 short sentences.")
-    si: str = Field(description="The same warning in Sinhala.")
-    ta: str = Field(description="The same warning in Tamil.")
+    en: str = Field(default="", description="Public warning in English, 1-3 short sentences.")
+    si: str = Field(default="", description="The same warning in Sinhala.")
+    ta: str = Field(default="", description="The same warning in Tamil.")
 
 
 class CampaignProposal(BaseModel):

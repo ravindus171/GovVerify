@@ -6,7 +6,7 @@ is replaced, so no quota is used.
 
 import json
 from collections.abc import AsyncGenerator
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import ClassVar
 
@@ -98,7 +98,7 @@ def fake_gemini(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(llm, "make_model", lambda name: FakeGemini(model=name))
     monkeypatch.setattr(llm, "pace_model_call", no_wait)
-    data = make_approved_dataset(tmp_path, date.today().isoformat())  # reviewed and fresh
+    data = make_approved_dataset(tmp_path, datetime.now(UTC).date().isoformat())  # fresh
     with use_repository(JSONRepository(data, include_pending=False)):
         yield
 

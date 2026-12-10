@@ -1,5 +1,6 @@
 """Registry lookups: institution, service, procedure rules."""
 
+import re
 from typing import Any
 
 from rapidfuzz import fuzz, process
@@ -94,13 +95,13 @@ def lookup_service(query: str) -> dict[str, Any]:
     q = query.strip().lower()
     scores: dict[str, float] = {}
     for s in services:
-        inst = r.get_institution(s.institution_id)
         texts = [s.id.replace("_", " "), s.name, *SERVICE_SEARCH_ALIASES.get(s.id, [])]
-        if inst:
-            texts += [inst.name]
-        best = max(fuzz.token_set_ratio(q, t.lower()) for t in texts)
-        if any(t.lower() in q for t in SERVICE_SEARCH_ALIASES.get(s.id, [])):
-            best = max(best, 95)  # exact phrase hit
+        # Token-set similarity treats a generic subset such as "payment" as a perfect
+        # match for "government payment". Require a complete service phrase, or a
+        # close match to the whole query, rather than matching an institution alone.
+        best = max(fuzz.ratio(q, t.lower()) for t in texts)
+        if any(re.search(r"(?<!\w)" + re.escape(t.lower()) + r"(?!\w)", q) for t in texts):
+            best = max(best, 95)
         scores[s.id] = best
 
     ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)

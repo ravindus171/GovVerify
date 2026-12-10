@@ -1,6 +1,6 @@
 """AI layer tests. Gemini is mocked, so these use no quota."""
 
-from datetime import date
+from datetime import UTC, datetime
 
 import pytest
 
@@ -21,7 +21,7 @@ def reviewed_registry(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "dev_use_pending_records", False)
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
-    data = make_approved_dataset(tmp_path, date.today().isoformat())
+    data = make_approved_dataset(tmp_path, datetime.now(UTC).date().isoformat())
     with use_repository(JSONRepository(data, include_pending=False)):
         yield
 
@@ -97,6 +97,23 @@ async def test_sms_link_flow_is_high_risk(monkeypatch):
     assert "pressure_tactics" in {r["code"] for r in result["verdict"]["reasons"]}
     assert {g["scenario"] for g in result["guidance"]} >= {"unsolicited_link"}
     assert calls == {"extract": 1, "explain": 1}  # 2 Gemini calls in fast mode
+
+
+async def test_tc11_corrects_explicit_card_entry_misclassified_as_bank_app(monkeypatch):
+    fake_ai(monkeypatch, extracted=claims(method="bank_or_fintech_app", urls=[]))
+    result = await orchestrator.investigate(
+        text="Use official GovPay page to enter card details directly",
+        service_hint="traffic fine", explain_result=False,
+    )
+    assert result["claims"]["method"] == "card_on_website"
+    assert result["verdict"]["outcome"] == "high_risk"
+
+
+def test_card_website_correction_does_not_override_a_prohibition():
+    extracted = claims(method="bank_or_fintech_app")
+    assert workflow._correct_explicit_card_website(
+        extracted, "Do not enter your card details on the website; use your bank app."
+    ).method == "bank_or_fintech_app"
 
 
 async def test_language_is_passed_to_explainer(monkeypatch):
@@ -203,6 +220,26 @@ async def test_both_modes_complete_every_essential_check(monkeypatch, mode):
     assert result["verdict"]["outcome"] == "high_risk"
 
 
+@pytest.mark.parametrize("mode", ["fast", "agent"])
+async def test_both_modes_check_visible_urls_even_if_extraction_misses_them(monkeypatch, mode):
+    import httpx
+
+    fake_ai(monkeypatch, extracted=claims(urls=[]))
+    fake_explorer(monkeypatch)
+    monkeypatch.setattr(settings, "web_risk_api_key", "test-key")
+    urls = []
+    def get(url, **kwargs):
+        urls.append(dict(kwargs["params"])["uri"])
+        return httpx.Response(200, json={}, request=httpx.Request("GET", url))
+    monkeypatch.setattr(httpx, "get", get)
+    result = await orchestrator.investigate(
+        text="Check https://one.example/path and https://two.example/path", mode=mode,
+        explain_result=False,
+    )
+    assert set(urls) == {"https://one.example/path", "https://two.example/path"}
+    assert len([r for r in result["tool_results"] if r["tool"] == "check_web_risk"]) == 2
+
+
 async def test_quick_and_detailed_cover_the_same_checks(monkeypatch):
     fake_ai(monkeypatch)
     fake_explorer(monkeypatch)
@@ -225,7 +262,7 @@ async def test_detailed_mode_explores_open_questions(monkeypatch):
     assert [e["status"] for e in explorer] == ["started", "done"]
 
 
-async def test_detailed_mode_identifies_an_unclear_service(monkeypatch):
+async def test_detailed_mode_does_not_invent_an_unclear_service(monkeypatch):
     fake_ai(monkeypatch, extracted=claims(service_query="", institution_claimed="", summary="zzz"))
     from app.tools import lookup_service
 
@@ -233,10 +270,8 @@ async def test_detailed_mode_identifies_an_unclear_service(monkeypatch):
     quick = await orchestrator.investigate(text="x", mode="fast")
     detailed = await orchestrator.investigate(text="x", mode="agent")
     assert "lookup_procedure" not in {r["tool"] for r in quick["tool_results"]}
-    # Code re-ran every essential service check for the service the agent found.
-    assert {"lookup_procedure", "verify_channel"} <= {r["tool"] for r in detailed["tool_results"]}
-    assert "service identified: traffic" in detailed["exploration"]["used"]
-    assert detailed["verdict"]["outcome"] == "high_risk"
+    assert "lookup_procedure" not in {r["tool"] for r in detailed["tool_results"]}
+    assert "service identified: traffic" not in detailed["exploration"]["used"]
 
 
 async def test_agent_findings_cannot_change_the_verdict_directly(monkeypatch):

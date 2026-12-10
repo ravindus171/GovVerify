@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     rate_limit_per_hour: int = 60
     trust_proxy_headers: bool = False  # true on Cloud Run (use X-Forwarded-For)
     dev_page: bool = True  # /dev manual test page; set DEV_PAGE=false in production
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:5174"]
     web_risk_api_key: str = ""
     data_dir: Path = BASE_DIR / "data"
     dev_use_pending_records: bool = True
@@ -48,7 +48,9 @@ class Settings(BaseSettings):
     radar_demo_store_path: str = "runtime/radar_demo.json"
     radar_demo_fixtures: str = "demo/radar_synthetic_reports.json"
     # Admin API (campaign approval). Empty = admin endpoints are switched off.
-    admin_token: str = ""
+    firebase_project_id: str = ""
+    firebase_reviewer_uids: list[str] = []
+    firebase_service_account_json: str = ""  # optional; otherwise use application default credentials
 
     @property
     def radar_path(self) -> Path | None:

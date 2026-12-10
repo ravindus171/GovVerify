@@ -178,7 +178,7 @@ export function VerificationComposer() {
             {t("options")}
             <span>{t(mode)}</span>
           </summary>
-          <fieldset disabled={busy}>
+          <fieldset disabled={busy} aria-describedby="mode-description">
             <legend className="sr-only">{t("options")}</legend>
             <div className="mode-options">
               {(["fast", "agent"] as const).map((k) => {
@@ -197,6 +197,7 @@ export function VerificationComposer() {
                 );
               })}
             </div>
+            <p id="mode-description">{t(mode === "fast" ? "quickModeHelp" : "detailedModeHelp")}</p>
             <label>
               {t("optionalService")}
               <input

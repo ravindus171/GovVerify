@@ -27,6 +27,7 @@ test("text and a flattened image share one multipart request", async () => {
     assert.equal(form.get("text"), "Sample message");
     assert.equal(form.get("image").type, "image/png");
     assert.equal(form.get("mode"), "agent");
+    assert.equal(form.get("language"), "ta");
     assert.equal(form.get("service_hint"), "passport");
     assert.equal(form.get("citizen_note"), "already paid");
     return Response.json(
@@ -270,7 +271,10 @@ test("reopening a retained check replays its current run without another result 
   const snapshot = await api.read("sample", signal());
   const original = globalThis.EventSource;
   let last;
-  const source = Object.assign(new EventTarget(), { close() {} });
+  const source = Object.assign(new EventTarget(), {
+    readyState: 0,
+    close() {},
+  });
   globalThis.EventSource = function () {
     return source;
   };
@@ -291,6 +295,7 @@ test("reopening a retained check replays its current run without another result 
           data: JSON.stringify({ type, run, seq, ...fields }),
         }),
       );
+    source.dispatchEvent(new Event("error")); // transient network error: EventSource reconnects
     emit("status", 1, 1);
     emit("step", 2, 2, {
       step: "investigate",
@@ -299,17 +304,35 @@ test("reopening a retained check replays its current run without another result 
     });
     emit("qr", 2, 3, { payloads: ["sample.invalid"] });
     emit("step", 2, 4, { step: "investigate", status: "done" });
-    emit("review", 2, 5, {
+    emit("tool", 2, 5, {
+      tool: "verify_domain",
+      status: "unknown_host",
+      summary: "Unknown",
+    });
+    emit("tool", 2, 6, {
+      tool: "check_web_risk",
+      status: "future_status",
+      summary: "Unknown",
+    });
+    emit("review", 2, 7, {
       round: 1,
       enough: false,
       reason: "More context",
       gaps: ["sender_missing"],
       requests: [{ check: "ask_citizen", value: "Who sent this?" }],
     });
-    emit("status", 2, 6, { status: "completed" });
+    emit("status", 2, 8, { status: "completed" });
     await watched;
     assert.equal(last.status, "completed");
-    assert.equal(last.events.length, 3);
+    assert.equal(last.events.length, 5);
+    assert.equal(
+      last.events.find((e) => e.tool === "verify_domain").status,
+      "unavailable",
+    );
+    assert.equal(
+      last.events.find((e) => e.tool === "check_web_risk").status,
+      "unavailable",
+    );
     assert.equal(last.events.find((e) => e.tool === "review").reviewRound, 1);
     assert.equal(
       last.events.find((e) => e.tool === "review").reviewEnough,
@@ -342,6 +365,59 @@ test("incomplete evidence stays unknown and an invalid verdict fails closed", as
   assert.equal(partial.claims, null);
   state.result.verdict.outcome = "guaranteed";
   await assert.rejects(api.read("sample", signal()), { key: "badResponse" });
+});
+
+test("Web Risk threat, no-match, unavailable and not-applicable statuses stay distinct", async () => {
+  const { webRiskLabelKey } = await server.ssrLoadModule("/src/features/investigation/webRiskPresentation.ts");
+  const raw = exampleState();
+  const url = raw.result.claims.urls[0];
+  const cases = [
+    ["threat_found", "known_threat"], ["no_threat_found", "no_match"],
+    ["unavailable", "unavailable"], ["not_applicable", "skipped"],
+  ];
+  for (const [providerStatus, expected] of cases) {
+    raw.result.tool_results = [{ tool: "check_web_risk", status: providerStatus, summary: "Test", url }];
+    globalThis.fetch = async () => Response.json(raw);
+    assert.equal((await api.read("sample", signal())).result.urls[0].threat.status, expected);
+    const keys = { known_threat: "webRiskDetectedGeneric", no_match: "webRiskNoMatch", unavailable: "webRiskUnavailable", skipped: "webRiskNotApplicable" };
+    assert.equal(webRiskLabelKey(expected), keys[expected]);
+  }
+  for (const lang of ["en", "si", "ta"]) {
+    const labels = await server.ssrLoadModule(`/src/i18n/locales/${lang}.json`);
+    for (const key of ["webRiskDetectedGeneric", "webRiskNoMatch", "webRiskUnavailable", "webRiskNotApplicable"])
+      assert.ok(labels.default[key]);
+  }
+});
+
+test("backend service findings are preserved when extracted claims have no service", async () => {
+  const raw = exampleState();
+  raw.result.claims.service_query = "";
+  raw.result.tool_results = [
+    {
+      tool: "lookup_service",
+      status: "matched",
+      summary: "Backend match",
+      service: { id: "govpay_general" },
+    },
+  ];
+  raw.result.verdict.reasons = [
+    {
+      code: "channel_not_listed",
+      severity: "blocking",
+      tool: "verify_channel",
+      message: "Backend channel finding",
+      evidence_ids: [],
+    },
+  ];
+  globalThis.fetch = async () => Response.json(raw);
+  const mapped = await api.read("sample", signal());
+  assert.equal(mapped.claims.service, null);
+  assert.equal(mapped.result.serviceId, "govpay_general");
+  assert.equal(
+    mapped.result.findings[0].explanation,
+    raw.result.verdict.reasons[0].message,
+  );
+  assert.equal(mapped.result.findings[0].status, "unresolved");
 });
 
 test("requests distinguish a timeout from an unavailable network", async (t) => {
@@ -399,6 +475,16 @@ test("directory rules preserve zero fees, pending status, citations and unknown 
   assert.equal(service.rules[0].review, "pending");
   assert.equal(service.evidence[0].freshness, "unknown");
   assert.equal(service.evidence[0].approval, "unreviewed");
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "service",
+      name: "Sample",
+      institution: { name: "Department" },
+      coverage: "directory_only",
+      reference_url: null,
+      review_status: "approved",
+    });
+  assert.equal((await api.service("service", "en", signal())).covered, false);
 });
 test("health exposes only citizen-facing capability flags", async () => {
   globalThis.fetch = async () =>
@@ -416,6 +502,32 @@ test("health exposes only citizen-facing capability flags", async () => {
     riskConfigured: false,
     basicFallback: true,
   });
+});
+
+test("registry channels preserve their purpose and scope for presentation labels", async () => {
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sample",
+      name: "Sample",
+      institution: { name: "Department" },
+      coverage: "directory_only",
+      reference_url: null,
+      review_status: "approved",
+      channels: [
+        {
+          kind: "published_web_reference",
+          purpose: "discovery_only",
+          destination: "https://example.invalid/",
+          scope: "Not payment authorisation",
+          evidence: [],
+        },
+      ],
+    });
+  const service = await api.service("sample", "en", signal());
+  assert.equal(service.channels[0].kind, "published_web_reference");
+  assert.equal(service.channels[0].purpose, "discovery_only");
+  assert.equal(service.channels[0].scope, "Not payment authorisation");
+  assert.equal(service.covered, false);
 });
 test("terminal states settle unfinished progress without claiming success", async () => {
   const { reconcile } = await server.ssrLoadModule(
@@ -454,6 +566,14 @@ test("terminal states settle unfinished progress without claiming success", asyn
       },
     ],
   });
+  assert.strictEqual(
+    reconcile(previous, {
+      ...previous,
+      run: 0,
+      revision: previous.revision + 1,
+    }),
+    previous,
+  );
   assert.equal(
     failed.events.some((e) => e.status === "running"),
     false,
@@ -574,7 +694,7 @@ test("structured tool findings and generated content language survive mapping", 
   ];
   globalThis.fetch = async () => Response.json(state);
   const session = await api.read("sample", signal());
-  assert.equal(session.language, "si");
+  assert.equal(session.language, undefined);
   assert.ok(
     session.result.technical[0].details.some(
       (d) => d.value === "ExampleSender",
@@ -590,10 +710,81 @@ test("structured tool findings and generated content language survive mapping", 
       (d) => d.label === "enabled" && d.value === "false",
     ),
   );
-  globalThis.fetch = async () =>
-    Response.json({ answer: "A response without language metadata" });
+  globalThis.fetch = async (_url, init) => {
+    assert.deepEqual(JSON.parse(init.body), {
+      question: "Question",
+      language: "ta",
+    });
+    return Response.json({ answer: "A response without language metadata" });
+  };
   const response = await api.follow("sample", "Question", "ta", signal());
   assert.equal(response.language, undefined);
+});
+test("SSE pings renew the timeout and cancellation closes the stream", async () => {
+  const originalSource = globalThis.EventSource;
+  const originalTimeout = globalThis.setTimeout;
+  let renewals = 0,
+    closed = false;
+  const source = Object.assign(new EventTarget(), {
+    close() {
+      closed = true;
+    },
+  });
+  globalThis.EventSource = function () {
+    return source;
+  };
+  globalThis.setTimeout = (...args) => {
+    renewals++;
+    return originalTimeout(...args);
+  };
+  const controller = new AbortController();
+  try {
+    globalThis.fetch = async () => Response.json(exampleState());
+    const snapshot = await api.read("sample", signal());
+    renewals = 0;
+    const watched = api.watch(
+      "sample",
+      snapshot.revision,
+      () => {},
+      controller.signal,
+      snapshot,
+    );
+    source.dispatchEvent(
+      new MessageEvent("ping", {
+        data: JSON.stringify({ type: "ping", seq: -1, run: snapshot.run }),
+      }),
+    );
+    assert.equal(renewals, 2);
+    controller.abort();
+    await assert.rejects(watched, { name: "AbortError" });
+    assert.equal(closed, true);
+  } finally {
+    globalThis.EventSource = originalSource;
+    globalThis.setTimeout = originalTimeout;
+  }
+});
+test("mock transport completes a synthetic case independently of HTTP", async () => {
+  const { mockApi } = await server.ssrLoadModule("/src/api/mock.ts");
+  const { cases } = await server.ssrLoadModule("/src/api/fixtures.ts");
+  globalThis.fetch = () => assert.fail("mock transport must not call HTTP");
+  const [fixture, message] = cases[0];
+  const initial = await mockApi.create(
+    { kind: "text", value: message },
+    "en",
+    fixture,
+    signal(),
+  );
+  let latest = initial;
+  await mockApi.watch(
+    initial.id,
+    initial.revision,
+    (next) => {
+      latest = next;
+    },
+    signal(),
+  );
+  assert.ok(["completed", "partial", "clarification"].includes(latest.status));
+  assert.equal((await mockApi.read(initial.id, signal())).id, initial.id);
 });
 test("PDF export keeps sensitive appendices off and excludes raw failures", async () => {
   const { reportBlocks, canIncludeScreenshot, redactSecrets, generateReport } =
@@ -715,7 +906,7 @@ test("PDF byte offsets are valid and wrapping preserves grapheme clusters", asyn
   assert.equal(lines.join("").replaceAll(" ", ""), text.replaceAll(" ", ""));
   assert.ok(lines.length > 1);
 });
-test("reviewer overview and decisions preserve the backend token contract", async () => {
+test("reviewer overview and decisions use refreshed bearer tokens", async () => {
   const { reviews, decide } = await server.ssrLoadModule(
     "/src/api/campaigns.ts",
   );
@@ -737,14 +928,14 @@ test("reviewer overview and decisions preserve the backend token contract", asyn
   const token = crypto.randomUUID();
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "/api/admin/campaigns");
-    assert.equal(init.headers["X-Admin-Token"], token);
+    assert.equal(init.headers.Authorization, `Bearer ${token}`);
     assert.equal(init.credentials, "omit");
     return Response.json([campaign]);
   };
-  assert.equal((await reviews(token, undefined, signal())).length, 1);
+  assert.equal((await reviews(async () => token, undefined, signal())).length, 1);
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "/api/admin/campaigns/test/approve");
-    assert.equal(init.headers["X-Admin-Token"], token);
+    assert.equal(init.headers.Authorization, `Bearer ${token}`);
     assert.deepEqual(JSON.parse(init.body), { note: "Reviewed" });
     return Response.json({
       ...campaign,
@@ -754,11 +945,215 @@ test("reviewer overview and decisions preserve the backend token contract", asyn
     });
   };
   assert.equal(
-    (await decide("test", "approve", token, "Reviewed", signal())).status,
+    (await decide("test", "approve", async () => token, "Reviewed", signal())).status,
     "approved",
   );
   globalThis.fetch = async () => new Response(null, { status: 401 });
-  await assert.rejects(reviews(token, undefined, signal()), {
+  await assert.rejects(reviews(async () => token, undefined, signal()), {
     key: "accessDenied",
   });
+});
+
+test("reviewer visibility and demo endpoints retain source and progress information", async () => {
+  const { reviews, setVisibility, demoStatus, demoAction } =
+    await server.ssrLoadModule("/src/api/campaigns.ts");
+  const token = "test-token-12345678";
+  const record = {
+    id: "synthetic-1",
+    title: "Example",
+    service_id: "passport",
+    report_count: 2,
+    warning: { en: "Example" },
+    tactics: [],
+    indicators: { hosts: [], phones: [], senders: [] },
+    approved_at: null,
+    first_reported: "2026-12-08",
+    demo: true,
+    status: "approved",
+    hidden: true,
+    review_note: "",
+    reason: "",
+    cases: [],
+  };
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.headers.Authorization, `Bearer ${token}`);
+    if (url === "/api/admin/campaigns") return Response.json([record]);
+    assert.equal(url, "/api/admin/campaigns/synthetic-1/unhide");
+    assert.equal(init.method, "POST");
+    return Response.json({ ...record, hidden: false });
+  };
+  const list = await reviews(async () => token, undefined, signal());
+  assert.equal(list[0].demo, true);
+  assert.equal(list[0].hidden, true);
+  assert.equal(
+    (await setVisibility(record.id, false, async () => token, signal())).hidden,
+    false,
+  );
+  const status = {
+    run: { state: "running", total: 5, processed: 2 },
+    store: { cases: 2, campaigns: 1 },
+  };
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.headers.Authorization, `Bearer ${token}`);
+    assert.ok(
+      [
+        "/api/admin/demo/status",
+        "/api/admin/demo/seed",
+        "/api/admin/demo/reset",
+      ].includes(url),
+    );
+    assert.equal(init.method, url.endsWith("status") ? "GET" : "POST");
+    return Response.json(status);
+  };
+  assert.equal((await demoStatus(async () => token, signal())).run.processed, 2);
+  assert.equal(
+    (await demoAction("seed", async () => token, signal())).run.state,
+    "running",
+  );
+  assert.equal((await demoAction("reset", async () => token, signal())).store.cases, 2);
+  globalThis.fetch = async () => new Response(null, { status: 429 });
+  await assert.rejects(demoStatus(async () => token, signal()), { key: "rateLimit" });
+});
+
+test("reviewer requests obtain a fresh token on each operation", async () => {
+  const { reviews } = await server.ssrLoadModule("/src/api/campaigns.ts");
+  let version = 0;
+  const provider = async () => `token-${++version}`;
+  const sent = [];
+  globalThis.fetch = async (_url, init) => {
+    sent.push(init.headers.Authorization);
+    return Response.json([]);
+  };
+  await reviews(provider, undefined, signal());
+  await reviews(provider, undefined, signal());
+  assert.deepEqual(sent, ["Bearer token-1", "Bearer token-2"]);
+});
+
+test("reviewer warning corrections retain private drafts and approve the exact revision", async () => {
+  const { reviews, saveWarningDraft, approveWarningDraft } = await server.ssrLoadModule("/src/api/campaigns.ts");
+  const draft = { en: "English", si: "සිංහල", ta: "தமிழ்" };
+  const revision = "a".repeat(64);
+  const record = {
+    id: "warning-test", title: "Electricity", service_id: "electricity", report_count: 3,
+    warning: { en: "Published", si: "පැරණි", ta: "பழைய" }, tactics: [],
+    indicators: { hosts: [], phones: [], senders: [] }, approved_at: null,
+    first_reported: "2026-12-06", status: "approved", hidden: false, review_note: "", reason: "", cases: [],
+    translation_review_flags: ["si: unexpected Indic script"], pending_warning: draft,
+    pending_warning_revision: revision,
+  };
+  const token = async () => "fresh-token";
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push({ url, init });
+    return Response.json(init.method === "GET" ? [record] : record);
+  };
+  const [loaded] = await reviews(token, undefined, signal());
+  assert.deepEqual(loaded.translation_review_flags, ["si: unexpected Indic script"]);
+  assert.equal(loaded.warning.en, "Published");
+  assert.deepEqual(loaded.pending_warning, draft);
+  await saveWarningDraft(record.id, draft, token, signal());
+  await approveWarningDraft(record.id, revision, token, signal());
+  assert.equal(requests[1].url, "/api/admin/campaigns/warning-test/warning-draft");
+  assert.deepEqual(JSON.parse(requests[1].init.body), draft);
+  assert.equal(requests[2].url, "/api/admin/campaigns/warning-test/approve-warning");
+  assert.deepEqual(JSON.parse(requests[2].init.body), { revision });
+  assert.ok(requests.every(({ init }) => init.headers.Authorization === "Bearer fresh-token"));
+});
+
+test("reviewer session restoration requires backend authorization and cannot survive sign-out", async () => {
+  const { watchReviewerSession } = await server.ssrLoadModule("/src/reviewer/session.ts");
+  let emit, resolveLoad, stopped = false;
+  const events = [];
+  const cleanup = watchReviewerSession(
+    (callback) => { emit = callback; return () => { stopped = true; }; },
+    () => new Promise((resolve) => { resolveLoad = resolve; }),
+    {
+      loading: () => events.push("loading"),
+      signedOut: () => events.push("signed-out"),
+      authorized: (_token, records) => events.push(records),
+      failed: () => events.push("failed"),
+    },
+  );
+  const user = { getIdToken: async () => "current-token" };
+  emit(user);
+  assert.deepEqual(events, ["loading"]);
+  emit(null);
+  resolveLoad(["stale records"]);
+  await Promise.resolve();
+  assert.deepEqual(events, ["loading", "signed-out"]);
+  emit(user);
+  resolveLoad(["reviewed records"]);
+  await Promise.resolve();
+  assert.deepEqual(events.at(-1), ["reviewed records"]);
+  cleanup();
+  assert.equal(stopped, true);
+});
+
+test("Firebase sign-in errors distinguish credentials, service and configuration failures", async () => {
+  const { reviewerSignInError } = await server.ssrLoadModule("/src/reviewer/authErrors.ts");
+  const cases = {
+    "auth/invalid-credential": "reviewCredentialsFailed",
+    "auth/wrong-password": "reviewCredentialsFailed",
+    "auth/user-not-found": "reviewCredentialsFailed",
+    "auth/network-request-failed": "reviewAuthNetwork",
+    "auth/too-many-requests": "reviewAuthRateLimit",
+    "auth/invalid-api-key": "reviewAuthConfig",
+    "auth/operation-not-allowed": "reviewAuthConfig",
+    "auth/user-disabled": "reviewUserDisabled",
+  };
+  for (const [code, expected] of Object.entries(cases))
+    assert.equal(reviewerSignInError({ code }), expected);
+  assert.equal(reviewerSignInError(new Error("private provider details")), "reviewSignInFailed");
+  for (const lang of ["en", "si", "ta"]) {
+    const { default: labels } = await server.ssrLoadModule(`/src/i18n/locales/${lang}.json`);
+    for (const key of new Set([...Object.values(cases), "reviewSignInFailed"]))
+      assert.ok(labels[key], `${lang} missing ${key}`);
+  }
+});
+
+test("public campaigns retain synthetic warnings and distinguish empty data from API failure", async () => {
+  const { campaigns } = await server.ssrLoadModule("/src/api/campaigns.ts");
+  const synthetic = {
+    id: "contract-synthetic",
+    title: "Synthetic contract fixture",
+    service_id: "traffic",
+    report_count: 3,
+    warning: { en: "Synthetic test warning" },
+    tactics: [],
+    indicators: { hosts: ["test.example"], phones: [], senders: [] },
+    approved_at: "2026-12-09",
+    first_reported: "2026-12-09",
+    demo: true,
+  };
+  globalThis.fetch = async (url) => {
+    assert.equal(url, "/api/campaigns");
+    return Response.json([synthetic]);
+  };
+  assert.deepEqual(await campaigns(signal()), [synthetic]);
+  globalThis.fetch = async () => Response.json([]);
+  assert.deepEqual(await campaigns(signal()), []);
+  globalThis.fetch = async () => new Response(null, { status: 503 });
+  await assert.rejects(campaigns(signal()), { key: "networkFail" });
+  globalThis.fetch = async () => Response.json({ campaigns: [] });
+  await assert.rejects(campaigns(signal()), { key: "badResponse" });
+});
+
+test("resource recovery is bounded and excludes authentication and invalid data", async () => {
+  const { resourceRetryDelay } = await server.ssrLoadModule(
+    "/src/app/resourceRecovery.ts",
+  );
+  assert.deepEqual(
+    [0, 1, 2, 3].map((attempt) => resourceRetryDelay("networkFail", attempt)),
+    [1000, 3000, 10000, undefined],
+  );
+  for (const error of ["timeout", "offline"])
+    assert.equal(resourceRetryDelay(error, 0), 1000);
+  for (const error of [
+    "badResponse",
+    "accessDenied",
+    "rateLimit",
+    "notFound",
+    "invalidInput",
+  ])
+    assert.equal(resourceRetryDelay(error, 0), undefined);
 });

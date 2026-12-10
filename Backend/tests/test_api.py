@@ -2,7 +2,7 @@
 
 import json
 import time
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -50,7 +50,7 @@ def setup(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
     rate_limit.per_minute.reset()
     rate_limit.per_hour.reset()
-    data = make_approved_dataset(tmp_path, date.today().isoformat())
+    data = make_approved_dataset(tmp_path, datetime.now(UTC).date().isoformat())
     with use_repository(JSONRepository(data, include_pending=False)):
         yield
 
@@ -121,6 +121,13 @@ def test_screenshot_upload(client, monkeypatch):
     assert res.status_code == 202
     assert seen["image"] == png and seen["mime"] == "image/png"
     assert seen["note"] == "I already paid"
+
+
+def test_truncated_image_is_rejected_before_investigation(client):
+    response = client.post(
+        "/api/investigate", files={"image": ("x.png", b"\x89PNG\r\n\x1a\ninvalid", "image/png")}
+    )
+    assert response.status_code == 415
 
 
 @pytest.mark.parametrize(
@@ -298,6 +305,21 @@ def test_submission_is_stored_masked(client, monkeypatch):
     assert "Sensitive numbers were removed" in events  # the citizen is still told
 
 
+def test_service_hint_and_note_receive_the_same_input_sanitisation(client, monkeypatch):
+    mock_gemini(monkeypatch)
+    response = client.post(
+        "/api/investigate?wait=true",
+        data={"text": "Please check this message", "service_hint": "OTP 482913",
+              "citizen_note": "pay\u200bment"},
+    )
+    assert response.status_code == 202
+    stored = investigations.store.get(response.json()["id"])
+    assert "482913" not in stored.service_hint
+    assert "otp" in stored.masked
+    assert stored.citizen_note == "payment"
+    assert stored.hidden_characters is True
+
+
 def test_server_errors_are_not_leaked(client, monkeypatch):
     mock_gemini(monkeypatch)
 
@@ -309,6 +331,23 @@ def test_server_errors_are_not_leaked(client, monkeypatch):
     events = client.get(f"/api/investigations/{body['id']}/events").text
     assert "secret internal path" not in events
     assert "server error" in events
+
+
+async def test_failed_investigation_does_not_log_capability_id(monkeypatch, caplog):
+    from app.agents import orchestrator
+    from app.api.store import InvestigationStore
+
+    async def fail(*args, **kwargs):
+        raise RuntimeError("simulated failure")
+        yield  # make this an async generator like the workflow
+
+    monkeypatch.setattr(orchestrator, "investigate_stream", fail)
+    isolated = InvestigationStore()
+    inv = isolated.create(text="test", image=None, mime_type="image/png", mode="fast")
+    await isolated.execute(inv)
+    assert inv.status == "failed"
+    assert "investigation failed" in caplog.text
+    assert inv.id not in caplog.text
 
 
 # ---------- registry ----------

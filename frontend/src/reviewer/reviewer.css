@@ -9,6 +9,14 @@
 .reviewer-shell {
   padding-block: 2.5rem 4rem;
 }
+.demo-radar {
+  margin-block: var(--space-24);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.demo-radar .actions {
+  flex-wrap: wrap;
+}
 .review-overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -34,12 +42,13 @@
   font: 600 2rem var(--font-display);
   color: var(--text);
 }
-.review-locked {
-  max-width: 42rem;
+.review-login {
+  width: min(100%, 32rem);
+  margin-inline: auto;
   display: grid;
   gap: 1rem;
 }
-.review-locked p {
+.review-login p {
   margin: 0;
 }
 .review-queue > h2 {

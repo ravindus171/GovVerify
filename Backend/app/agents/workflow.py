@@ -42,7 +42,7 @@ from google.adk.agents.context import Context
 from google.adk.events.event import Event
 from google.adk.workflow import START, JoinNode, Workflow, node
 
-from app.agents.extractor import ExtractedClaims, basic_extract, extract_claims
+from app.agents.extractor import URL_RE, ExtractedClaims, basic_extract, extract_claims
 from app.agents.helper import explain, template_explanation
 from app.agents.investigator import explore_with_agent, open_questions
 from app.agents.llm import AIUnavailableError, inside_node, safe_error
@@ -184,6 +184,19 @@ def _merge_qr(extracted: ExtractedClaims, payloads: list[str]) -> ExtractedClaim
     return extracted.model_copy(update={"urls": urls, "method": method})
 
 
+def _correct_explicit_card_website(extracted: ExtractedClaims, source: str) -> ExtractedClaims:
+    """Keep a clearly stated card-entry website from being labelled a bank app."""
+    card_entry = re.search(
+        r"\b(?:enter|type|submit|provide|input)\s+(?:your\s+)?card\s+(?:details|information|number)\b",
+        source, re.IGNORECASE,
+    )
+    website = re.search(r"\b(?:website|webpage|web page|page|online)\b", source, re.IGNORECASE)
+    negated = re.search(r"\b(?:do not|don't|never|avoid|without)\b", source, re.IGNORECASE)
+    if card_entry and website and not negated:
+        return extracted.model_copy(update={"method": "card_on_website"})
+    return extracted
+
+
 @node(rerun_on_resume=True)
 async def reader(ctx: Context) -> None:
     msg = ctx.state["message"]
@@ -210,6 +223,10 @@ async def reader(ctx: Context) -> None:
         )
     if msg["qr"]:
         extracted = _merge_qr(extracted, msg["qr"])
+    source = f"{msg['text']} {extracted.screenshot_text if msg['image'] else ''}"
+    source_urls = [url.rstrip(".,;") for url in URL_RE.findall(source)]
+    extracted = extracted.model_copy(update={"urls": list(dict.fromkeys([*source_urls, *extracted.urls]))[:20]})
+    extracted = _correct_explicit_card_website(extracted, source)
     # Keep only tactics whose quote is really in the message (or in the screenshot's text).
     tactics = validate_tactics(
         extracted.manipulation, msg["text"], extracted.screenshot_text if msg["image"] else ""
@@ -228,7 +245,7 @@ async def reader(ctx: Context) -> None:
 
 def to_pipeline_claims(c: ExtractedClaims, service_hint: str = "") -> Claims:
     return Claims(
-        service_query=service_hint or c.service_query or c.institution_claimed or c.summary,
+        service_query=service_hint or c.service_query,
         method=c.method,
         urls=c.urls,
         summary=c.summary,
@@ -377,6 +394,17 @@ async def _use_findings(ctx: Context, found: list[dict[str, Any]]) -> list[str]:
     match = next(
         (r for r in found if r["tool"] == "lookup_service" and r["status"] == "matched"), None
     )
+    # An agent can call a lookup with an invented service name. A successful lookup
+    # only proves the name exists, not that it appeared in the citizen's message.
+    if match:
+        message = ctx.state["message"]
+        extracted = ctx.state["claims"]
+        source = " ".join((message.get("text", ""), extracted.get("screenshot_text", "")))
+        from app.tools.lookup import lookup_service
+
+        supported = lookup_service(source)
+        if supported.get("status") != "matched" or supported["service"]["id"] != match["service"]["id"]:
+            match = None
     if match and not have_service:
         claims = pipeline_claims(ctx.state)
         claims.service_query = match["service"]["name"]
