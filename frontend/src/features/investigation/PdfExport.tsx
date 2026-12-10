@@ -45,7 +45,7 @@ export function PdfExport({
         link = document.createElement("a");
       link.href = url;
       link.download =
-        "Sentriq-" +
+        "sentriq-" +
         session.id.replace(/[^a-zA-Z0-9_-]/g, "") +
         "-" +
         locale() +

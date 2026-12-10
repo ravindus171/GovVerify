@@ -1,4 +1,4 @@
-import ReactMarkdown from "react-markdown";
+import { SafeMarkdown } from "../../components/SafeMarkdown";
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -147,17 +147,17 @@ export function Results({
                 : "unverifiedExplain",
           )}
         </p>
-        {mainReason?.explanation && <p>{findingText(mainReason)}</p>}
+        {mainReason?.explanation && <SafeMarkdown>{findingText(mainReason)}</SafeMarkdown>}
         <small>{result.limitations[0] ? limitationText(result.limitations[0]) : t("legalLimitations")}</small>
       </section>
       <section className="primary-advice">
         <h2>{t("next")}</h2>
-        {result.actions[0] && <p>{result.actions[0]}</p>}
+        {result.actions[0] && <SafeMarkdown>{result.actions[0]}</SafeMarkdown>}
         {!result.actions.length && <p>{t("noSpecificActions")}</p>}
         {result.actions.length > 1 && (
           <ul>
             {result.actions.slice(1).map((v, i) => (
-              <li key={i}>{v}</li>
+              <li key={i}><SafeMarkdown>{v}</SafeMarkdown></li>
             ))}
           </ul>
         )}
@@ -200,29 +200,7 @@ export function Results({
       <section className="report-summary">
         <h2>{t("explanation")}</h2>
 
-        <div className="report-formatted">
-          <ReactMarkdown
-            skipHtml
-            allowedElements={[
-              "p",
-              "strong",
-              "em",
-              "ul",
-              "ol",
-              "li",
-              "h1",
-              "h2",
-              "h3",
-              "h4",
-              "blockquote",
-              "code",
-              "br",
-            ]}
-            unwrapDisallowed
-          >
-            {result.explanation || t("notAvailable")}
-          </ReactMarkdown>
-        </div>
+        <SafeMarkdown>{result.explanation || t("notAvailable")}</SafeMarkdown>
       </section>
       <section className="report-section">
         <h2>{t("findings")}</h2>
@@ -240,7 +218,7 @@ export function Results({
                 </span>
               </div>
               {f.claim && <small>{f.claim}</small>}
-              <p>{findingText(f)}</p>
+              <SafeMarkdown>{findingText(f)}</SafeMarkdown>
               <p className="muted">{f.limitations}</p>
               <References ids={f.evidence} sources={result.evidence} />
             </article>
@@ -370,7 +348,7 @@ export function Results({
               {result.technical.map((x, i) => (
                 <div className="source" key={i}>
                   <strong>{x.tool.replaceAll("_", " ")}</strong>
-                  <p>{x.summary}</p>
+                  <SafeMarkdown>{x.summary}</SafeMarkdown>
                   {!!x.details?.length && (
                     <dl className="spec">
                       {x.details.map((d, j) => (

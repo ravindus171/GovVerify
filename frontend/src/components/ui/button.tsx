@@ -6,9 +6,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "btn-primary border border-transparent bg-orange text-ink hover:brightness-95 motion-safe:active:scale-[0.99]",
-        outline: "btn-outline border border-line-strong bg-white text-ink hover:bg-cream",
-        ghost: "btn-ghost border border-transparent bg-transparent text-ink hover:bg-cream",
+        default: "btn-primary border border-transparent bg-orange text-ink",
+        outline: "btn-outline border border-line-strong bg-white text-ink",
+        ghost: "btn-ghost border border-transparent bg-transparent text-ink",
       },
       size: { default: "min-h-12 px-5", compact: "min-h-11 px-4" },
       loading: { true: "opacity-70", false: "" },
@@ -21,12 +21,18 @@ export function Button({
   variant,
   size,
   loading,
+  disabled,
   className,
   ...props
 }: ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Component = asChild ? Slot : "button";
   return (
-    <Component aria-busy={loading || undefined} className={buttonVariants({ variant, size, loading, className })} {...props} />
+    <Component
+      aria-busy={loading || undefined}
+      disabled={asChild ? undefined : disabled || loading || undefined}
+      className={buttonVariants({ variant, size, loading, className })}
+      {...props}
+    />
   );
 }

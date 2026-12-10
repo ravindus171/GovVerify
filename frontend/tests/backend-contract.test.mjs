@@ -1,6 +1,7 @@
 import { after, afterEach, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
+import { readFile } from "node:fs/promises";
 
 let server, api;
 const originalFetch = globalThis.fetch;
@@ -1257,4 +1258,50 @@ test("image validation rejects unsupported, oversized and unreadable files and r
     URL.createObjectURL = originalCreate;
     URL.revokeObjectURL = originalRevoke;
   }
+});
+
+test("AI Markdown renders formatting while keeping HTML, images and all URLs inert", async () => {
+  const { SafeMarkdown } = await server.ssrLoadModule('/src/components/SafeMarkdown.tsx');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const markdown = '# Heading\n\n**bold** and *italic* with `code`\n\n- First\n- Second\n\n1. One\n2. Two\n\n[scam](https://untrusted.example) <https://untrusted.example>\n\n[unsafe](javascript:alert)\n\n![image](https://untrusted.example/image)\n\n<script>alert(1)</script>\n<img src=x onerror=alert(1)>\n\nPartial **bold';
+  const html = renderToStaticMarkup(createElement(SafeMarkdown, { children: markdown }));
+  for (const element of ['h3', 'strong', 'em', 'code', 'ul', 'ol', 'li']) assert.ok(html.includes(`<${element}>`), element);
+  assert.doesNotMatch(html, /<(?:a|img|script)\b|href=|onerror=/i);
+  assert.match(html, /Partial \*\*bold/);
+  assert.match(html, /scam/);
+});
+
+test("a loading shared button is disabled and exposes its busy state", async () => {
+  const { Button } = await server.ssrLoadModule('/src/components/ui/button.tsx');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const html = renderToStaticMarkup(createElement(Button, { loading: true }, 'Working'));
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /disabled=""/);
+});
+
+test("report presentation corrects only the generated attachment sentence and classifies actual contacts", async () => {
+  const { prepareReportText, reportContactKind } = await server.ssrLoadModule('/src/features/investigation/reportPresentation.ts');
+  const sentence = 'I have attached a screenshot of the original message.';
+  const text = `GovVerify check result:\n${sentence}\nQuoted: ${sentence}\nSuspicious: https://untrusted.example`;
+  assert.equal(prepareReportText(text, 'I will attach relevant screenshots.'), `GovVerify check result:\nI will attach relevant screenshots.\nQuoted: ${sentence}\nSuspicious: https://untrusted.example`);
+  assert.equal(reportContactKind('report@example.test'), 'reportContactEmail');
+  assert.equal(reportContactKind('https://example.test/report'), 'reportContactWeb');
+  assert.equal(reportContactKind('+94 11 000 0000'), 'reportContactPhone');
+  assert.equal(reportContactKind('javascript:alert(1)'), 'reportContactOther');
+});
+
+test("all refined interface strings exist in every locale with lowercase product branding", async () => {
+  const changedKeys = ['attach', 'chooseFile', 'uploadHelper', 'reportIntro', 'reportDisclaimer', 'reporting', 'draftPreview', 'copy', 'share', 'indicators', 'indicatorHelp', 'indicatorSafety', 'indicatorDomain', 'indicatorUrl', 'indicatorSender', 'indicatorPhone', 'reportContactEmail', 'reportContactWeb', 'reportContactPhone', 'reportContactOther', 'reportAttachmentPending'];
+  const locales = await Promise.all(['en', 'si', 'ta'].map(async (lang) => JSON.parse(await readFile(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url), 'utf8'))));
+  for (const dictionary of locales) {
+    assert.deepEqual(Object.keys(dictionary).sort(), Object.keys(locales[0]).sort());
+    for (const key of changedKeys) assert.ok(dictionary[key]?.trim(), key);
+    for (const value of Object.values(dictionary)) assert.doesNotMatch(value, /\b(?:GovVerify|Sentriq|SENTRIQ)\b/);
+  }
+  for (const dictionary of locales.slice(1)) for (const key of changedKeys) assert.notEqual(dictionary[key], locales[0][key], key);
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<title>sentriq/);
+  assert.doesNotMatch(html, /\b(?:GovVerify|Sentriq|SENTRIQ)\b/);
 });
