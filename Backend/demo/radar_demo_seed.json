@@ -1,0 +1,752 @@
+{
+ "cases": [
+  {
+   "id": "case_51bd3c9dcb",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "traffic",
+   "hosts": [
+    "traffic-fines.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding a traffic fine.",
+   "source_key": "DEMO-TRAFFIC-01",
+   "demo": true
+  },
+  {
+   "id": "case_8eb0d2927c",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "govpay_general",
+   "hosts": [
+    "govpay-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding a government payment notice.",
+   "source_key": "DEMO-GOVPAY-01",
+   "demo": true
+  },
+  {
+   "id": "case_f1be94a8d3",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "passport",
+   "hosts": [
+    "passport-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding a passport application.",
+   "source_key": "DEMO-PASSPORT-01",
+   "demo": true
+  },
+  {
+   "id": "case_be7de987d4",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "clearance",
+   "hosts": [
+    "clearance-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding police clearance.",
+   "source_key": "DEMO-CLEARANCE-01",
+   "demo": true
+  },
+  {
+   "id": "case_5f7089a819",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "revenue",
+   "hosts": [
+    "licence-renewal.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link for revenue licence renewal.",
+   "source_key": "DEMO-REVENUE-01",
+   "demo": true
+  },
+  {
+   "id": "case_a9f2031957",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "electricity",
+   "hosts": [
+    "electricity-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding an electricity bill notice.",
+   "source_key": "DEMO-ELECTRICITY-01",
+   "demo": true
+  },
+  {
+   "id": "case_6b0bb61efb",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "water_bill",
+   "hosts": [
+    "water-payment.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the recipient to a link regarding a water bill.",
+   "source_key": "DEMO-WATER-01",
+   "demo": true
+  },
+  {
+   "id": "case_2bbfc89ed8",
+   "created_at": "2026-12-08T02:58:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "govpay_general",
+   "hosts": [
+    "benefit-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message directs the user to a website regarding government assistance.",
+   "source_key": "DEMO-BENEFITS-01",
+   "demo": true
+  },
+  {
+   "id": "case_0ed2267583",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "traffic",
+   "hosts": [
+    "traffic-fines.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message asks the recipient to click a link to pay a traffic fine.",
+   "source_key": "DEMO-TRAFFIC-02",
+   "demo": true
+  },
+  {
+   "id": "case_e5648667a3",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "govpay_general",
+   "hosts": [
+    "govpay-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A suspicious message claiming to be from GovPay asks for bank information via a link.",
+   "source_key": "DEMO-GOVPAY-02",
+   "demo": true
+  },
+  {
+   "id": "case_ba78cd7454",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "passport",
+   "hosts": [
+    "passport-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A message claiming to provide passports quickly and containing a link.",
+   "source_key": "DEMO-PASSPORT-02",
+   "demo": true
+  },
+  {
+   "id": "case_715443eeed",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "clearance",
+   "hosts": [
+    "clearance-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A message requesting money for a police clearance certificate via a link.",
+   "source_key": "DEMO-CLEARANCE-02",
+   "demo": true
+  },
+  {
+   "id": "case_3bd07996a1",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "revenue",
+   "hosts": [
+    "licence-renewal.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message requests money to renew a vehicle revenue licence via a link.",
+   "source_key": "DEMO-REVENUE-02",
+   "demo": true
+  },
+  {
+   "id": "case_a6b1bcd6c1",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "electricity",
+   "hosts": [
+    "electricity-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [
+    "threat"
+   ],
+   "summary": "The message demands payment under the threat of electricity disconnection and provides a link.",
+   "source_key": "DEMO-ELECTRICITY-02",
+   "demo": true
+  },
+  {
+   "id": "case_71853ceb0e",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "water_bill",
+   "hosts": [
+    "water-payment.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message contains a link to pay a water bill and asks the recipient to check it.",
+   "source_key": "DEMO-WATER-02",
+   "demo": true
+  },
+  {
+   "id": "case_029b9aad51",
+   "created_at": "2026-12-08T03:43:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "govpay_general",
+   "hosts": [
+    "benefit-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message asks the recipient to click a link to pay a registration fee to receive government aid.",
+   "source_key": "DEMO-BENEFITS-02",
+   "demo": true
+  },
+  {
+   "id": "case_131240b274",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "traffic",
+   "hosts": [
+    "traffic-fines.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message asks the recipient to pay a traffic fine by visiting a link.",
+   "source_key": "DEMO-TRAFFIC-03",
+   "demo": true
+  },
+  {
+   "id": "case_c40a0d243f",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "govpay_general",
+   "hosts": [
+    "govpay-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A suspicious message claiming to be from GovPay asks for bank details via a link.",
+   "source_key": "DEMO-GOVPAY-03",
+   "demo": true
+  },
+  {
+   "id": "case_8d1f3103d5",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "passport",
+   "hosts": [
+    "passport-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [
+    "urgency"
+   ],
+   "summary": "The message offers to quickly obtain a passport and provides a link to follow.",
+   "source_key": "DEMO-PASSPORT-03",
+   "demo": true
+  },
+  {
+   "id": "case_04a8b5b049",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "clearance",
+   "hosts": [
+    "clearance-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A suspicious message regarding a payment for a police clearance certificate, providing a link.",
+   "source_key": "DEMO-CLEARANCE-03",
+   "demo": true
+  },
+  {
+   "id": "case_58778faf55",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "revenue",
+   "hosts": [
+    "licence-renewal.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A suspicious message asking for payment to renew a vehicle revenue license via a link.",
+   "source_key": "DEMO-REVENUE-03",
+   "demo": true
+  },
+  {
+   "id": "case_9e9d5c6044",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "electricity",
+   "hosts": [
+    "electricity-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [
+    "threat"
+   ],
+   "summary": "The message claims electricity will be disconnected and asks to check a notice via a link.",
+   "source_key": "DEMO-ELECTRICITY-03",
+   "demo": true
+  },
+  {
+   "id": "case_5b0b345276",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "water_bill",
+   "hosts": [
+    "water-payment.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The citizen received a suspicious link to pay a water bill and wants it checked.",
+   "source_key": "DEMO-WATER-03",
+   "demo": true
+  },
+  {
+   "id": "case_086a12ee89",
+   "created_at": "2026-12-08T04:28:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "govpay_general",
+   "hosts": [
+    "benefit-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "Suspicious message asking for a registration fee to receive government assistance and providing a link.",
+   "source_key": "DEMO-BENEFITS-03",
+   "demo": true
+  },
+  {
+   "id": "case_73221d9c47",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "traffic",
+   "hosts": [
+    "traffic-fines.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The user received a suspicious message about a traffic fine containing a link and asks for it to be checked.",
+   "source_key": "DEMO-TRAFFIC-04",
+   "demo": true
+  },
+  {
+   "id": "case_08c8322d63",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "high_risk",
+   "service_id": "govpay_general",
+   "hosts": [
+    "govpay-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The user received a suspicious message regarding a government payment containing a link.",
+   "source_key": "DEMO-GOVPAY-04",
+   "demo": true
+  },
+  {
+   "id": "case_24be475c7d",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "passport",
+   "hosts": [
+    "passport-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message notifies the recipient about a passport application and provides a link to view a notice.",
+   "source_key": "DEMO-PASSPORT-04",
+   "demo": true
+  },
+  {
+   "id": "case_cca97f9bde",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "clearance",
+   "hosts": [
+    "clearance-service.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The user received a message regarding police clearance with a link to check a notice, but did not submit any details.",
+   "source_key": "DEMO-CLEARANCE-04",
+   "demo": true
+  },
+  {
+   "id": "case_0de6887b2a",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "revenue",
+   "hosts": [
+    "licence-renewal.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "A message about revenue licence renewal containing a link was received, and the user did not submit details.",
+   "source_key": "DEMO-REVENUE-04",
+   "demo": true
+  },
+  {
+   "id": "case_f28e464f0b",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "electricity",
+   "hosts": [
+    "electricity-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message claims to be about an electricity bill and provides a link to view a notice.",
+   "source_key": "DEMO-ELECTRICITY-04",
+   "demo": true
+  },
+  {
+   "id": "case_1289dd3b25",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "water_bill",
+   "hosts": [
+    "water-payment.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The citizen received a suspicious message regarding a water bill with a link to check.",
+   "source_key": "DEMO-WATER-04",
+   "demo": true
+  },
+  {
+   "id": "case_312b040c96",
+   "created_at": "2026-12-08T05:13:32.619291Z",
+   "outcome": "unverified",
+   "service_id": "govpay_general",
+   "hosts": [
+    "benefit-notice.example"
+   ],
+   "sender": "",
+   "phones": [],
+   "tactics": [],
+   "summary": "The message claims to be about government assistance and provides a link to view a benefit notice.",
+   "source_key": "DEMO-BENEFITS-04",
+   "demo": true
+  }
+ ],
+ "campaigns": [
+  {
+   "id": "camp_fbdb2b28",
+   "status": "pending",
+   "title": "Fake GovPay Payment Notice Scam",
+   "case_ids": [
+    "case_8eb0d2927c",
+    "case_e5648667a3",
+    "case_c40a0d243f",
+    "case_08c8322d63"
+   ],
+   "indicators": {
+    "hosts": [
+     "govpay-notice.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "govpay_general",
+   "tactics": [],
+   "warning": {
+    "en": "A scam message uses the fake link govpay-notice.example to impersonate GovPay and request bank details. Do not open the link; visit official government payment channels directly.",
+    "si": "govpay-notice.example නම් අoකනීය නොවන සබැඳියක් භාවිතා කරමින් රජයේ ගෙවීම් සේවා ලෙස පෙන්වා බැංකු විස්තර ඉල්ලා සිටින වංචනික පණිවිඩයකි. කරුණාකර සබැඳිය විවෘත නොකරන්න; නිල රාජ්‍ය ගෙවීම් ක්‍රම වෙත සෘජුව පිවිසෙන්න.",
+    "ta": "govpay-notice.example என்ற போலி இணைப்பைப் பயன்படுத்தி அரசாங்கக் கட்டணச் சேவை போல் நடித்து வங்கி விபரங்களைக் கேட்கும் ஏமாற்றுச் செய்தி இதுவாகும். தயவுசெய்து இணைப்பைத் திறக்க வேண்டாம்; அதிகாரப்பூர்வ அரசாங்கக் கட்டணச் சேவைகளை நேரடியாக அணுகவும்."
+   },
+   "reason": "Multiple reports share the same non-official host govpay-notice.example and identical GovPay phishing tactics.",
+   "created_at": "2026-12-08T06:03:43.381378Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_25c7af2a",
+   "status": "pending",
+   "title": "Fake Passport Service Scam",
+   "case_ids": [
+    "case_f1be94a8d3",
+    "case_ba78cd7454",
+    "case_8d1f3103d5",
+    "case_24be475c7d"
+   ],
+   "indicators": {
+    "hosts": [
+     "passport-service.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "passport",
+   "tactics": [
+    "urgency"
+   ],
+   "warning": {
+    "en": "Messages offering fast-tracked passports via links like passport-service.example are fraudulent. Do not click the link; use the official Department of Immigration and Emigration website instead.",
+    "si": "passport-service.example වැනි සබැඳි හරහා ගමන් බලපත්‍ර ඉක්මනින් ලබා දෙන බවට පැමිණෙන පණිවිඩ වංචනිකය. එම සබැඳිය ක්ලික් නොකරන්න; ඒ වෙනුවට ආගමන හා විගමන දෙපාර්තමේන්තුවේ නිල වෙබ් අඩවිය භාවිතා කරන්න.",
+    "ta": "passport-service.example போன்ற இணைப்புகள் மூலம் கடவுச்சீட்டுகளை விரைவாகப் பெற்றுத் தருவதாக வரும் குறுஞ்செய்திகள் மோசடியானவை. அந்த இணைப்பை அழுத்த வேண்டாம்; அதற்கு பதிலாக அதிகாரப்பூர்வ குடிவரவு மற்றும் குடியகல்வு திணைக்களத்தின் வலைத்தளத்தைப் பயன்படுத்தவும்."
+   },
+   "reason": "Multiple reports share the same non-official host offering fast-tracked passport services.",
+   "created_at": "2026-12-08T06:04:35.289528Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_6406fb03",
+   "status": "pending",
+   "title": "Fake Police Clearance Payment Scam",
+   "case_ids": [
+    "case_be7de987d4",
+    "case_715443eeed",
+    "case_04a8b5b049",
+    "case_cca97f9bde"
+   ],
+   "indicators": {
+    "hosts": [
+     "clearance-service.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "clearance",
+   "tactics": [],
+   "warning": {
+    "en": "A scam campaign uses fraudulent messages with the link clearance-service.example to request payments for police clearance certificates. Do not click links or make payments; access official police clearance services directly through verified government channels.",
+    "si": "පොලීස් මැලුම් සන්වැදන වෙස්වෙන් clearance-service.example ලීන්කය හරහා මුදල් යදීම් සඳහා වචනාටික සන්දේශ යවයි. ලීන්ක් වෙත ගමන් කිරීමෙන් හෝ මුදල් ගෙවීමෙන් වළකින්න; රජයේ නිල මාර්ග හරහා පමණක් පොලිස් නිෂ්කාශන සේවාවන් වෙත පිවිසෙන්න.",
+    "ta": "clearance-service.example என்ற இணைப்பைப் பயன்படுத்தி காவல்துறை அனுமதி சான்றிதழ்களுக்கு பணம் கோரும் போலிச் செய்திகள் பரப்பப்படுகின்றன. இணைப்புகளைக் கிளிக் செய்வதையோ பணம் செலுத்துவதையோ தவிர்க்கவும்; அதிகாரப்பூர்வ அரசு சேவைகளை நேரடியாகப் பயன்படுத்தவும்."
+   },
+   "reason": "Multiple reports share the same non-official host clearance-service.example and describe identical police clearance payment scams.",
+   "created_at": "2026-12-08T06:05:14.660873Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_0a81b36f",
+   "status": "pending",
+   "title": "Fake Vehicle Revenue License Renewal Scam",
+   "case_ids": [
+    "case_58778faf55",
+    "case_3bd07996a1",
+    "case_5f7089a819",
+    "case_0de6887b2a"
+   ],
+   "indicators": {
+    "hosts": [
+     "licence-renewal.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "revenue",
+   "tactics": [],
+   "warning": {
+    "en": "Messages claiming to be about vehicle revenue license renewal and directing you to licence-renewal.example are fraudulent. Do not click the link or make payments. Use official government portals instead.",
+    "si": "වාහන ආදායම් බලපත්‍ර අලුත් කිරීම සම්බන්ධයෙන් ලැබෙන සහ licence-renewal.example වෙත යොමු කරන පණිවිඩ වංචනික වේ. සබැඳිය ක්ලික් කිරීමෙන් හෝ ගෙවීම් කිරීමෙන් වළකින්න. නිල රාජ්‍ය ද්වාර භාවිතා කරන්න.",
+    "ta": "வாகன வருமான வரி உரிம নবീകരണം தொடர்பாக வந்து licence-renewal.example தளத்திற்கு வழிகாட்டும் குறுஞ்செய்திகள் மோசடியானவை. இணைப்பை கிளிக் செய்யவோ பணம் செலுத்தவோ வேண்டாம். அதிகாரப்பூர்வ அரசு வலைத்தளங்களைப் பயன்படுத்தவும்."
+   },
+   "reason": "Multiple reports share the same non-official host (licence-renewal.example) and describe a vehicle revenue license renewal scam.",
+   "created_at": "2026-12-08T06:06:07.795310Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_b6144513",
+   "status": "pending",
+   "title": "Fake Electricity Disconnection Notice Scam",
+   "case_ids": [
+    "case_a9f2031957",
+    "case_a6b1bcd6c1",
+    "case_9e9d5c6044",
+    "case_f28e464f0b"
+   ],
+   "indicators": {
+    "hosts": [
+     "electricity-notice.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "electricity",
+   "tactics": [
+    "threat"
+   ],
+   "warning": {
+    "en": "Messages claiming imminent electricity disconnection and directing you to links like electricity-notice.example are scams. Do not open these links. Check your electricity status through official utility channels or apps instead.",
+    "si": "ලීතිරිබලිච් සම්බන්ධත්වය වැචි වන බවට තර්ජනය කරමින් electricity-notice.example වන සැන්දැසි සම්බන්ධු වෙත යමොත්හුරන පොලිසි වනි පුලුනින් පවති. එම සම්බන්ධු වවත් විත් නොකර රස්මී වැචි රම්ම රස්මිත් රැලෙට පමිණෙන්න.",
+    "ta": "மීන්සාර් තුණ්පු තුණ්඿් செய்யப்படும் என்று கூறி electricity-notice.example க்கு அணைட்டும் செய்செத்திகள் எல்லாம் குற்றச்செயல்கள் ஆகும். இந்த இணைப்புகளைக் கலுவாடேர்கள்."
+   },
+   "reason": "Multiple reports share the same suspicious host (electricity-notice.example) and identical scam tactics involving fake electricity disconnection warnings.",
+   "created_at": "2026-12-08T06:06:59.528475Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_9bf17265",
+   "status": "pending",
+   "title": "Fake Water Bill Payment Scam",
+   "case_ids": [
+    "case_6b0bb61efb",
+    "case_71853ceb0e",
+    "case_5b0b345276",
+    "case_1289dd3b25"
+   ],
+   "indicators": {
+    "hosts": [
+     "water-payment.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "water_bill",
+   "tactics": [],
+   "warning": {
+    "en": "Fraudulent messages are circulating with links to water-payment.example regarding water bills. Do not click links or enter payment details on unverified websites. Access official payment portals directly.",
+    "si": "जल බില്ലු සම්බන්ධයෙන් water-payment.example වෙත සබැඳි සහිත වංචනික පණිවිඩ සංසරණය වේ. සබැඳි ක්ලික් කිරීමෙන් හෝ සත්‍යාපනය නොකළ වෙබ් අඩවිවල ගෙවීම් විස්තර ඇතුළත් කිරීමෙන් වළකින්න. නිල ගෙවීම් ද්වාර වෙත සෘජුව පිවිසෙන්න.",
+    "ta": "நீர் பில்கள் தொடர்பாக water-payment.example என்ற இணைப்புகளைக் கொண்ட மோசடிச் செய்திகள் பரவி வருகின்றன. இணைப்புகளைக் கிளிக் செய்வதையோ அல்லது சரிபார்க்கப்படாத இணையதளங்களில் கட்டண விவரங்களை உள்ளிடுவதையோ தவிர்க்கவும். அதிகாரப்பூர்வ கட்டண პோர்டல்களை நேரடியாக அணுகவும்."
+   },
+   "reason": "Multiple reports share the same non-official host water-payment.example and describe a water bill payment scam.",
+   "created_at": "2026-12-08T06:07:51.824470Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_061cfeae",
+   "status": "pending",
+   "title": "Fake Government Assistance Registration Scam",
+   "case_ids": [
+    "case_086a12ee89",
+    "case_2bbfc89ed8",
+    "case_029b9aad51",
+    "case_312b040c96"
+   ],
+   "indicators": {
+    "hosts": [
+     "benefit-notice.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "govpay_general",
+   "tactics": [],
+   "warning": {
+    "en": "A scam campaign is circulating messages about government assistance via 'benefit-notice.example', asking for a registration fee. Do not click links or make payments; instead, access official government portals directly.",
+    "si": "'benefit-notice.example' හරහා රnජ්‍ය ආධාර ලබා දෙන බව පවසමින් සහ ලියාපදිංචි ගාස්තුවක් ඉල්ලා වංචනික පණිවිඩයක් පැතිර යමින් පවතී. සබැඳි ක්ලික් කිරීමෙන් හෝ මුදල් ගෙවීමෙන් වළකින්න; ඒ වෙනුවට නිල රජයේ ද්වාර වෙත පිවිසෙන්න.",
+    "ta": "'benefit-notice.example' மூலம் அரசாங்க உதவி வழங்குவதாகக் கூறி, பதிவுக் கட்டணம் கோரும் மோசடிச் செய்தி பரவி வருகிறது. இணைப்புகளைக் கிளிக் செய்வதையோ அல்லது கட்டணம் செலுத்துவதையோ தவிர்க்கவும்; அதற்குப் பதிலாக அதிகாரப்பூர்வ அரசாங்க வலைத்தளங்களைப் பார்வையிடவும்."
+   },
+   "reason": "Multiple reports share the same non-official host 'benefit-notice.example' and describe requests for registration fees regarding government assistance.",
+   "created_at": "2026-12-08T06:09:17.324966Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": null,
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  },
+  {
+   "id": "camp_fff667f5",
+   "status": "approved",
+   "title": "Fake Traffic Fine Payment Scam",
+   "case_ids": [
+    "case_51bd3c9dcb",
+    "case_0ed2267583",
+    "case_131240b274",
+    "case_73221d9c47"
+   ],
+   "indicators": {
+    "hosts": [
+     "traffic-fines.example"
+    ],
+    "senders": [],
+    "phones": []
+   },
+   "service_id": "traffic",
+   "tactics": [],
+   "warning": {
+    "en": "A scam campaign is circulating messages about traffic fines with links to traffic-fines.example. Do not click links in messages; check official government portals directly.",
+    "si": "රථවාහන දඩ මුදල් සම්බන්ධයෙන් traffic-fines.example වෙත යොමු කරන ව්‍යාජ පණිවුඩ මාලාවක් සංසරණය වේ. පණිවුඩවල ඇති සබැඳි වෙත පිවිසීමෙන් වළකින්න; නිල රජයේ වෙබ් අඩවි හරහා පමණක් පරීක්ෂා කරන්න.",
+    "ta": "போக்குவரத்து அபராதங்கள் தொடர்பாக traffic-fines.example இணைப்பைக் கொண்ட போலியான செய்திகள் பரவி வருகின்றன. செய்திகளில் உள்ள இணைப்புகளை கிளிக் செய்வதைத் தவிர்க்கவும்; அதிகாரப்பூர்வ அரசாங்க வலைத்தளங்களை நேரடியாகப் பயன்படுத்தவும்."
+   },
+   "reason": "Multiple reports share the same non-official host and traffic fine scam narrative.",
+   "created_at": "2026-12-08T06:09:52.315595Z",
+   "first_reported_at": "2026-12-08T02:58:32.619291Z",
+   "reviewed_at": "2026-12-08T06:16:28.287578Z",
+   "review_note": "",
+   "demo": true,
+   "hidden": false
+  }
+ ]
+}

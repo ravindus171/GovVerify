@@ -287,6 +287,17 @@ def get_radar_store() -> RadarStore:
     return get_live_store()
 
 
+DEMO_SEED = Path(__file__).resolve().parents[2] / "demo" / "radar_demo_seed.json"
+
+
+def _start_from_seed(path: Path | None) -> None:
+    """Fresh server with no demo store yet (e.g. after a redeploy): start from the bundled
+    demo campaigns instead of an empty Radar."""
+    if path and not path.is_file() and DEMO_SEED.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(DEMO_SEED.read_bytes())
+
+
 def get_live_store() -> RadarStore:
     global _store
     if _store is None:
@@ -297,6 +308,7 @@ def get_live_store() -> RadarStore:
 def get_demo_store() -> RadarStore:
     global _demo_store
     if _demo_store is None:
+        _start_from_seed(settings.radar_demo_path)
         _demo_store = RadarStore(settings.radar_demo_path, demo=True)
     return _demo_store
 
