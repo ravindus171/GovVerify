@@ -107,7 +107,7 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/emergency" className="inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-semibold text-white no-underline max-[960px]:col-span-2 max-[960px]:row-start-2 max-[960px]:justify-self-end">
+        <Link to="/emergency" className="btn btn-outline inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong bg-transparent px-4 text-sm font-semibold text-white no-underline max-[960px]:col-span-2 max-[960px]:row-start-2 max-[960px]:justify-self-end">
           {t("emergencyTitle")}
         </Link>
         <div className="header-tools max-[960px]:col-start-2 max-[960px]:row-start-1">
@@ -187,7 +187,7 @@ export default function App() {
             : loc.pathname === "/about"
               ? "about"
               : "verify";
-    document.title = t(key) + " | Sentriq";
+    document.title = t(key) + " | sentriq";
   }, [loc.pathname, t]);
   return (
     <SessionContext.Provider value={{ active, setActive }}>

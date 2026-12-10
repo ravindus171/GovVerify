@@ -1,9 +1,10 @@
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, legacy, components, utilities, refinements;
 @import "tailwindcss";
 @import "./styles/tokens.css";
 @import "./styles/home.css" layer(legacy);
 @import "./styles/app.css" layer(legacy);
 @import "./styles/civic.css" layer(legacy);
+@import "./styles/interactions.css" layer(refinements);
 
 @custom-variant si (:where(html[lang="si"] &));
 @custom-variant ta (:where(html[lang="ta"] &));

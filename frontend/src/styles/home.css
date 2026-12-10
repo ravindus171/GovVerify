@@ -231,7 +231,7 @@ input:is([type="radio"], [type="checkbox"]) {
   color: var(--muted);
   min-height: 44px;
 }
-.composer-help button:hover {
+.composer-help button:hover:not(:disabled) {
   text-decoration: underline;
 }
 .trust-band {

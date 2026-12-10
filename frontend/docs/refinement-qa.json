@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-10",
+  "scope": "Final targeted frontend refinement. No backend, API, authentication, deployment configuration or campaign records changed. No campaigns seeded, deleted or approved. No commit or push.",
+  "changes": {
+    "branding": "Lowercase sentriq in frontend locale values, accessible logo names, browser titles, metadata, SVG title and PDF download filename. Internal identifiers and external organization names retained.",
+    "interaction_system": "Shared interactions.css with 200ms button/card/arrow/navigation/disclosure feedback, visible keyboard focus, reduced-motion rules and a final CSS layer retained by Tailwind. Removed legacy brightness/disabled hover conflicts. Loading shared buttons are disabled.",
+    "composer": "Localized image upload label and 13px italic helper, 8px gap, independent upload/submit groups, desktop alignment and mobile stacking. Message remains optional for image-only input. Validation and QR processing unchanged.",
+    "markdown": "Existing react-markdown extracted to SafeMarkdown for follow-up answers, result explanations, findings, action prose and technical summaries. Raw HTML/images excluded; all generated URLs remain inert. Fixed conversation strong selector so bold answer text is inline.",
+    "report_drawer": "Initial generation, loading/error/retry, no redundant Create action, preserved edits across drawer reopening and locale changes, structured actual recipients, editable subject and tall message, localized introduction/disclaimer and copy/share labels. Backend note remains available in Details. Known standalone attachment claim is corrected before user edits.",
+    "campaign_indicators": "Existing typed indicator arrays rendered with labels/icons, inert wrapping values, explanation and safety reminder. Counts, warning tabs, review data and sample disclosures retained."
+  },
+  "automated": {
+    "regressions": "38 tests passed, including Markdown safety/formatting, loading button state, report presentation, contact labels and locale parity/branding, plus existing investigation/API/PDF/reviewer/upload contracts.",
+    "typecheck": "passed",
+    "lint": "passed",
+    "citizen_build": "passed",
+    "reviewer_build": "passed",
+    "demo_build": "passed",
+    "warnings": "Existing Rollup Zod comment-annotation warnings and citizen/demo PDF static/dynamic-import warning remain non-blocking."
+  },
+  "browser": {
+    "method": "Available browser Playwright/AX controls and screenshots. Production /verify plus isolated tests/refinement-qa.html mounting production Assistance and CampaignDetails with clearly labeled synthetic fixtures and no API submissions.",
+    "widths": [1440, 390],
+    "languages": ["en", "si", "ta"],
+    "report": "Verified automatic generation, visible loading, forced failure and successful retry, no Create action, recipient labels, attachment wording, edited subject/body survive close/reopen with unchanged generation count, clipboard text/feedback, language switching without regeneration, Escape/close and restored trigger focus, scrolling and no horizontal overflow.",
+    "markdown": "Verified bold, italic, headings, inline code, ordered/unordered lists and partially formed Markdown. HTML/script/image payloads did not render, zero actionable links, long untrusted URL wrapped at mobile width.",
+    "indicators": "Expanded disclosure exposed actual domain/URL/sender/phone fixture values with localized labels, no actionable links and no mobile overflow. Sample notice and related-report count retained.",
+    "composer": "All three languages at desktop/mobile: aligned desktop actions, helper stays before submit group, exact 8px helper gap and 13px text, natural multilingual wrapping, mobile stacking, no page overflow, message.required=false.",
+    "interactions": "Keyboard focus on primary action confirmed orange background transition, translateY(-2px), arrow translateX(3px) and solid focus outline. Footer navigation computed text-decoration:none. Temporary viewport overrides reset.",
+    "external_actions": "No real report sent. Native share-sheet completion/cancellation was not exercised; existing navigator.share flow and clipboard fallback retained. Earlier live-provider verdict checks were not repeated; this pass uses existing contract regressions to avoid creating records."
+  },
+  "remaining_limitations": [
+    {
+      "issue": "Backend-generated legacy branding",
+      "sources": ["backend/app/api/report.py:68", "backend/app/api/report.py:83", "backend/app/api/report.py:86", "backend/app/agents/helper.py:20", "backend/app/agents/helper.py:41", "backend/app/engine/rules.py:183", "backend/app/engine/rules.py:537", "backend/app/tools/campaigns.py:31"],
+      "handling": "Backend files and untrusted/user-provided prose were not rewritten. Report body and source note may still say GovVerify."
+    },
+    {
+      "issue": "Backend attachment claim",
+      "source": "backend/app/api/report.py:75",
+      "handling": "The generated standalone sentence claiming an already attached screenshot is changed only at initial frontend presentation to a future attachment statement in the returned draft language. Subsequent user edits are preserved. Backend source still needs correction."
+    },
+    {
+      "issue": "Native-speaker review",
+      "locales": ["si", "ta"],
+      "critical_keys": ["reportIntro", "reportDisclaimer", "reportAttachmentPending", "indicatorHelp", "indicatorSafety", "indicatorDomain", "indicatorUrl", "indicatorSender", "indicatorPhone"],
+      "handling": "Translations supplied and rendered successfully; native-speaker linguistic validation remains required, especially safety instructions and reporting responsibilities. Existing draft-translation disclosure retained."
+    },
+    {
+      "issue": "Dark theme unavailable",
+      "source": "src/styles/tokens.css sets color-scheme:light; no theme switch or dark palette exists",
+      "handling": "No unrelated dark theme added. Shared interactions use existing semantic tokens and honor reduced motion."
+    }
+  ]
+}

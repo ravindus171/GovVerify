@@ -10,5 +10,5 @@ export function Brand({ tone = "dark", linked = true }: { tone?: "light" | "dark
       <span>sentriq</span>
     </>
   );
-  return linked ? <Link to="/" className="brand" aria-label="Sentriq">{mark}</Link> : <span className="brand" aria-label="Sentriq">{mark}</span>;
+  return linked ? <Link to="/" className="brand" aria-label="sentriq">{mark}</Link> : <span className="brand" aria-label="sentriq">{mark}</span>;
 }

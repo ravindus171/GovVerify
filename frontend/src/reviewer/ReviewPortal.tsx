@@ -6,6 +6,8 @@ import {
   Clock3,
   CircleCheck,
   CircleX,
+  Globe2,
+  ChevronDown,
 } from "lucide-react";
 import { reviews, type Review } from "../api/campaigns";
 import { CampaignQueue } from "./CampaignQueue";
@@ -206,7 +208,7 @@ export default function ReviewPortal() {
     );
   }, [authRetry]);
   useEffect(() => {
-    document.title = t("campaignReview") + " | Sentriq";
+    document.title = t("campaignReview") + " | sentriq";
   }, [t]);
   function clearAccess() {
     recordVersion.current++;
@@ -266,17 +268,31 @@ export default function ReviewPortal() {
         <div className="header-inner reviewer-header">
           <Brand linked={false} tone="light" />
           <span className="reviewer-purpose">{t("reviewPortal")}</span>
-          <label className="language">
-            <select
-              aria-label={t("language")}
-              value={i18n.language}
-              onChange={(e) => void i18n.changeLanguage(e.target.value)}
-            >
-              <option value="en">English</option>
-              <option value="si">සිංහල</option>
-              <option value="ta">தமிழ்</option>
-            </select>
-          </label>
+          <div className="reviewer-header-actions">
+            <label className="language">
+              <Globe2 size={16} aria-hidden="true" />
+              <select
+                aria-label={t("language")}
+                value={i18n.language}
+                onChange={(e) => void i18n.changeLanguage(e.target.value)}
+              >
+                <option value="en">English</option>
+                <option value="si">සිංහල</option>
+                <option value="ta">தமிழ்</option>
+              </select>
+              <ChevronDown size={13} aria-hidden="true" />
+            </label>
+            {(access || auth?.currentUser) && (
+              <Button
+                size="compact"
+                className="reviewer-signout"
+                disabled={signingOut}
+                onClick={() => setConfirmSignOut(true)}
+              >
+                {t("reviewRelease")}
+              </Button>
+            )}
+          </div>
         </div>
       </header>
       <main className="shell reviewer-shell" id="review-content">
@@ -294,13 +310,7 @@ export default function ReviewPortal() {
                 }
               />
             )}
-            {auth?.currentUser ? (
-              <Button variant="outline" onClick={() => setConfirmSignOut(true)}>
-                {t("reviewRelease")}
-              </Button>
-            ) : (
-              <ReviewerLogin />
-            )}
+            {!auth?.currentUser && <ReviewerLogin />}
           </>
         ) : (
           <>
@@ -321,12 +331,6 @@ export default function ReviewPortal() {
                 >
                   <RefreshCw size={16} />
                   {t("reviewRefresh")}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setConfirmSignOut(true)}
-                >
-                  {t("reviewRelease")}
                 </Button>
               </div>
             </header>

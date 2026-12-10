@@ -11,6 +11,11 @@ import "../styles.css";
 import "./reviewer.css";
 import ReviewPortal from "./ReviewPortal";
 
+document.title = "sentriq | Scam Campaign Review";
+document
+  .querySelector('meta[name="description"]')
+  ?.setAttribute("content", "Restricted Scam Campaign Radar review workspace.");
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ReviewPortal />

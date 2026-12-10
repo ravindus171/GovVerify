@@ -6,7 +6,7 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ImagePlus, RotateCcw, Undo2, Upload, X } from "lucide-react";
+import { ImagePlus, Info, RotateCcw, Undo2, Upload, X } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { ErrorBox, Disclosure } from "../../components/common";
 import { Overlay } from "../../components/Overlay";
@@ -223,6 +223,7 @@ export function ImageEditor({
             <strong>{t(decoding ? "fileBusy" : "attach")}</strong>
             <small>{t("fileTypes", { size: imageMB })}</small>
           </button>
+          <p className="upload-helper"><Info size={15} aria-hidden="true" /><span>{t("uploadHelper")}</span></p>
         </>
       ) : (
         <>
