@@ -1,6 +1,6 @@
 """AI layer tests. Gemini is mocked, so these use no quota."""
 
-from datetime import date
+from datetime import UTC, datetime
 
 import pytest
 
@@ -21,7 +21,7 @@ def reviewed_registry(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "dev_use_pending_records", False)
     monkeypatch.setattr(settings, "web_risk_api_key", "")
     monkeypatch.setattr(settings, "allow_no_ai_fallback", False)
-    data = make_approved_dataset(tmp_path, date.today().isoformat())
+    data = make_approved_dataset(tmp_path, datetime.now(UTC).date().isoformat())
     with use_repository(JSONRepository(data, include_pending=False)):
         yield
 

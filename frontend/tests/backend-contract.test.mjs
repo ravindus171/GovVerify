@@ -1089,6 +1089,28 @@ test("reviewer session restoration requires backend authorization and cannot sur
   assert.equal(stopped, true);
 });
 
+test("Firebase sign-in errors distinguish credentials, service and configuration failures", async () => {
+  const { reviewerSignInError } = await server.ssrLoadModule("/src/reviewer/authErrors.ts");
+  const cases = {
+    "auth/invalid-credential": "reviewCredentialsFailed",
+    "auth/wrong-password": "reviewCredentialsFailed",
+    "auth/user-not-found": "reviewCredentialsFailed",
+    "auth/network-request-failed": "reviewAuthNetwork",
+    "auth/too-many-requests": "reviewAuthRateLimit",
+    "auth/invalid-api-key": "reviewAuthConfig",
+    "auth/operation-not-allowed": "reviewAuthConfig",
+    "auth/user-disabled": "reviewUserDisabled",
+  };
+  for (const [code, expected] of Object.entries(cases))
+    assert.equal(reviewerSignInError({ code }), expected);
+  assert.equal(reviewerSignInError(new Error("private provider details")), "reviewSignInFailed");
+  for (const lang of ["en", "si", "ta"]) {
+    const { default: labels } = await server.ssrLoadModule(`/src/i18n/locales/${lang}.json`);
+    for (const key of new Set([...Object.values(cases), "reviewSignInFailed"]))
+      assert.ok(labels[key], `${lang} missing ${key}`);
+  }
+});
+
 test("public campaigns retain synthetic warnings and distinguish empty data from API failure", async () => {
   const { campaigns } = await server.ssrLoadModule("/src/api/campaigns.ts");
   const synthetic = {

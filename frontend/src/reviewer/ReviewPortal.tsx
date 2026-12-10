@@ -5,21 +5,23 @@ import { reviews, type Review } from "../api/campaigns";
 import { CampaignQueue } from "./CampaignQueue";
 import { ErrorBox, Loading, errorKey } from "../components/common";
 import { Button } from "../components/ui/button";
-import { Overlay } from "../components/Overlay";
 import { DemoRadar } from "./DemoRadar";
-import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type Auth } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  type Auth,
+} from "firebase/auth";
 import { reviewerAuth } from "./firebase";
 import type { ReviewerToken } from "../api/transport";
 import { ApiError } from "../domain/models";
 import { watchReviewerSession } from "./session";
+import { reviewerSignInError } from "./authErrors";
 
 type Access = { token: ReviewerToken; records: Review[] };
 const auth = reviewerAuth();
-function AccessDialog({
-  onClose,
-}: {
-  onClose: () => void;
-}) {
+function ReviewerLogin() {
   const { t } = useTranslation();
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
@@ -34,10 +36,9 @@ function AccessDialog({
     try {
       await signInWithEmailAndPassword(auth as Auth, email.trim(), password);
       setPassword("");
-      onClose();
-    } catch {
+    } catch (e) {
       setPassword("");
-      setError("reviewSignInFailed");
+      setError(reviewerSignInError(e));
     } finally {
       setBusy(false);
     }
@@ -52,17 +53,24 @@ function AccessDialog({
       setResetSent(true);
     } catch (e) {
       // Keep the response indistinguishable when email enumeration protection is off.
-      if (typeof e === "object" && e !== null && "code" in e && e.code === "auth/user-not-found") setResetSent(true);
+      if (
+        typeof e === "object" &&
+        e !== null &&
+        "code" in e &&
+        e.code === "auth/user-not-found"
+      )
+        setResetSent(true);
       else setError("reviewResetFailed");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Overlay
-      title={t("reviewAccess")}
-      onClose={onClose}
+    <section
+      className="panel review-login"
+      aria-labelledby="review-login-title"
     >
+      <h1 id="review-login-title">{t("reviewSignIn")}</h1>
       <p>{t("reviewAccessHelp")}</p>
       <form
         className="review-access"
@@ -81,25 +89,45 @@ function AccessDialog({
             spellCheck={false}
             disabled={busy}
             required
-            onChange={(e) => { setEmail(e.target.value); setResetSent(false); }}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setResetSent(false);
+              setError("");
+            }}
           />
         </label>
-        <label>{t("reviewPassword")}<input type="password" value={password} autoComplete="current-password" disabled={busy} required onChange={(e) => setPassword(e.target.value)} /></label>
+        <label>
+          {t("reviewPassword")}
+          <input
+            type="password"
+            value={password}
+            autoComplete="current-password"
+            disabled={busy}
+            required
+            onChange={(e) => { setPassword(e.target.value); setError(""); }}
+          />
+        </label>
         {error && <ErrorBox code={error} />}
         {!auth && <ErrorBox code="reviewAuthConfig" />}
         {resetSent && <p role="status">{t("reviewResetSent")}</p>}
         <Button disabled={busy || !auth || !email.trim() || !password}>
           {t(busy ? "loading" : "reviewSignIn")}
         </Button>
-        <Button type="button" variant="outline" disabled={busy || !auth || !email.trim()} onClick={() => void resetPassword()}>{t("reviewReset")}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || !auth || !email.trim()}
+          onClick={() => void resetPassword()}
+        >
+          {t("reviewReset")}
+        </Button>
       </form>
-    </Overlay>
+    </section>
   );
 }
 export default function ReviewPortal() {
   const { t, i18n } = useTranslation();
   const [access, setAccess] = useState<Access | null>(null),
-    [dialog, setDialog] = useState(false),
     [restoring, setRestoring] = useState(!!auth),
     [authRetry, setAuthRetry] = useState(0),
     [tab, setTab] = useState<Review["status"]>("pending");
@@ -111,29 +139,56 @@ export default function ReviewPortal() {
   useEffect(() => {
     if (!auth) return;
     const activeAuth = auth;
+    const clearProtectedState = () => {
+      recordVersion.current++;
+      request.current?.abort();
+      request.current = null;
+      setBusy(false);
+      setAccess(null);
+    };
     return watchReviewerSession(
       (onChange) => onAuthStateChanged(activeAuth, onChange),
       (_user, token) => reviews(token, undefined, new AbortController().signal),
       {
-        loading: () => setRestoring(true),
-        signedOut: () => { setAccess(null); setRestoring(false); },
+        loading: () => {
+          clearProtectedState();
+          setRestoring(true);
+        },
+        signedOut: () => {
+          clearProtectedState();
+          setRestoring(false);
+        },
         authorized: (token, records) => {
-          setAccess({ token, records }); setError(""); setDialog(false); setRestoring(false);
+          setAccess({ token, records });
+          setError("");
+          setRestoring(false);
         },
         failed: (e) => {
-          setAccess(null); setError(errorKey(e)); setRestoring(false);
+          setAccess(null);
+          setError(errorKey(e));
+          setRestoring(false);
           if (errorKey(e) === "accessDenied") void signOut(activeAuth);
         },
       },
-      (user): ReviewerToken => async () => {
-        try { return await user.getIdToken(); }
-        catch (e) {
-          if (typeof e === "object" && e !== null && "code" in e &&
-              ["auth/user-disabled", "auth/user-token-expired", "auth/invalid-user-token"].includes(String(e.code)))
-            throw new ApiError("accessDenied");
-          throw e;
-        }
-      },
+      (user): ReviewerToken =>
+        async () => {
+          try {
+            return await user.getIdToken();
+          } catch (e) {
+            if (
+              typeof e === "object" &&
+              e !== null &&
+              "code" in e &&
+              [
+                "auth/user-disabled",
+                "auth/user-token-expired",
+                "auth/invalid-user-token",
+              ].includes(String(e.code))
+            )
+              throw new ApiError("accessDenied");
+            throw e;
+          }
+        },
     );
   }, [authRetry]);
   useEffect(() => {
@@ -150,7 +205,6 @@ export default function ReviewPortal() {
   function unauthorized() {
     release();
     setError("accessDenied");
-    setDialog(true);
   }
   async function refresh() {
     if (!access || request.current) return;
@@ -199,18 +253,40 @@ export default function ReviewPortal() {
         </div>
       </header>
       <main className="shell reviewer-shell" id="review-content">
-        <header className="page-heading">
-          <div>
-            <span className="section-kicker">
-              <LockKeyhole size={17} />
-              {t("restricted")}
-            </span>
-            <h1>{t("campaignReview")}</h1>
-            <p>{t("reviewIntro")}</p>
-          </div>
-          <div className="actions">
-            {access ? (
-              <>
+        {restoring ? (
+          <Loading />
+        ) : !access ? (
+          <>
+            {error && (
+              <ErrorBox
+                code={error}
+                retry={
+                  auth?.currentUser
+                    ? () => setAuthRetry((n) => n + 1)
+                    : undefined
+                }
+              />
+            )}
+            {auth?.currentUser ? (
+              <Button variant="outline" onClick={release}>
+                {t("reviewRelease")}
+              </Button>
+            ) : (
+              <ReviewerLogin />
+            )}
+          </>
+        ) : (
+          <>
+            <header className="page-heading">
+              <div>
+                <span className="section-kicker">
+                  <LockKeyhole size={17} />
+                  {t("restricted")}
+                </span>
+                <h1>{t("campaignReview")}</h1>
+                <p>{t("reviewIntro")}</p>
+              </div>
+              <div className="actions">
                 <Button
                   variant="outline"
                   disabled={busy}
@@ -222,81 +298,65 @@ export default function ReviewPortal() {
                 <Button variant="outline" onClick={release}>
                   {t("reviewRelease")}
                 </Button>
-              </>
-            ) : (
-              <Button disabled={restoring} onClick={() => setDialog(true)}>
-                {t("reviewAccess")}
-              </Button>
-            )}
-          </div>
-        </header>
-        {restoring && <Loading />}
-        {error && (
-          <ErrorBox
-            code={error}
-            retry={access ? () => void refresh() : auth?.currentUser ? () => setAuthRetry((n) => n + 1) : undefined}
-          />
-        )}
-        {access && <DemoRadar token={access.token} onChanged={() => void refresh()} onUnauthorized={unauthorized} />}
-        <section className="review-overview" aria-label={t("reviewOverview")}>
-          {(["pending", "approved", "rejected"] as const).map((status) => (
-            <button
-              className="panel"
-              key={status}
-              disabled={!access}
-              aria-pressed={!!access && tab === status}
-              onClick={() => setTab(status)}
-            >
-              <span>
-                {t(status)}
-              </span>
-              <strong>
-                {access
-                  ? access.records.filter((c) => c.status === status).length
-                  : "—"}
-              </strong>
-            </button>
-          ))}
-        </section>
-        {!access ? (
-          <section className="panel review-locked">
-            <LockKeyhole size={28} />
-            <h2>{t("reviewAccessRequired")}</h2>
-            <p>{t("reviewAccessHelp")}</p>
-          </section>
-        ) : (
-          <section className="panel review-queue" aria-busy={busy}>
-            <h2>
-              {t(
-                tab === "approved"
-                  ? "approved"
-                  : tab === "pending"
-                    ? "reviewPending"
-                    : "rejected",
-              )}
-            </h2>
-            {busy && <Loading />}
-            <CampaignQueue
+              </div>
+            </header>
+            {error && <ErrorBox code={error} retry={() => void refresh()} />}
+            <DemoRadar
               token={access.token}
-              records={access.records}
-              tab={tab}
-              onRefresh={() => void refresh()}
+              onChanged={() => void refresh()}
               onUnauthorized={unauthorized}
-              onDecision={(record) => {
-                recordVersion.current++;
-                setAccess((current) =>
-                  current
-                    ? {
-                        ...current,
-                        records: current.records.map((c) =>
-                          c.id === record.id ? record : c,
-                        ),
-                      }
-                    : null,
-                );
-              }}
             />
-          </section>
+            <section
+              className="review-overview"
+              aria-label={t("reviewOverview")}
+            >
+              {(["pending", "approved", "rejected"] as const).map((status) => (
+                <button
+                  className="panel"
+                  key={status}
+                  aria-pressed={tab === status}
+                  onClick={() => setTab(status)}
+                >
+                  <span>{t(status)}</span>
+                  <strong>
+                    {access.records.filter((c) => c.status === status).length}
+                  </strong>
+                </button>
+              ))}
+            </section>
+            <section className="panel review-queue" aria-busy={busy}>
+              <h2>
+                {t(
+                  tab === "approved"
+                    ? "approved"
+                    : tab === "pending"
+                      ? "reviewPending"
+                      : "rejected",
+                )}
+              </h2>
+              {busy && <Loading />}
+              <CampaignQueue
+                token={access.token}
+                records={access.records}
+                tab={tab}
+                onRefresh={() => void refresh()}
+                onUnauthorized={unauthorized}
+                onDecision={(record) => {
+                  recordVersion.current++;
+                  setAccess((current) =>
+                    current
+                      ? {
+                          ...current,
+                          records: current.records.map((c) =>
+                            c.id === record.id ? record : c,
+                          ),
+                        }
+                      : null,
+                  );
+                }}
+              />
+            </section>
+          </>
         )}
       </main>
       <footer className="civic-footer">
@@ -306,7 +366,6 @@ export default function ReviewPortal() {
           <small>{t("footerIndependence")}</small>
         </div>
       </footer>
-      {dialog && <AccessDialog onClose={() => setDialog(false)} />}
     </>
   );
 }

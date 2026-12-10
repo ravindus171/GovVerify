@@ -138,7 +138,9 @@ async def start_investigation(
         raise HTTPException(422, "Send the message text, a screenshot, or both.")
 
     # Store only the masked text (no OTP, card or NIC numbers), never the raw submission.
-    cleaned, note = clean_text(text), clean_text(citizen_note.strip())
+    cleaned, note, hint = (
+        clean_text(text), clean_text(citizen_note.strip()), clean_text(service_hint.strip())
+    )
     image_digest = hashlib.sha256(data or b"").hexdigest()
     normalised_text = " ".join(unicodedata.normalize("NFKC", cleaned.text).casefold().split())
     client = client_key(request)
@@ -154,10 +156,10 @@ async def start_investigation(
         mime_type=mime,
         mode=mode,
         citizen_note=note.text,
-        service_hint=service_hint.strip(),
+        service_hint=hint.text,
         language=language,
-        masked=sorted(set(cleaned.masked + note.masked)),
-        hidden_characters=cleaned.hidden_characters,
+        masked=sorted(set(cleaned.masked + note.masked + hint.masked)),
+        hidden_characters=(cleaned.hidden_characters or note.hidden_characters or hint.hidden_characters),
         source_key=digest,
         reporter_key=reporter_key,
     )
@@ -233,9 +235,12 @@ async def clarify(
     if inv.status != "needs_clarification":
         raise HTTPException(409, "The investigation is not awaiting clarification.")
     asked = next((e for e in reversed(inv.events) if e["type"] == "clarification_needed" and e["run"] == inv.run), {})
-    answer = clean_text(body.answer.strip()).text
+    cleaned_answer = clean_text(body.answer.strip())
+    answer = cleaned_answer.text
     if not answer:
         raise HTTPException(422, "The clarification answer must not be empty.")
+    inv.masked = sorted(set(inv.masked + cleaned_answer.masked))
+    inv.hidden_characters = inv.hidden_characters or cleaned_answer.hidden_characters
     if asked.get("field") == "sender":
         note = f"Sender shown on the message: {answer}"
         inv.citizen_note = f"{inv.citizen_note}\n{note}".strip()

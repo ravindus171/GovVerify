@@ -42,12 +42,13 @@
   font: 600 2rem var(--font-display);
   color: var(--text);
 }
-.review-locked {
-  max-width: 42rem;
+.review-login {
+  width: min(100%, 32rem);
+  margin-inline: auto;
   display: grid;
   gap: 1rem;
 }
-.review-locked p {
+.review-login p {
   margin: 0;
 }
 .review-queue > h2 {

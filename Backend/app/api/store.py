@@ -103,7 +103,7 @@ class InvestigationStore:
                     inv.result = event["result"]
                 inv.add_event(event)
         except Exception:  # never leave a run stuck in "running"
-            log.exception("investigation %s failed", inv.id)
+            log.exception("investigation failed")
             inv.error = "The check could not be completed because of a server error."
             inv.add_event({"type": "error", "step": "server", "message": inv.error})
             inv.add_event({"type": "done", "result": None})
@@ -122,7 +122,7 @@ class InvestigationStore:
                 )
                 inv.radar_case = case.id if case else ""
             except Exception:
-                log.exception("could not schedule radar for investigation %s", inv.id)
+                log.exception("could not schedule radar for investigation")
 
 
 store = InvestigationStore()
