@@ -64,19 +64,35 @@ frontend/   React app (citizen site) and the separate reviewer portal
 
 You'll need Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+ and a [Gemini API key](https://aistudio.google.com/apikey).
 
+Sentriq consists of a FastAPI backend and two separate frontend portals: the citizen portal and the authorised reviewer portal.
+
+### 1. Backend (Terminal 1)
+
 ```bash
-# backend
 cd Backend
 uv sync
-cp .env.example .env          # then put your GOOGLE_API_KEY in it
+cp .env.example .env
+# Configure GOOGLE_API_KEY and other required environment variables in .env
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
+### 2. Citizen Portal (Terminal 2)
+
 ```bash
-# frontend, in a second terminal
 cd frontend
 npm ci --ignore-scripts
-npm run dev                   # http://localhost:5173
+npm run dev
+```
+
+### 3. Reviewer Portal (Terminal 3)
+
+```bash
+cd frontend
+npm run dev:reviewer
+```
+
+Both frontend portals share the same dependencies, so `npm ci` only needs to be executed once.
+
 ```
 
 The reviewer portal runs separately (`npm run dev:reviewer`, port 5174) and needs Firebase. See `Backend/FIREBASE_REVIEWER_SETUP.md`.
