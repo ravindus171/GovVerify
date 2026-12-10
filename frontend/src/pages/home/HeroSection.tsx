@@ -2,11 +2,12 @@ import { useTranslation } from "react-i18next";
 import {
   Globe2,
   BookOpenCheck,
-  ShieldCheck,
-  CircleHelp,
+  CircleCheck,
   ScanLine,
 } from "lucide-react";
 import { VerificationComposer } from "../../features/input/VerificationComposer";
+import heroImage from "../../assets/images/checking-together.webp";
+import { Link } from "react-router-dom";
 
 export function HeroSection() {
   const { t } = useTranslation();
@@ -23,26 +24,17 @@ export function HeroSection() {
               {t("hero1")} <em>{t("hero2")}</em>
             </h1>
             <p>{t("heroBody")}</p>
-            <VerificationComposer />
+            <VerificationComposer variant="compact" />
+            <Link to="/emergency" className="mt-4 inline-flex min-h-11 items-center text-white underline focus-visible:outline-3 focus-visible:outline-white">{t("emergencyTitle")}</Link>
           </div>
           <figure className="hero-photo">
             <img
-              src={import.meta.env.BASE_URL + "checking-together.jpg"}
-              width="1122"
-              height="1402"
+              src={heroImage}
+              width="900"
+              height="1125"
               fetchPriority="high"
               alt={t("photoAlt")}
             />
-            <figcaption>
-              <span className="example-icon">
-                <CircleHelp size={24} />
-              </span>
-              <div>
-                <small>{t("exampleResult")}</small>
-                <strong>{t("unverified")}</strong>
-                <p>{t("exampleFinding")}</p>
-              </div>
-            </figcaption>
           </figure>
         </div>
       </section>
@@ -50,7 +42,7 @@ export function HeroSection() {
         <div>
           {(
             [
-              [ShieldCheck, "projectAffiliation"],
+              [CircleCheck, "projectAffiliation"],
               [Globe2, "homeLanguages"],
               [BookOpenCheck, "homeEvidence"],
             ] as const

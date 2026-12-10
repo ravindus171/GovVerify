@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { RadioTower, ShieldCheck, Search } from "lucide-react";
+import { RadioTower, CircleCheck, Search } from "lucide-react";
 import { campaigns } from "../api/campaigns";
 import { CampaignDetails } from "../features/campaigns/CampaignComponents";
 import { ErrorBox, Loading, useResource } from "../components/common";
 import { Overlay } from "../components/Overlay";
 import { locale } from "../i18n";
 import { useServiceLabels } from "../features/campaigns/useServiceLabels";
+import { formatDate } from "../lib/formatDate";
+import { matchesCampaignQuery } from "../features/campaigns/search";
 
 export default function Alerts() {
   const serviceLabel = useServiceLabels();
@@ -22,17 +24,10 @@ export default function Alerts() {
     ?.filter(
       (x) =>
         (!service || x.service_id === service) &&
-        [
-          x.title,
-          x.warning[locale()],
-          x.warning.en,
-          x.service_id,
-          ...x.tactics,
-          ...Object.values(x.indicators).flat(),
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()),
+        matchesCampaignQuery(x, q, locale(), [
+          serviceLabel(x.service_id),
+          ...x.tactics.map((value) => t("tacticLabel_" + value, { defaultValue: value.replaceAll("_", " ") })),
+        ]),
     )
     .sort((a, b) =>
       sort === "title"
@@ -51,7 +46,7 @@ export default function Alerts() {
           <p>{t("radarBody")}</p>
         </div>
       </header>
-      <section className="filter-panel" aria-label={t("alertsSearch")}>
+      <section className="filter-panel rounded-tile border border-line bg-white" aria-label={t("alertsSearch")}>
         <label>
           {t("alertsSearch")}
           <span className="search-field">
@@ -84,13 +79,14 @@ export default function Alerts() {
           </select>
         </label>
       </section>
+      {filtered?.some((item) => item.demo === true) && <p className="notice">{t("sampleCampaignNotice")}</p>}
       {error ? (
         <ErrorBox code={error} retry={retry} />
       ) : !filtered ? (
         <Loading />
       ) : !filtered.length ? (
-        <div className="empty-state">
-          <ShieldCheck size={32} />
+        <div className="empty-state alert-empty">
+          <CircleCheck size={32} />
           <h2>{t(data?.length ? "noMatches" : "noAlerts")}</h2>
           {data?.length ? (
             <button
@@ -108,16 +104,14 @@ export default function Alerts() {
           )}
         </div>
       ) : (
-        <div className="directory">
+        <div className="directory alert-directory">
           {filtered.map((x) => (
-            <article className="service-card" key={x.id}>
-              <ShieldCheck size={22} />
+            <article className="service-card rounded-surface border border-line bg-white" key={x.id}>
+              <CircleCheck size={22} />
               <small className="campaign-review">
                 {t("humanReviewed")} ·{" "}
-                {x.approved_at &&
-                  new Date(x.approved_at).toLocaleDateString(i18n.language)}
+                {formatDate(x.approved_at, i18n.language) ?? t("notAvailable")}
               </small>
-              {x.demo && <p className="pill">{t("demoSynthetic")}</p>}
               {x.demo === undefined && (
                 <p className="pill">{t("campaignSourceUnknown")}</p>
               )}
@@ -125,9 +119,9 @@ export default function Alerts() {
               <p>{serviceLabel(x.service_id)}</p>
               <p>{x.warning[locale()] || x.warning.en}</p>
               {!!x.tactics.length && (
-                <p className="campaign-indicators">
-                  <strong>{t("tactics")}</strong> {x.tactics.join(", ")}
-                </p>
+                <div className="campaign-indicators" aria-label={t("tactics")}>
+                  {x.tactics.map((value) => <span className="pill" key={value}>{t("tacticLabel_" + value, { defaultValue: value.replaceAll("_", " ") })}</span>)}
+                </div>
               )}
               <button
                 className="btn btn-outline"

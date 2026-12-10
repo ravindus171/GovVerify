@@ -102,9 +102,16 @@ export async function watch(
         }
         try {
           const e = event.parse(JSON.parse(raw.data));
-          if (e.seq <= seq || e.run < current.run || e.type !== type) return;
+          if (e.seq <= seq || e.run < (session.run ?? current.run) || e.type !== type) return;
           seq = e.seq;
           heartbeat();
+          // A clarification can start a newer run while this stream is open.
+          // Never carry its predecessor's activity into the new run or accept
+          // delayed events from the predecessor after the run has advanced.
+          if (e.run !== session.run) {
+            session = initial(id);
+            session.run = e.run;
+          }
           if (type === "status") {
             cleanup();
             const terminal =

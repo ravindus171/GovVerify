@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ShieldCheck, LockKeyhole, LifeBuoy } from "lucide-react";
+import { CircleCheck, LockKeyhole, LifeBuoy } from "lucide-react";
 import { VerificationComposer } from "../features/input/VerificationComposer";
 
 export default function Verify() {
@@ -10,7 +10,7 @@ export default function Verify() {
       <header className="page-heading">
         <div>
           <span className="section-kicker">
-            <ShieldCheck size={18} />
+            <CircleCheck size={18} />
             {t("verify")}
           </span>
           <h1>{t("beginCheck")}</h1>

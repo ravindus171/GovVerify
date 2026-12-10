@@ -45,7 +45,7 @@ export function PdfExport({
         link = document.createElement("a");
       link.href = url;
       link.download =
-        "GovVerify-" +
+        "Sentriq-" +
         session.id.replace(/[^a-zA-Z0-9_-]/g, "") +
         "-" +
         locale() +

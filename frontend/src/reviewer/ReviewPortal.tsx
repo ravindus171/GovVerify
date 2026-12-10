@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LockKeyhole, RefreshCw } from "lucide-react";
+import {
+  LockKeyhole,
+  RefreshCw,
+  Clock3,
+  CircleCheck,
+  CircleX,
+} from "lucide-react";
 import { reviews, type Review } from "../api/campaigns";
 import { CampaignQueue } from "./CampaignQueue";
 import { ErrorBox, Loading, errorKey } from "../components/common";
 import { Button } from "../components/ui/button";
-import { DemoRadar } from "./DemoRadar";
 import {
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -18,6 +23,8 @@ import type { ReviewerToken } from "../api/transport";
 import { ApiError } from "../domain/models";
 import { watchReviewerSession } from "./session";
 import { reviewerSignInError } from "./authErrors";
+import { Brand } from "../components/Brand";
+import { Overlay } from "../components/Overlay";
 
 type Access = { token: ReviewerToken; records: Review[] };
 const auth = reviewerAuth();
@@ -104,7 +111,10 @@ function ReviewerLogin() {
             autoComplete="current-password"
             disabled={busy}
             required
-            onChange={(e) => { setPassword(e.target.value); setError(""); }}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+            }}
           />
         </label>
         {error && <ErrorBox code={error} />}
@@ -132,7 +142,9 @@ export default function ReviewPortal() {
     [authRetry, setAuthRetry] = useState(0),
     [tab, setTab] = useState<Review["status"]>("pending");
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [confirmSignOut, setConfirmSignOut] = useState(false),
+    [signingOut, setSigningOut] = useState(false);
   const request = useRef<AbortController | null>(null);
   const recordVersion = useRef(0);
   useEffect(() => () => request.current?.abort(), []);
@@ -157,6 +169,7 @@ export default function ReviewPortal() {
         signedOut: () => {
           clearProtectedState();
           setRestoring(false);
+          setConfirmSignOut(false);
         },
         authorized: (token, records) => {
           setAccess({ token, records });
@@ -167,7 +180,8 @@ export default function ReviewPortal() {
           setAccess(null);
           setError(errorKey(e));
           setRestoring(false);
-          if (errorKey(e) === "accessDenied") void signOut(activeAuth);
+          if (errorKey(e) === "accessDenied")
+            void signOut(activeAuth).catch(() => setError("accessDenied"));
         },
       },
       (user): ReviewerToken =>
@@ -192,19 +206,35 @@ export default function ReviewPortal() {
     );
   }, [authRetry]);
   useEffect(() => {
-    document.title = t("campaignReview") + " | GovVerify";
+    document.title = t("campaignReview") + " | Sentriq";
   }, [t]);
-  function release() {
+  function clearAccess() {
     recordVersion.current++;
     request.current?.abort();
     request.current = null;
     setAccess(null);
     setBusy(false);
-    if (auth) void signOut(auth);
+  }
+  async function release() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setError("");
+    try {
+      if (auth) await signOut(auth);
+      clearAccess();
+      setConfirmSignOut(false);
+    } catch (e) {
+      setError(errorKey(e));
+      setConfirmSignOut(false);
+    } finally {
+      setSigningOut(false);
+    }
   }
   function unauthorized() {
-    release();
+    clearAccess();
+    setConfirmSignOut(false);
     setError("accessDenied");
+    if (auth) void signOut(auth).catch(() => setError("accessDenied"));
   }
   async function refresh() {
     if (!access || request.current) return;
@@ -234,10 +264,7 @@ export default function ReviewPortal() {
       </a>
       <header className="site-header">
         <div className="header-inner reviewer-header">
-          <span className="brand">
-            <i className="brand-mark" aria-hidden="true" />
-            GovVerify
-          </span>
+          <Brand linked={false} tone="light" />
           <span className="reviewer-purpose">{t("reviewPortal")}</span>
           <label className="language">
             <select
@@ -268,7 +295,7 @@ export default function ReviewPortal() {
               />
             )}
             {auth?.currentUser ? (
-              <Button variant="outline" onClick={release}>
+              <Button variant="outline" onClick={() => setConfirmSignOut(true)}>
                 {t("reviewRelease")}
               </Button>
             ) : (
@@ -295,17 +322,15 @@ export default function ReviewPortal() {
                   <RefreshCw size={16} />
                   {t("reviewRefresh")}
                 </Button>
-                <Button variant="outline" onClick={release}>
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmSignOut(true)}
+                >
                   {t("reviewRelease")}
                 </Button>
               </div>
             </header>
             {error && <ErrorBox code={error} retry={() => void refresh()} />}
-            <DemoRadar
-              token={access.token}
-              onChanged={() => void refresh()}
-              onUnauthorized={unauthorized}
-            />
             <section
               className="review-overview"
               aria-label={t("reviewOverview")}
@@ -317,6 +342,13 @@ export default function ReviewPortal() {
                   aria-pressed={tab === status}
                   onClick={() => setTab(status)}
                 >
+                  {status === "pending" ? (
+                    <Clock3 size={20} aria-hidden="true" />
+                  ) : status === "approved" ? (
+                    <CircleCheck size={20} aria-hidden="true" />
+                  ) : (
+                    <CircleX size={20} aria-hidden="true" />
+                  )}
                   <span>{t(status)}</span>
                   <strong>
                     {access.records.filter((c) => c.status === status).length}
@@ -359,9 +391,36 @@ export default function ReviewPortal() {
           </>
         )}
       </main>
+      {confirmSignOut && (
+        <Overlay
+          title={t("reviewRelease")}
+          onClose={() => {
+            if (!signingOut) setConfirmSignOut(false);
+          }}
+        >
+          <p>{t("reviewRelease")}?</p>
+          <div className="actions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={signingOut}
+              onClick={() => setConfirmSignOut(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void release()}
+            >
+              {t(signingOut ? "loading" : "reviewRelease")}
+            </Button>
+          </div>
+        </Overlay>
+      )}
       <footer className="civic-footer">
         <div className="reviewer-footer">
-          <strong>GovVerify</strong>
+          <Brand linked={false} tone="light" />
           <p>{t("reviewScope")}</p>
           <small>{t("footerIndependence")}</small>
         </div>

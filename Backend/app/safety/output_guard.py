@@ -84,6 +84,19 @@ def unsupported_references(text: str, *sources: Any) -> list[str]:
     return sorted(bad)
 
 
+def language_problems(text: str, language: str) -> list[str]:
+    """Reject a missing target script or unrelated Indic script, not Latin names/URLs."""
+    ranges = {"si": (0x0D80, 0x0DFF), "ta": (0x0B80, 0x0BFF)}
+    if language not in ranges:
+        return []
+    low, high = ranges[language]
+    if not any(low <= ord(char) <= high for char in text):
+        return ["requested language script missing"]
+    if any(0x0900 <= ord(char) <= 0x0DFF and not low <= ord(char) <= high for char in text):
+        return ["unexpected Indic script in generated answer"]
+    return []
+
+
 def check_explanation(
     text: str,
     outcome: str,
@@ -92,9 +105,10 @@ def check_explanation(
     disclosures: list[str],
     guidance: list[dict[str, Any]],
     urls: list[str],
+    language: str = "",
 ) -> list[str]:
     """Return a list of problems. Empty list = OK to show."""
-    problems = []
+    problems = language_problems(text, language)
     if not text.strip():
         return ["empty explanation"]
     top = _first_lines(text)
@@ -112,7 +126,7 @@ def check_explanation(
 
 
 def check_follow_up(answer: str, context: dict[str, Any]) -> list[str]:
-    problems = []
+    problems = language_problems(answer, context.get("language", ""))
     if not answer.strip():
         return ["empty answer"]
     if claim := unsafe_claim(answer):

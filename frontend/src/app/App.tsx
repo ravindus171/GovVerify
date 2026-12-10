@@ -15,6 +15,7 @@ import Alerts from "../pages/Alerts";
 import { SessionContext, type TemporarySession } from "./session";
 import { ErrorBox, Loading } from "../components/common";
 import { api, configured, demo } from "../api";
+import { Brand } from "../components/Brand";
 const Verify = lazy(() => import("../pages/Verify"));
 const Investigation = lazy(() => import("../pages/Investigation"));
 const Services = lazy(() =>
@@ -36,14 +37,6 @@ const DevScenarios =
   import.meta.env.DEV && demo
     ? lazy(() => import("../pages/DevScenarios"))
     : null;
-function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="GovVerify">
-      <i aria-hidden="true" className="brand-mark" />
-      <span>GovVerify</span>
-    </Link>
-  );
-}
 function Header() {
   const { t, i18n } = useTranslation(),
     [open, setOpen] = useState(false),
@@ -77,8 +70,8 @@ function Header() {
   }, [open]);
   return (
     <header className="site-header" ref={header}>
-      <div className="header-inner">
-        <Brand />
+      <div className="header-inner grid-cols-[auto_1fr_auto_auto] max-[960px]:grid-cols-[minmax(0,1fr)_auto] max-[960px]:pb-2">
+        <Brand tone="light" />
         <nav
           id="navigation"
           aria-label={t("menu")}
@@ -92,10 +85,9 @@ function Header() {
         >
           {(
             [
-              ["/verify", "verify"],
+              ["/verify", "navVerify"],
               ["/alerts", "alerts"],
-              ["/services", "services"],
-              ["/emergency", "emergency"],
+              ["/services", "navServices"],
             ] as const
           ).map(([to, key]) => (
             <NavLink
@@ -106,8 +98,7 @@ function Header() {
               className={({ isActive }) =>
                 isActive ||
                 (to === "/verify" &&
-                  (loc.pathname === "/" ||
-                    loc.pathname.startsWith("/investigation/")))
+                  loc.pathname.startsWith("/investigation/"))
                   ? "active"
                   : ""
               }
@@ -116,7 +107,10 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        <div className="header-tools">
+        <Link to="/emergency" className="inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-semibold text-white no-underline max-[960px]:col-span-2 max-[960px]:row-start-2 max-[960px]:justify-self-end">
+          {t("emergencyTitle")}
+        </Link>
+        <div className="header-tools max-[960px]:col-start-2 max-[960px]:row-start-1">
           <label className="language">
             <Globe2 size={16} />
             <select
@@ -147,7 +141,7 @@ function Header() {
   );
 }
 export default function App() {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     loc = useLocation();
   const [active, setActive] = useState<TemporarySession | null>(null);
   const main = useRef<HTMLElement>(null),
@@ -193,7 +187,7 @@ export default function App() {
             : loc.pathname === "/about"
               ? "about"
               : "verify";
-    document.title = t(key) + " | GovVerify";
+    document.title = t(key) + " | Sentriq";
   }, [loc.pathname, t]);
   return (
     <SessionContext.Provider value={{ active, setActive }}>
@@ -201,6 +195,7 @@ export default function App() {
         {t("main")}
       </a>
       <Header />
+      {demo && <div className="bg-cream px-4 py-2 text-center text-sm text-ink"><Link className="text-ink underline" to="/about#methodology">{t("demoNote")}</Link></div>}
       <main
         className={loc.pathname === "/" ? "shell home-shell" : "shell"}
         id="content"
@@ -243,7 +238,7 @@ export default function App() {
       <footer className="civic-footer">
         <div className="footer-inner">
           <div className="footer-identity">
-            <Brand />
+            <Brand tone="light" />
             <p>{t("footerIndependence")}</p>
           </div>
           {(
@@ -251,9 +246,9 @@ export default function App() {
               [
                 "explore",
                 [
-                  ["/verify", "verify"],
+                  ["/verify", "navVerify"],
                   ["/alerts", "alerts"],
-                  ["/services", "services"],
+                  ["/services", "navServices"],
                 ],
               ],
               [
@@ -283,17 +278,11 @@ export default function App() {
           ))}
         </div>
         <div className="footer-bottom">
-          <a
-            href="#navigation"
-            onClick={(e) => {
-              e.preventDefault();
-              document
-                .querySelector<HTMLSelectElement>(".language select")
-                ?.focus();
-            }}
-          >
-            {t("languageNames")}
-          </a>
+          <div className="footer-languages" aria-label={t("language")}>
+            {([['en', 'English'], ['si', 'සිංහල'], ['ta', 'தமிழ்']] as const).map(([code, label]) => (
+              <button key={code} type="button" lang={code} aria-pressed={i18n.language === code} onClick={() => void i18n.changeLanguage(code)}>{label}</button>
+            ))}
+          </div>
           <span>{t("legalCopyright", { year: new Date().getFullYear() })}</span>
           <nav aria-label={t("legalNavigation")}>
             <Link to="/about#privacy">{t("privacyPolicy")}</Link>

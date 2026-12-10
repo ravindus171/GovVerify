@@ -14,11 +14,11 @@ export default mergeConfig(
             html
               .replace("/src/main.tsx", "/src/reviewer/main.tsx")
               .replace(
-                "GovVerify | Verify before you trust",
-                "GovVerify | Scam Campaign Review",
+                "Sentriq | Verify before you trust",
+                "Sentriq | Scam Campaign Review",
               )
               .replace(
-                "Investigate government-related messages, links and payment requests in Sri Lanka with GovVerify.",
+                "Investigate government-related messages, links and payment requests in Sri Lanka with Sentriq.",
                 "Restricted Scam Campaign Radar review workspace.",
               ),
         },

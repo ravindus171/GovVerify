@@ -340,7 +340,9 @@ function Workspace({ id }: { id: string }) {
                 ? "clarification"
                 : s?.result
                   ? "investigationResult"
-                  : "checking",
+                  : expired || missing || err || stopped || (s && terminal(s.status))
+                    ? "workspace"
+                    : "checking",
             )}
           </h1>
         </div>

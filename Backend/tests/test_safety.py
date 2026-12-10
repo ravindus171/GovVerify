@@ -258,3 +258,12 @@ def test_guard_allows_a_repeated_disclosure_but_not_a_safety_claim():
     assert unsafe_claim("We cannot tell whether it is safe.") is None
     assert unsafe_claim("Good news: the message is genuine.") == "is genuine"
     assert unsafe_claim("It is not a scam.")  # still blocked
+
+
+def test_generated_language_guard_rejects_mixed_indic_scripts():
+    from app.safety.output_guard import language_problems
+
+    assert language_problems("High risk [High risk]", "ta")
+    assert language_problems("যাচাই தமிழ் [Unverified]", "ta")
+    assert language_problems("தமிழ் [Unverified] https://govpay.lk", "ta") == []
+    assert language_problems("සිංහල [Unverified] OTP", "si") == []

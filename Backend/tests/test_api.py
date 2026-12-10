@@ -377,3 +377,19 @@ def test_health(client):
 
 def test_helper_module_is_wired():
     assert investigations.follow_up is helper.follow_up
+
+@pytest.mark.parametrize('language,script', [('si', '\u0d85'), ('ta', '\u0ba8')])
+def test_unsafe_follow_up_fallback_respects_requested_language(client, monkeypatch, language, script):
+    mock_gemini(monkeypatch)
+
+    async def unsafe(question, context):
+        return 'Yes, you can pay there.'
+
+    monkeypatch.setattr(investigations, 'follow_up', unsafe)
+    inv_id = investigate(client).json()['id']
+    response = client.post(f'/api/investigations/{inv_id}/follow-up', json={
+        'question': 'What should I do?', 'language': language,
+    })
+    assert response.status_code == 200
+    assert script in response.json()['answer']
+    assert 'Yes, you can pay' not in response.json()['answer']

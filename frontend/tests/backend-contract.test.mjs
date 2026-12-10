@@ -1157,3 +1157,104 @@ test("resource recovery is bounded and excludes authentication and invalid data"
   ])
     assert.equal(resourceRetryDelay(error, 0), undefined);
 });
+
+test("reviewer cancellation and deadline also bound a stalled token refresh", async (t) => {
+  const { request } = await server.ssrLoadModule("/src/api/transport.ts");
+  const { z } = await server.ssrLoadModule("zod");
+  globalThis.fetch = () =>
+    assert.fail("no HTTP request before token refresh completes");
+  const c = new AbortController();
+  const pending = request(
+    "/api/admin/campaigns",
+    z.unknown(),
+    c.signal,
+    undefined,
+    () => new Promise(() => {}),
+  );
+  c.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const timed = request(
+      "/api/admin/campaigns",
+      z.unknown(),
+      signal(),
+      undefined,
+      () => new Promise(() => {}),
+    );
+    const rejected = assert.rejects(timed, (error) => error.key === "timeout");
+    t.mock.timers.tick(20000);
+    await rejected;
+  } finally {
+    t.mock.timers.reset();
+  }
+});
+
+test("a newer investigation run discards old activity and ignores late older-run events", async () => {
+  globalThis.fetch = async () => Response.json({ id: "sample", status: "running", run: 1, result: null, clarification: null });
+  const snapshot = await api.read("sample", signal());
+  const original = globalThis.EventSource;
+  const source = Object.assign(new EventTarget(), { readyState: 0, close() {} });
+  globalThis.EventSource = function () { return source; };
+  const controller = new AbortController();
+  let latest;
+  try {
+    const pending = api.watch("sample", snapshot.revision, (next) => { latest = next; }, controller.signal, snapshot);
+    const rejection = assert.rejects(pending, { name: "AbortError" });
+    const emit = (run, seq, tool) => source.dispatchEvent(new MessageEvent("tool", {
+      data: JSON.stringify({ type: "tool", run, seq, tool, status: "found", summary: tool }),
+    }));
+    emit(1, 1, "old-run");
+    emit(2, 2, "new-run");
+    assert.equal(latest.run, 2);
+    assert.deepEqual(latest.events.map((event) => event.tool), ["new-run"]);
+    emit(1, 3, "late-old-run");
+    assert.equal(latest.run, 2);
+    assert.deepEqual(latest.events.map((event) => event.tool), ["new-run"]);
+    controller.abort();
+    await rejection;
+  } finally {
+    controller.abort();
+    globalThis.EventSource = original;
+  }
+});
+
+test("alert search includes rendered service and translated tactic labels", async () => {
+  const { matchesCampaignQuery } = await server.ssrLoadModule('/src/features/campaigns/search.ts');
+  const item = { title: 'Electricity notice', service_id: 'electricity', warning: { en: 'Check independently', si: '', ta: '' }, tactics: ['threat'], indicators: { hosts: ['notice.example'], senders: [], phones: [] } };
+  assert.equal(matchesCampaignQuery(item, 'CEB', 'en', ['CEB electricity bill payment', 'Threat']), true);
+  assert.equal(matchesCampaignQuery(item, 'அச்சுறுத்தல்', 'ta', ['அச்சுறுத்தல்']), true);
+  assert.equal(matchesCampaignQuery(item, 'NOTICE.EXAMPLE', 'en', []), true);
+  assert.equal(matchesCampaignQuery(item, 'unrelated', 'en', []), false);
+});
+
+test("image validation rejects unsupported, oversized and unreadable files and releases decode URLs", async () => {
+  const { decodeFile } = await server.ssrLoadModule('/src/features/input/redaction.ts');
+  const originalImage = globalThis.Image;
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  let created = 0;
+  const revoked = [];
+  globalThis.Image = class {
+    width = 240;
+    height = 120;
+    async decode() { throw new Error('Unreadable image'); }
+  };
+  URL.createObjectURL = () => `blob:qa-${++created}`;
+  URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const rejected = (blob) => assert.rejects(decodeFile(blob), (error) => error.key === 'invalidImage');
+    await rejected(new Blob(['<svg/>'], { type: 'image/svg+xml' }));
+    await rejected(new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }));
+    await rejected(new Blob([], { type: 'image/png' }));
+    await rejected(new Blob(['not a png'], { type: 'image/png' }));
+    assert.equal(created, 0, 'size and signature checks must precede decoding');
+    await rejected(new Blob([new Uint8Array([137,80,78,71,13,10,26,10]), 'corrupt'], { type: 'image/png' }));
+    assert.equal(created, 1);
+    assert.deepEqual(revoked, ['blob:qa-1']);
+  } finally {
+    globalThis.Image = originalImage;
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+  }
+});

@@ -83,6 +83,7 @@ export function CampaignQueue({
   return (
     <>
       <p role="status">{feedback && t(feedback)}</p>
+      {data.some((item) => item.demo === true) && <p className="notice">{t("sampleCampaignNotice")}</p>}
       {!data.length ? (
         <Notice>{t("queueEmpty")}</Notice>
       ) : (
@@ -102,7 +103,6 @@ export function CampaignQueue({
                 <tr key={x.id} role="row">
                   <td role="cell" data-label={t("campaign")}>
                     {x.title}
-                    {x.demo && <small> · {t("demoSynthetic")}</small>}
                     {!!x.translation_review_flags?.length && <small> · {t("warningTranslationReview")}</small>}
                     {x.demo === undefined && (
                       <small> · {t("campaignSourceUnknown")}</small>

@@ -280,10 +280,22 @@ async def investigation_follow_up(investigation_id: str, body: FollowUpRequest) 
     except AIUnavailableError as exc:
         raise HTTPException(503, f"The AI helper is unavailable: {exc}") from exc
     if check_follow_up(answer, context):  # unsafe claim or invented contact
-        answer = (
-            "I can't answer that reliably. Please follow the steps shown with your result, "
-            "and contact the official service directly using details you find yourself."
-        )
+        safe_answers = {
+            "en": (
+                "I can't answer that reliably. Please follow the steps shown with your result, "
+                "and contact the official service directly using details you find yourself."
+            ),
+            "si": (
+                "මට එයට විශ්වාසදායක පිළිතුරක් දිය නොහැක. ඔබේ ප්‍රතිඵලය සමඟ දක්වා ඇති පියවර "
+                "අනුගමනය කරන්න. ඔබම සොයාගත් සම්බන්ධතා තොරතුරු භාවිත කර නිල සේවාව සෘජුව අමතන්න."
+            ),
+            "ta": (
+                "நம்பகமான பதிலை என்னால் வழங்க முடியவில்லை. உங்கள் முடிவுடன் காட்டப்பட்டுள்ள "
+                "படிகளைப் பின்பற்றுங்கள். நீங்களே கண்டறிந்த தொடர்பு விவரங்களைப் பயன்படுத்தி "
+                "அதிகாரப்பூர்வ சேவையை நேரடியாகத் தொடர்புகொள்ளுங்கள்."
+            ),
+        }
+        answer = safe_answers.get(context["language"], safe_answers["en"])
     return FollowUpResponse(answer=answer)
 
 

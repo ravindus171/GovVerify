@@ -1,0 +1,136 @@
+{
+  "scope": "Frontend-only audit; no files outside frontend modified in this pass. Existing working-tree changes preserved.",
+  "fixes": [
+    {
+      "severity": "P1",
+      "file": "src/api/investigationStream.ts",
+      "root_cause": "Stream retained predecessor activity and compared incoming run only with initial run",
+      "fix": "Clear activity on run advance and reject events older than active run",
+      "verification": "Regression reproduced failure before fix; passed after fix"
+    },
+    {
+      "severity": "P1",
+      "files": [
+        "src/pages/Alerts.tsx",
+        "src/features/campaigns/search.ts"
+      ],
+      "root_cause": "Search omitted displayed service names and translated tactic labels",
+      "fix": "Search rendered labels with Unicode normalization as well as existing indicators",
+      "verification": "CEB search failed before fix and returns electricity campaign after fix in browser; regression test passed"
+    },
+    {
+      "severity": "P2",
+      "file": "src/pages/Investigation.tsx",
+      "root_cause": "Heading defaulted to active checking when the session failed or was unavailable",
+      "fix": "Show neutral workspace heading for error, stopped and terminal states",
+      "verification": "Missing-session browser page displays Investigation workspace after fix"
+    }
+  ],
+  "automated": {
+    "baseline_contract_tests": 31,
+    "final_contract_tests": 34,
+    "typecheck": "passed",
+    "lint": "passed",
+    "citizen_build": "passed",
+    "reviewer_build": "passed",
+    "demo_build": "passed",
+    "locale_audit": {
+      "en": {
+        "missing_keys": 0,
+        "translation_markers": 0,
+        "replacement_characters": 0
+      },
+      "si": {
+        "missing_keys": 0,
+        "translation_markers": 0,
+        "replacement_characters": 0
+      },
+      "ta": {
+        "missing_keys": 0,
+        "translation_markers": 0,
+        "replacement_characters": 0
+      }
+    }
+  },
+  "browser_verified": [
+    "Home, composer, directory, service detail, alert dialog, recovery and about: no horizontal overflow at 320, 375, 390, 768, 1024, 1440, 1920px",
+    "Mobile menu open, initial focus and Escape dismissal",
+    "Empty submission validation; English/Sinhala/Tamil mixed text kept after cancelling navigation; mode selection",
+    "Directory search, no matches, clear filters, service detail and browser Back",
+    "Alert search fix; detail language tabs; modal Escape and Back reopening",
+    "All five recovery scenarios; Sinhala preference persisted through reload; Tamil content wrapping",
+    "Reviewer restoration; displayed actual counts 5 pending / 2 approved / 1 rejected; rejected and pending filters",
+    "Approval disabled before review checkbox; approval/rejection confirmation and Escape cancellation; no campaign decisions submitted",
+    "Sign-out cancellation preserved session; confirmed sign-out removed protected UI; reload remained signed out",
+    "Missing investigation displayed unavailable state with no stale result and corrected heading"
+  ],
+  "limitations": [
+    {
+      "area": "File uploads",
+      "status": "Invalid, oversized and unreadable validation and recovery completed in a real-browser isolated test harness mounting the production ImageEditor.",
+      "picker_limit": "Native and in-app file-picker automation were unreliable; generated File objects entered through the real input change handler. No API calls or application-response mocks were used."
+    },
+    {
+      "area": "Themes",
+      "status": "Dark mode not implemented: no theme toggle, stored theme setting or dark CSS found. Existing light theme retained."
+    },
+    {
+      "area": "Moderation",
+      "status": "Live publishing, rejection, draft save and visibility mutations deliberately not submitted, to preserve campaign records. Their request contracts and stale/unauthorized response behavior are covered by existing isolated tests."
+    },
+    {
+      "area": "Languages",
+      "status": "Key coverage and selected browser flows checked; full linguistic accuracy still requires native-speaker review. Backend-supplied content left verbatim."
+    },
+    {
+      "area": "Coverage",
+      "status": "Not every input/viewport/language combination, browser zoom level, provider failure or every result control was rerun in this pass. Existing contract coverage and earlier live QA are distinct from new browser checks."
+    }
+  ],
+  "backend_dependent_findings": [
+    "Backend verdict logic and evidence accuracy deliberately left untouched. Frontend continues to display backend classifications and limitations."
+  ],
+  "modified_frontend_files": [
+    "src/api/investigationStream.ts",
+    "src/features/campaigns/search.ts",
+    "src/pages/Alerts.tsx",
+    "src/pages/Investigation.tsx",
+    "tests/backend-contract.test.mjs",
+    "docs/frontend-qa.json",
+    "tests/upload-qa.html",
+    "tests/upload-qa.tsx"
+  ],
+  "preexisting_changes": [
+    "package.json",
+    "package-lock.json",
+    "src/features/investigation/Results.tsx",
+    "src/styles/app.css"
+  ],
+  "nonblocking_warnings": [
+    "Existing Rollup PURE annotation warnings",
+    "Existing reportPdf static/dynamic import warning",
+    "Node MockTimers experimental warning"
+  ],
+  "upload_checks": {
+    "browser_harness": "tests/upload-qa.html (open with existing Vite dev server)",
+    "production_changes": "None required; all validation and recovery checks passed.",
+    "passed": [
+      "Unsupported SVG rejected with visible error and no attachment",
+      "PNG over 5 MiB rejected with no attachment or exportable image",
+      "PNG signature with corrupt payload rejected by real browser decoder",
+      "Valid PNG accepted after failures and flattened export succeeded",
+      "Unreadable, oversized and unsupported replacements retained the previous valid PNG",
+      "Repeated unreadable selections recovered without stale errors",
+      "Image removal returned attachment state to none",
+      "No browser console errors"
+    ],
+    "regression_test": "Production decodeFile rejects unsupported/oversized/empty/spoofed/corrupt inputs before or during decoding and revokes failed decode object URLs",
+    "modified_this_followup": [
+      "tests/upload-qa.html",
+      "tests/upload-qa.tsx",
+      "tests/backend-contract.test.mjs",
+      "docs/frontend-qa.json"
+    ],
+    "scope": "All changes frontend-only; design, API contracts and backend untouched."
+  }
+}

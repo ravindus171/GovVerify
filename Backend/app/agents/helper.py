@@ -29,7 +29,9 @@ Rules:
 - Write for an ordinary citizen: short, calm, clear. No jargon.
 - Write in the requested language. If it is not English, keep the English verdict label in
   brackets after the translated label.
-- Format:
+- Translate all section headings into the requested language. Use only that language
+  except for official names, URLs, acronyms and the bracketed English verdict label.
+- Format (the quoted English headings below describe meaning, not literal output):
   1. One line: the verdict label.
   2. "Why:" 2-4 short bullets from the reasons (most important first).
   3. "What to do:" short bullets from the guidance actions (include given contacts).

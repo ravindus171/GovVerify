@@ -1,6 +1,6 @@
-# GovVerify frontend
+# Sentriq frontend
 
-GovVerify checks communications claiming to come from Sri Lankan government services. Its React interface supports English, Sinhala and Tamil.
+Sentriq checks communications claiming to come from Sri Lankan government services. Its React interface supports English, Sinhala and Tamil.
 
 ## Run locally
 

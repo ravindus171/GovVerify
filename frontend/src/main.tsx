@@ -9,7 +9,6 @@ import "@fontsource/noto-sans-sinhala/sinhala-400.css";
 import "@fontsource/noto-sans-tamil/tamil-400.css";
 import "./i18n";
 import "./styles.css";
-import "./styles/civic.css";
 import App from "./app/App";
 const router = createBrowserRouter([{ path: "*", element: <App /> }]);
 createRoot(document.getElementById("root")!).render(
