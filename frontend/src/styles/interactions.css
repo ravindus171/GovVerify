@@ -1,0 +1,299 @@
+/* Shared interaction states; content links retain their existing underlines. */
+:where(
+  .btn,
+  .text-link,
+  .icon-button,
+  .language,
+  .language select,
+  .footer-inner a,
+  .footer-bottom a,
+  .footer-languages button,
+  .composer-help button,
+  .image-editor button,
+  summary,
+  [role="tab"],
+  .resource-band a,
+  .service-card:has(a),
+  .radar-band a
+) {
+  transition:
+    color 200ms var(--ease),
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease),
+    transform 200ms var(--ease);
+}
+.btn:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):is(
+    :hover,
+    :focus-visible
+  ) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgb(11 27 63 / 0.14);
+}
+.btn-primary:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):is(
+    :hover,
+    :focus-visible
+  ) {
+  background-color: #f5780c;
+}
+:is(.btn-outline, .btn-ghost):not(
+    :disabled,
+    [aria-disabled="true"],
+    [aria-busy="true"]
+  ):is(:hover, :focus-visible) {
+  background-color: var(--color-accent-surface);
+  border-color: var(--color-orange);
+  color: var(--text);
+}
+.btn:not(:disabled, [aria-disabled="true"], [aria-busy="true"]):active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+:is(.btn, .text-link, .resource-band a, .radar-band a, .service-card)
+  :is(.lucide-arrow-right, .lucide-chevron-right) {
+  flex-shrink: 0;
+  transition: transform 200ms var(--ease);
+}
+:is(.btn, .text-link, .resource-band a, .radar-band a, .service-card):not(
+    :disabled,
+    [aria-disabled="true"],
+    [aria-busy="true"]
+  ):is(:hover, :focus-visible)
+  :is(.lucide-arrow-right, .lucide-chevron-right) {
+  transform: translateX(3px);
+}
+.site-header .nav a {
+  transition: color 200ms var(--ease);
+}
+.site-header .nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 3px;
+  background: var(--color-orange);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--ease);
+}
+.site-header .nav a:is(:hover, :focus-visible) {
+  color: var(--color-orange);
+}
+.site-header .nav a:is(.active, :hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+.text-link:is(:hover, :focus-visible) {
+  color: var(--color-caution);
+  text-underline-offset: 4px;
+}
+.footer-inner nav a:is(:hover, :focus-visible),
+.footer-bottom nav a:is(:hover, :focus-visible),
+.footer-languages button:is(:hover, :focus-visible) {
+  color: white;
+}
+.language:is(:hover, :focus-within) {
+  border-color: var(--color-orange);
+  background-color: rgb(255 138 31 / 0.1);
+}
+:is(.icon-button, .composer-help button, .image-editor button):not(
+    :disabled,
+    [aria-disabled="true"],
+    [aria-busy="true"]
+  ):is(:hover, :focus-visible) {
+  background-color: var(--color-accent-surface);
+  border-color: var(--color-orange);
+}
+.site-header .nav-toggle:is(:hover, :focus-visible) {
+  background-color: rgb(255 138 31 / 0.15);
+}
+summary:is(:hover, :focus-visible) {
+  background-color: var(--secondary-background);
+}
+:is(.disclosure, .event-details) > summary > svg {
+  transition: transform 200ms var(--ease);
+}
+[role="tab"]:not(:disabled):hover {
+  border-color: var(--color-orange);
+}
+.service-card:has(a):hover {
+  border-color: var(--color-orange);
+  transform: translateY(-2px);
+}
+:is(button, .btn)[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* The upload helper belongs to the upload group, separate from submission. */
+.composer-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+}
+.composer-upload,
+.composer-controls .image-editor {
+  min-width: 0;
+}
+.composer-submit {
+  align-self: start;
+}
+.composer-controls .drop {
+  min-height: var(--control-height);
+}
+.upload-helper {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  font-style: italic;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.upload-helper svg {
+  flex-shrink: 0;
+  margin-top: 0.18rem;
+}
+.composer-controls:has(.file-info) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.composer-controls:has(.file-info) .composer-submit {
+  justify-self: end;
+}
+.report-formatted {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.report-formatted :is(code, pre) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.report-formatted pre {
+  max-width: 100%;
+  padding: 0.75rem;
+  background: var(--secondary-background);
+}
+.report-formatted :is(h3, h4, blockquote) {
+  margin-block: 1rem 0.5rem;
+}
+.report-intro {
+  margin: 0;
+}
+.report-message {
+  min-height: 18rem;
+  line-height: 1.7;
+}
+.report-disclaimer {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--secondary-background);
+  border-radius: var(--radius-control);
+  line-height: 1.65;
+}
+.report-destinations {
+  margin-block: 0 0.5rem;
+}
+.report-destinations ul,
+.shared-indicators {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin-block: 0.75rem;
+}
+.report-destinations li,
+.shared-indicators li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--secondary-background);
+}
+.report-destinations li > svg,
+.shared-indicators li > svg {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+.report-destinations li > div,
+.shared-indicators li > div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.report-destinations li span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.report-destinations code,
+.shared-indicators code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.indicator-safety {
+  margin-top: 1rem;
+  color: var(--muted);
+}
+@media (max-width: 960px) {
+  .site-header .nav a::after {
+    inset-block: 0;
+    inset-inline: 0 auto;
+    width: 3px;
+    height: auto;
+    transform: scaleY(0);
+  }
+  .site-header .nav a:is(.active, :hover, :focus-visible)::after {
+    transform: scaleY(1);
+  }
+}
+@media (max-width: 700px) {
+  .composer-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composer-submit,
+  .composer-submit .btn {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .btn,
+    .text-link,
+    .icon-button,
+    .language,
+    .language select,
+    .footer-inner a,
+    .footer-bottom a,
+    .footer-languages button,
+    .composer-help button,
+    .image-editor button,
+    summary,
+    [role="tab"],
+    .resource-band a,
+    .service-card,
+    .radar-band a,
+    .site-header .nav a,
+    .site-header .nav a::after,
+    .lucide-arrow-right,
+    .lucide-chevron-right,
+    .disclosure > summary > svg,
+    .event-details > summary > svg
+  ) {
+    transition: none;
+  }
+  :is(.btn, .text-link, .resource-band a, .radar-band a, .service-card):is(
+    :hover,
+    :focus-visible,
+    :active
+  ),
+  :is(.btn, .text-link, .resource-band a, .radar-band a, .service-card):is(
+      :hover,
+      :focus-visible
+    )
+    :is(.lucide-arrow-right, .lucide-chevron-right) {
+    transform: none;
+  }
+}
