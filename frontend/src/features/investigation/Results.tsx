@@ -1,3 +1,4 @@
+import ReactMarkdown from "react-markdown";
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -198,7 +199,30 @@ export function Results({
       ))}
       <section className="report-summary">
         <h2>{t("explanation")}</h2>
-        <p>{result.explanation || t("notAvailable")}</p>
+
+        <div className="report-formatted">
+          <ReactMarkdown
+            skipHtml
+            allowedElements={[
+              "p",
+              "strong",
+              "em",
+              "ul",
+              "ol",
+              "li",
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "blockquote",
+              "code",
+              "br",
+            ]}
+            unwrapDisallowed
+          >
+            {result.explanation || t("notAvailable")}
+          </ReactMarkdown>
+        </div>
       </section>
       <section className="report-section">
         <h2>{t("findings")}</h2>

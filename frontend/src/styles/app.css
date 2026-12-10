@@ -1600,3 +1600,52 @@ html:not([lang="en"]) .badge {
   color: var(--action-hover);
   border-color: var(--color-accent-line);
 }
+
+
+/* Investigation explanation formatting */
+
+.report-formatted {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.report-formatted p {
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+
+.report-formatted h1,
+.report-formatted h2,
+.report-formatted h3,
+.report-formatted h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 20px 0 8px;
+}
+
+.report-formatted ul,
+.report-formatted ol {
+  padding-inline-start: 24px;
+  margin: 8px 0 16px;
+}
+
+.report-formatted ul {
+  list-style-type: disc;
+}
+
+.report-formatted ol {
+  list-style-type: decimal;
+}
+
+.report-formatted li {
+  margin-bottom: 8px;
+  padding-inline-start: 4px;
+}
+
+.report-formatted strong {
+  font-weight: 600;
+}
+
+.report-formatted > :last-child {
+  margin-bottom: 0;
+}

@@ -9,6 +9,7 @@ import { Overlay } from "../components/Overlay";
 import { locale } from "../i18n";
 import { useServiceLabels } from "../features/campaigns/useServiceLabels";
 import { formatDate } from "../lib/formatDate";
+import { matchesCampaignQuery } from "../features/campaigns/search";
 
 export default function Alerts() {
   const serviceLabel = useServiceLabels();
@@ -23,17 +24,10 @@ export default function Alerts() {
     ?.filter(
       (x) =>
         (!service || x.service_id === service) &&
-        [
-          x.title,
-          x.warning[locale()],
-          x.warning.en,
-          x.service_id,
-          ...x.tactics,
-          ...Object.values(x.indicators).flat(),
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.trim().toLowerCase()),
+        matchesCampaignQuery(x, q, locale(), [
+          serviceLabel(x.service_id),
+          ...x.tactics.map((value) => t("tacticLabel_" + value, { defaultValue: value.replaceAll("_", " ") })),
+        ]),
     )
     .sort((a, b) =>
       sort === "title"
