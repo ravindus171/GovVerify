@@ -153,7 +153,8 @@ async def test_agent_mode_records_the_investigators_tool_calls():
     assert len(investigator) == 2  # the tool call, then the closing line
     sent = texts(investigator[0]["contents"])
     assert '"service_query": "traffic fine payment"' in sent
-    assert "open_questions" in sent and "claimed_institution" in sent
+    assert "open_questions" in sent and "incomplete_evidence" in sent
+    assert "lookup_institution" in tools  # the claimed institution: an essential check now
     assert "482913" not in sent
 
 

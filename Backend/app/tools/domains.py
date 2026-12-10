@@ -59,6 +59,8 @@ def _url_flags(p: ParsedUrl) -> list[str]:
         flags.append("url_shortener")
     if p.host.count(".") >= 4:
         flags.append("many_subdomains")
+    if p.has_embedded_url:
+        flags.append("embedded_url")
     return flags
 
 
@@ -76,8 +78,11 @@ def verify_domain(url: str) -> dict[str, Any]:
     """
     p = parse_url(url)
     if p is None:
-        return result("verify_domain", "invalid_url", f"Could not read a host from '{url}'.")
+        return result(
+            "verify_domain", "invalid_url", f"Could not read a host from '{url}'.", url=url
+        )
     details = {
+        "url": url,
         "host": p.host,
         "registered_domain": p.registered_domain,
         "scheme": p.scheme,

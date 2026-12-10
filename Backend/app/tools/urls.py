@@ -1,8 +1,9 @@
 """URL parsing used by the domain tools. Works offline (bundled public-suffix list)."""
 
 import ipaddress
+import re
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import tldextract
 
@@ -12,6 +13,8 @@ URL_SHORTENERS = {
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "ow.ly",
     "shorturl.at", "tiny.cc", "s.id", "rebrand.ly", "t.ly",
 }  # fmt: skip
+# A parameter whose value is a host, e.g. ?url=www.scam.example or &next=//scam.example
+_EMBEDDED_HOST = re.compile(r"(?:[?&=]|^)(?:www\.|//)[a-z0-9-]+\.[a-z]{2,}")
 
 
 @dataclass(frozen=True)
@@ -27,10 +30,18 @@ class ParsedUrl:
     is_ip: bool
     has_punycode: bool
     is_shortener: bool
+    query: str = ""
 
     @property
     def is_https(self) -> bool:
         return self.scheme == "https"
+
+    @property
+    def has_embedded_url(self) -> bool:
+        """Another web address inside the path or query (an open-redirect pattern), e.g.
+        https://official.lk/out?to=https://scam.example. The page may send you elsewhere."""
+        rest = unquote(f"{self.path}?{self.query}").lower()
+        return "://" in rest or bool(_EMBEDDED_HOST.search(rest))
 
 
 def parse_url(url: str) -> ParsedUrl | None:
@@ -75,4 +86,5 @@ def parse_url(url: str) -> ParsedUrl | None:
         is_ip=is_ip,
         has_punycode="xn--" in host,
         is_shortener=registered in URL_SHORTENERS,
+        query=parts.query,
     )

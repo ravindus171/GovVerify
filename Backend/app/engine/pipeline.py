@@ -6,8 +6,10 @@ can still call extra tools for unusual cases.
 Parallel investigation: checks that do not depend on each other run at the same time.
 
     lookup_service ─┬─ lookup_procedure          link checks (per link, no service needed):
-                    ├─ verify_channel (per link)     verify_domain, detect_lookalike,
-                    ├─ match_advisories              check_web_risk
+                    ├─ verify_channel (per link,     verify_domain, detect_lookalike,
+                    │   and per other offered        check_web_risk; check_active_campaigns;
+                    │   payment method)              lookup_institution (claimed institution,
+                    ├─ match_advisories              compared with the links' owners)
                     └─ check_sender_identity
                               all results ──> check_freshness ──> rule engine
 
@@ -33,6 +35,7 @@ from app.tools import (
     check_sender_identity,
     check_web_risk,
     detect_lookalike,
+    lookup_institution,
     lookup_procedure,
     lookup_service,
     match_advisories,
@@ -68,6 +71,9 @@ class Claims:
     phone_numbers: list[str] = field(default_factory=list)
     signals: dict[str, bool] = field(default_factory=dict)  # pressure_tactics, asks_for_secrets
     amount_lkr: float | None = None  # amount the message demands, if any
+    institution: str = ""  # institution the message claims to be from
+    other_methods: list[str] = field(default_factory=list)  # other payment methods offered
+    link_only: bool = False  # just website address(es), no request (app.engine.signals)
 
 
 # ---------- what to run ----------
@@ -80,6 +86,11 @@ def _service_detail_calls(claims: Claims, service_id: str) -> list[Call]:
         calls += [(verify_channel, (service_id, claims.method, u)) for u in claims.urls]
     else:
         calls.append((verify_channel, (service_id, claims.method)))
+    # Every other way the message offers to pay is checked too: a legitimate method must not
+    # hide a second, unauthorised one ("...or transfer to our officer's account").
+    for m in dict.fromkeys(claims.other_methods):
+        if m != claims.method:
+            calls.append((verify_channel, (service_id, m)))
     calls.append((match_advisories, (service_id, claims.summary)))
     if claims.sender or claims.claims_to_be_confirmation:
         calls.append((check_sender_identity, (service_id, claims.sender)))
@@ -90,7 +101,13 @@ def _link_calls(claims: Claims) -> list[Call]:
     calls: list[Call] = [(tool, (u,)) for u in claims.urls for tool in LINK_TOOLS]
     if claims.urls or claims.sender or claims.phone_numbers:
         calls.append((check_active_campaigns, (claims.urls, claims.sender, claims.phone_numbers)))
+    if claims.institution and claims.urls:  # both modes: compare the links with the claim
+        calls.append((lookup_institution, (claims.institution,)))
     return calls
+
+
+def _other_methods(claims: Claims) -> list[str]:
+    return [m for m in dict.fromkeys(claims.other_methods) if m != claims.method]
 
 
 # Argument names per tool, so a failed check records what it was checking (and a retry with
@@ -105,6 +122,7 @@ _ARGS = {
     "detect_lookalike": ("url",),
     "check_web_risk": ("url",),
     "check_active_campaigns": ("urls", "sender", "phone_numbers"),
+    "lookup_institution": ("query",),
 }
 
 
@@ -134,9 +152,11 @@ def required_checks(claims: Claims, service_matched: bool) -> dict[str, int]:
             need[tool.__name__] = len(claims.urls)
     if claims.urls or claims.sender or claims.phone_numbers:
         need["check_active_campaigns"] = 1
+    if claims.institution and claims.urls:
+        need["lookup_institution"] = 1
     if service_matched:
         need["lookup_procedure"] = 1
-        need["verify_channel"] = max(1, len(claims.urls))
+        need["verify_channel"] = max(1, len(claims.urls)) + len(_other_methods(claims))
         need["match_advisories"] = 1
         if claims.sender or claims.claims_to_be_confirmation:
             need["check_sender_identity"] = 1
@@ -184,11 +204,19 @@ def service_checks(claims: Claims) -> list[dict[str, Any]]:
 
 
 def link_checks(claims: Claims) -> list[dict[str, Any]]:
-    return _keep([safe_call(fn, *args) for fn, args in _link_calls(claims)])
+    """Link checks, keeping "radar_idle" so coverage sees the campaign check ran."""
+    return [safe_call(fn, *args) for fn, args in _link_calls(claims)]
+
+
+def run_checks_with_coverage(
+    claims: Claims, today: str = ""
+) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
+    raw = service_checks(claims) + link_checks(claims)
+    return with_freshness(_keep(raw), today=today), coverage(claims, raw)
 
 
 def run_checks(claims: Claims, today: str = "") -> list[dict[str, Any]]:
-    return with_freshness(service_checks(claims) + link_checks(claims), today=today)
+    return run_checks_with_coverage(claims, today)[0]
 
 
 # ---------- in parallel ----------
@@ -225,12 +253,15 @@ async def run_checks_parallel(claims: Claims, today: str = "") -> list[dict[str,
 def investigate(
     claims: Claims, today: str = "", accept_unverified_evidence: bool | None = None
 ) -> tuple[Verdict, list[dict[str, Any]]]:
-    results = run_checks(claims, today=today)
+    results, covered = run_checks_with_coverage(claims, today=today)
     verdict = decide(
         results,
         user_already_acted=claims.user_already_acted,
         message_signals=claims.signals,
         amount_lkr=claims.amount_lkr,
         accept_unverified_evidence=accept_unverified_evidence,
+        link_only=claims.link_only,
+        urls=claims.urls,
+        missing_checks=covered["missing"],
     )
     return verdict, results

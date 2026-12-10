@@ -78,12 +78,16 @@ def build_investigator(model: Gemini) -> LlmAgent:
     )
 
 
-def open_questions(claims: dict[str, Any], results: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """What the essential checks left ambiguous, contradictory or incomplete (no AI)."""
+def open_questions(
+    claims: dict[str, Any], results: list[dict[str, Any]], *, link_only: bool = False
+) -> list[dict[str, str]]:
+    """What the essential checks left ambiguous, contradictory or incomplete (no AI).
+    A bare link has no service to identify; the claimed institution is already looked up by
+    the essential checks (both modes), so it is only explored if that lookup found nothing."""
     out: list[dict[str, str]] = []
     statuses = {r.get("status") for r in results}
     service = next((r for r in results if r.get("tool") == "lookup_service"), None)
-    if not service or service.get("status") != "matched":
+    if not link_only and (not service or service.get("status") != "matched"):
         names = [c.get("name", "") for c in (service or {}).get("candidates", [])][:5]
         out.append(
             {
@@ -92,7 +96,10 @@ def open_questions(claims: dict[str, Any], results: list[dict[str, Any]]) -> lis
                 + (f" Candidates: {', '.join(names)}." if names else ""),
             }
         )
-    if claims.get("institution_claimed") and claims.get("urls"):
+    institution_found = any(
+        r.get("tool") == "lookup_institution" and r.get("status") == "found" for r in results
+    )
+    if claims.get("institution_claimed") and claims.get("urls") and not institution_found:
         out.append(
             {
                 "kind": "claimed_institution",
