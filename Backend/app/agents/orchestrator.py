@@ -160,6 +160,8 @@ async def investigate_stream(
                 "question": state.get("review_question"),
             },
             "mode": mode,
+            # "link": only website address(es), checked as addresses; "message": everything else.
+            "input_kind": "link" if state.get("link_only") else "message",
             # Essential checks: completed, failed (evidence missing) and missing.
             "coverage": state.get("coverage", {}),
             # Detailed mode only: open questions, the investigator's note and findings.

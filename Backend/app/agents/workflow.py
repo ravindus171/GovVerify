@@ -48,6 +48,7 @@ from app.agents.investigator import explore_with_agent, open_questions
 from app.agents.llm import AIUnavailableError, inside_node, safe_error
 from app.agents.reviewer import allowed_requests, find_gaps, review_evidence
 from app.config import settings
+from app.engine import signals
 from app.engine.manipulation import validate_tactics
 from app.engine.models import Verdict
 from app.engine.pipeline import (
@@ -197,6 +198,23 @@ def _correct_explicit_card_website(extracted: ExtractedClaims, source: str) -> E
     return extracted
 
 
+def _code_safety_nets(extracted: ExtractedClaims, source: str) -> ExtractedClaims:
+    """Add flags the Reader agent missed (they only ever add caution, never remove it):
+    a request for an OTP/PIN, text instructing an AI, and a bank-transfer alternative."""
+    update: dict[str, Any] = {}
+    if not extracted.asks_for_secrets and signals.asks_for_secrets(source):
+        update["asks_for_secrets"] = True
+    if not extracted.contains_instructions_to_ai and signals.instructions_to_ai(source):
+        update["contains_instructions_to_ai"] = True
+    others = list(extracted.other_methods)
+    if signals.offers_bank_transfer(source) and "bank_transfer" not in [extracted.method, *others]:
+        others.append("bank_transfer")
+    others = [m for m in dict.fromkeys(others) if m != extracted.method]
+    if others != extracted.other_methods:
+        update["other_methods"] = others
+    return extracted.model_copy(update=update) if update else extracted
+
+
 @node(rerun_on_resume=True)
 async def reader(ctx: Context) -> None:
     msg = ctx.state["message"]
@@ -227,12 +245,26 @@ async def reader(ctx: Context) -> None:
     source_urls = [url.rstrip(".,;") for url in URL_RE.findall(source)]
     extracted = extracted.model_copy(update={"urls": list(dict.fromkeys([*source_urls, *extracted.urls]))[:20]})
     extracted = _correct_explicit_card_website(extracted, source)
+    extracted = _code_safety_nets(extracted, source)
     # Keep only tactics whose quote is really in the message (or in the screenshot's text).
     tactics = validate_tactics(
         extracted.manipulation, msg["text"], extracted.screenshot_text if msg["image"] else ""
     )
+    link_only = signals.is_link_only(
+        source,
+        extracted.urls,
+        has_qr=bool(msg["qr"]),
+        amount=extracted.amount_lkr,
+        sender=extracted.sender,
+        phone_numbers=extracted.phone_numbers,
+        asks_for_secrets=extracted.asks_for_secrets,
+        pressure=extracted.pressure_tactics,
+        tactics=len(tactics),
+        confirmation=extracted.claims_to_be_confirmation,
+    )
     ctx.state["claims"] = extracted.model_dump()
     ctx.state["manipulation"] = tactics
+    ctx.state["link_only"] = link_only
     ctx.state["ai_ok"] = ai_ok
     emit(ctx, {"type": "claims", "claims": extracted.model_dump()})
     if tactics:
@@ -243,9 +275,17 @@ async def reader(ctx: Context) -> None:
 # ---------- 3. essential checks (both modes), then detailed exploration (agent mode) ----------
 
 
-def to_pipeline_claims(c: ExtractedClaims, service_hint: str = "") -> Claims:
+def to_pipeline_claims(
+    c: ExtractedClaims, service_hint: str = "", link_only: bool = False
+) -> Claims:
+    # A bare link is checked as a website address; a service the citizen names turns it back
+    # into a service check.
+    link_only = link_only and not service_hint
     return Claims(
-        service_query=service_hint or c.service_query,
+        service_query=service_hint or ("" if link_only else c.service_query),
+        institution=c.institution_claimed,
+        other_methods=list(c.other_methods),
+        link_only=link_only,
         method=c.method,
         urls=c.urls,
         summary=c.summary,
@@ -264,7 +304,9 @@ def to_pipeline_claims(c: ExtractedClaims, service_hint: str = "") -> Claims:
 
 def pipeline_claims(state: Any) -> Claims:
     extracted = ExtractedClaims.model_validate(state["claims"])
-    claims = to_pipeline_claims(extracted, state.get("service_hint", ""))
+    claims = to_pipeline_claims(
+        extracted, state.get("service_hint", ""), bool(state.get("link_only"))
+    )
     msg = state["message"]
     claims.signals["hidden_characters"] = msg["hidden_characters"]
     # Safety net: a confirmation/receipt always gets the sender check, even if Gemini missed it.
@@ -335,7 +377,9 @@ async def investigator(ctx: Context) -> None:
         return
     claims = ExtractedClaims.model_validate(ctx.state["claims"])
     results = current_results(ctx.state)
-    questions = open_questions(ctx.state["claims"], results)
+    questions = open_questions(
+        ctx.state["claims"], results, link_only=pipeline_claims(ctx.state).link_only
+    )
     record["questions"] = questions
     if not questions:
         emit(
@@ -448,6 +492,7 @@ async def reviewer(ctx: Context) -> Event:
         service_hint=ctx.state.get("service_hint", ""),
         tried=tried,
         asked=bool(ctx.state.get("review_question")),
+        link_only=pipeline_claims(ctx.state).link_only,
     )
 
     def finish(reason: str) -> Event:
@@ -546,19 +591,23 @@ async def rule_engine(ctx: Context) -> None:
     before = current_results(ctx.state)
     results = with_freshness(before)
     emit_tools(ctx, results[len(before) :])  # the freshness check, run once over everything
+    ctx.state["coverage"] = coverage(claims, all_results(ctx.state))
     verdict = decide(
         results,
         user_already_acted=claims.user_already_acted,
         message_signals=claims.signals,
         manipulation=ctx.state.get("manipulation", []),
         amount_lkr=claims.amount_lkr,
+        link_only=claims.link_only,
+        urls=claims.urls,
+        missing_checks=ctx.state["coverage"]["missing"],
     )
-    ctx.state["coverage"] = coverage(claims, all_results(ctx.state))
     service = next((r for r in results if r["tool"] == "lookup_service"), None)
     service_found = bool(service and service["status"] == "matched")
     asked = ctx.state.get("review_question")
     if verdict.outcome != "high_risk" and (
-        asked or (not service_found and not ctx.state.get("service_hint"))
+        asked
+        or (not service_found and not ctx.state.get("service_hint") and not claims.link_only)
     ):
         emit(
             ctx,

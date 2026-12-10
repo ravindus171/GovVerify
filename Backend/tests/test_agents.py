@@ -257,7 +257,11 @@ async def test_detailed_mode_explores_open_questions(monkeypatch):
     seen = fake_explorer(monkeypatch, [lambda: lookup_institution("Sri Lanka Police")])
     events = await collect(text="x", mode="agent")
     result = events[-1]["result"]
-    assert "claimed_institution" in {q["kind"] for q in seen[0]}
+    # The essential checks (both modes) already looked up the claimed institution, so the
+    # agent is not asked about it again; it explores what is still incomplete.
+    assert "lookup_institution" in result["coverage"]["completed"]
+    assert "claimed_institution" not in {q["kind"] for q in seen[0]}
+    assert "incomplete_evidence" in {q["kind"] for q in seen[0]}
     assert "institution: police" in result["exploration"]["used"]
     explorer = [e for e in events if e["type"] == "tool" and e["tool"] == "investigator"]
     assert [e["status"] for e in explorer] == ["started", "done"]

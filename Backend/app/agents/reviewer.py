@@ -80,14 +80,16 @@ def find_gaps(
     service_hint: str = "",
     tried: list[str] | None = None,
     asked: bool = False,
+    link_only: bool = False,
 ) -> list[str]:
-    """Evidence gaps a re-check could close (deterministic; no AI)."""
+    """Evidence gaps a re-check could close (deterministic; no AI). A bare link is checked
+    as a website address, so it has no service to find."""
     if asked:
         return []  # a question is going to the citizen; nothing else can close the gaps now
     gaps = []
     service = next((r for r in results if r.get("tool") == "lookup_service"), None)
     service_missing = service is None or service["status"] != "matched"
-    if not service_hint and service_missing and len(tried or []) < 2:
+    if not service_hint and service_missing and not link_only and len(tried or []) < 2:
         gaps.append("service_not_identified")
     if claims.get("claims_to_be_confirmation") and not claims.get("sender"):
         gaps.append("sender_missing")

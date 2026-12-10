@@ -4,11 +4,19 @@ Order of decisions:
   1. HIGH RISK   if any strong signal: Web Risk threat, lookalike domain, or a procedure
                  contradiction backed by fresh evidence (e.g. an SMS payment link for a
                  service that is only paid through bank apps).
-  2. CONSISTENT  only if everything lines up: service identified, documented procedure with
-                 nothing unresolved, method matches an authorised payment channel, every link
-                 is an official host, and the channel's evidence is freshly verified.
-  3. UNVERIFIED  everything else (missing, pending, stale, unresolved or unknown).
-A clean Web Risk result never makes anything "safe".
+  2. CONSISTENT  only if everything lines up and nothing conflicts:
+                 - a message: service identified, documented procedure with nothing
+                   unresolved, every offered method matches an authorised payment channel,
+                   every link is an official host, and the evidence is freshly verified;
+                 - a link on its own (link_only: just a website address, no request): every
+                   link is a reviewed official host with fresh evidence, imitates nothing and
+                   has no risky URL pattern. That says the address is official, nothing more.
+                 Any conflicting sign (a request for an OTP/PIN, a link from a different
+                 institution, an unknown second link, a sender mismatch, text instructing an
+                 AI...) blocks it, however much else matches.
+  3. UNVERIFIED  everything else (missing, pending, stale, unresolved, unknown or conflicting).
+A clean Web Risk result never makes anything "safe". Every link must have its own completed
+domain check: a missing result is never read as "all links are official".
 
 Only reviewed (approved) registry records with freshly verified evidence can support a
 definitive result (High risk from the registry, or Consistent). Draft records, stale or
@@ -30,6 +38,7 @@ URL_FLAG_MESSAGES = {
     "ip_address_host": "The link points to a raw IP address instead of a named website.",
     "punycode_host": "The link uses special characters that can imitate normal letters.",
     "many_subdomains": "The link has an unusually long chain of subdomains.",
+    "embedded_url": "The link contains another web address, so it may redirect you elsewhere.",
 }
 GOVPAY_SERVICES = {"traffic", "govpay_general"}
 SIGNAL_WARNINGS = {
@@ -49,6 +58,31 @@ SIGNAL_WARNINGS = {
         "instructions_to_ai",
         "The message contains text trying to instruct an AI checker. It was ignored.",
     ),
+}
+
+
+# Warnings that contradict positive evidence: with any of these, a match with official records
+# cannot make the result Consistent. (Manipulation tactics and scam advisories are not here:
+# genuine notices also mention deadlines and official names.)
+CONFLICT_CODES = {
+    "asks_for_secrets",
+    "instructions_to_ai",
+    "hidden_characters",
+    "lookalike_domain_unreviewed",
+    "active_scam_campaign",
+    "unknown_host",
+    "sender_mismatch",
+    "link_institution_mismatch",
+    "amount_differs_from_fee",
+    *(f"url_{flag}" for flag in URL_FLAG_MESSAGES),
+}
+# Checks about a payment procedure; not applicable when only a website address is checked.
+PROCEDURE_CODES = {
+    "service_not_identified",
+    "procedure_not_checked",
+    "unresolved_procedure",
+    "no_procedure_on_record",
+    "channel_not_checked",
 }
 
 
@@ -107,6 +141,9 @@ def decide(
     manipulation: list[dict[str, Any]] | None = None,
     amount_lkr: float | None = None,
     accept_unverified_evidence: bool | None = None,
+    link_only: bool = False,
+    urls: list[str] | None = None,
+    missing_checks: list[str] | None = None,
 ) -> Verdict:
     """Turn tool results into a verdict.
 
@@ -121,6 +158,10 @@ def decide(
             charge type and conditions are known; otherwise reported as not compared.
         accept_unverified_evidence: Whether draft records were used (DEV_USE_PENDING_RECORDS);
             only adds a disclosure. Draft evidence never supports a definitive result.
+        link_only: The input is only website address(es) with no request (decided in code,
+            app.engine.signals.is_link_only): the address is checked, not a payment procedure.
+        urls: Every link found in the input. Each must have its own domain check result.
+        missing_checks: Essential checks that should have run but did not (pipeline.coverage).
     """
     dev = (
         settings.dev_use_pending_records
@@ -131,6 +172,8 @@ def decide(
     reasons: list[Reason] = []
 
     def add(code: str, severity: str, message: str, tool: str = "", ids=None) -> None:
+        if link_only and code in PROCEDURE_CODES:
+            return  # a website address on its own has no payment procedure to check
         reasons.append(
             Reason(code=code, severity=severity, message=message, tool=tool, evidence_ids=ids or [])
         )
@@ -434,14 +477,45 @@ def decide(
 
     _amount_reasons(f, amount_lkr, add)
 
+    # Every link needs its own completed domain check (an empty set must not pass as "all").
+    domains = f.all("verify_domain")
+    for url in dict.fromkeys(urls or []):
+        if not any(_same_link(url, d) for d in domains):
+            add(
+                "link_not_checked",
+                "blocking",
+                f"The link {url} could not be checked, so it cannot be confirmed.",
+                "verify_domain",
+            )
+    if missing_checks:
+        add(
+            "check_missing",
+            "blocking",
+            "Some essential checks did not run: " + ", ".join(sorted(set(missing_checks))) + ".",
+        )
+
+    supporting = {r.code for r in reasons if r.severity == "supporting"}
+    conflicts = [r for r in reasons if r.code in CONFLICT_CODES]
+    if conflicts and supporting & {"authorised_channel", "official_host"}:
+        add(
+            "conflicting_signals",
+            "blocking",
+            "Parts of this match official records, but other signs conflict with them, so it "
+            "cannot be confirmed: " + " ".join(dict.fromkeys(r.message for r in conflicts)),
+        )
+
     # ---------- outcome ----------
+    blocked = any(r.severity == "blocking" for r in reasons) or bool(conflicts)
+    every_link_official = bool(domains) and all(d["status"] == "official_host" for d in domains)
+    if link_only:  # the address itself: official, reviewed, imitating nothing
+        positive = every_link_official and _no_imitation(f)
+    else:  # a message: an authorised channel, and every link (if any) official
+        positive = "authorised_channel" in supporting and (
+            every_link_official or not (domains or urls)
+        )
     if any(r.severity == "high" for r in reasons):
         outcome = "high_risk"
-    elif (
-        any(r.code == "authorised_channel" for r in reasons)
-        and not any(r.severity == "blocking" for r in reasons)
-        and all(d["status"] == "official_host" for d in f.all("verify_domain"))
-    ):
+    elif positive and not blocked:
         outcome = "consistent"
     else:
         outcome = "unverified"
@@ -451,7 +525,7 @@ def decide(
         label=OUTCOME_LABELS[outcome],
         reasons=reasons,
         not_confirmed=list(dict.fromkeys(r.message for r in reasons if r.severity == "blocking")),
-        disclosures=_disclosures(f, outcome, dev, amount_lkr),
+        disclosures=_disclosures(f, outcome, dev, amount_lkr, link_only),
         guidance_scenarios=_guidance(
             f, outcome, service_id, user_already_acted, bool(signals.get("asks_for_secrets"))
         ),
@@ -463,6 +537,20 @@ def decide(
         evidence_ids=list(dict.fromkeys(i for r in reasons for i in r.evidence_ids)),
         dev_mode=dev,
     )
+
+
+def _same_link(url: str, result: dict[str, Any]) -> bool:
+    """`result` (a verify_domain result, or a failed one) is about this link."""
+    if result.get("url") == url:
+        return True
+    p = parse_url(url)
+    return bool(p) and result.get("host") == p.host
+
+
+def _no_imitation(f: _Facts) -> bool:
+    """Every link's look-alike check ran and found it to be the official host itself."""
+    looks = f.all("detect_lookalike")
+    return bool(looks) and all(lk["status"] == "official" for lk in looks)
 
 
 def _host_is_official(url: str, domain_status: dict[str, str]) -> bool:
@@ -530,8 +618,16 @@ def _amount_reasons(f: _Facts, amount: float | None, add) -> None:
         )
 
 
-def _disclosures(f: _Facts, outcome: str, dev: bool, amount: float | None = None) -> list[str]:
+def _disclosures(
+    f: _Facts, outcome: str, dev: bool, amount: float | None = None, link_only: bool = False
+) -> list[str]:
     out = []
+    if link_only:
+        out.append(
+            "This was checked as a website address only: whether the domain belongs to a "
+            "government institution in official sources. It does not check any message, request "
+            "or payment that came with it, and an official domain does not make every page safe."
+        )
     if amount and not _comparable_fees(f):
         out.append(
             f"The amount in the message (LKR {amount:,.2f}) was not compared: GovVerify has no "

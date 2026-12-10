@@ -56,6 +56,11 @@ class ExtractedClaims(BaseModel):
         description="Institution the message claims to be from, in English. Empty if none."
     )
     method: Method = Field(description="How the message asks the reader to pay or act.")
+    other_methods: list[Method] = Field(
+        default_factory=list,
+        description="Every OTHER way the message offers to pay or act besides `method` (e.g. "
+        "'or transfer to this account' = bank_transfer). Empty if it offers only one.",
+    )
     urls: list[str] = Field(description="Every link or web address in the message, exactly.")
     phone_numbers: list[str] = Field(description="Phone numbers in the message.")
     amount_lkr: float | None = Field(
@@ -120,6 +125,8 @@ Rules:
 - method: message_link if it says to click/open a link in the message; card_on_website if it
   asks to type card details on a web page; bank_or_fintech_app if it says to use a bank or
   payment app (e.g. via GovPay); qr_code if it says to scan a QR code.
+- If the message offers more than one way to pay or act, put the main one in method and
+  list every other one in other_methods. Never drop a second, unusual option.
 - claims_to_be_confirmation=true whenever the message is (or the citizen asks about) a payment
   confirmation, receipt or "payment successful" SMS, e.g. "Is this SMS confirmation real?".
 - manipulation: list each tactic with the exact words that use it, copied from the message in
