@@ -8,6 +8,10 @@ Built for DevFest Sri Lanka 2026 AI Kasthiram.
 
 **[Watch the 3-minute demo](https://drive.google.com/file/d/1pg_r4eqgszgfZzTtaFMBFjXokaaUF30o/view)**
 
+**Live Application**
+- [Citizen Portal](https://sentriq-three.vercel.app)
+- [Reviewer Portal](https://sentriq-reviewer.vercel.app)
+
 ## What you get back
 
 Every check ends in one of three results:
