@@ -9,7 +9,7 @@ import {
   Layers2,
   ListChecks,
   MessageCircle,
-  ShieldCheck,
+  CircleCheck,
 } from "lucide-react";
 import { Disclosure } from "../../components/common";
 
@@ -33,7 +33,7 @@ export function HowItWorksSection() {
           [
             ["how1", MessageCircle],
             ["how2", Layers2],
-            ["how3", ShieldCheck],
+            ["how3", CircleCheck],
           ] as const
         ).map(([key, Icon], index) => (
           <li key={key}>

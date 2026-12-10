@@ -6,36 +6,41 @@ import { ErrorBox, Loading, useResource } from "../../components/common";
 import { locale } from "../../i18n";
 import { useServiceLabels } from "./useServiceLabels";
 import { Disclosure } from "../../components/common";
+import { formatDate } from "../../lib/formatDate";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../components/ui/tabs";
 
 export function CampaignDetails({ item }: { item: Campaign }) {
   const { t, i18n } = useTranslation();
   const serviceLabel = useServiceLabels();
   return (
     <>
-      {item.demo && <p className="pill">{t("demoSynthetic")}</p>}
+      {item.demo && <p>{t("sampleCampaignItem")}</p>}
       {item.demo === undefined && (
         <p className="pill">{t("campaignSourceUnknown")}</p>
       )}
-      <p lang={item.warning[locale()] ? locale() : "en"}>
-        {item.warning[locale()] || item.warning.en}
-      </p>
+      <Tabs defaultValue={locale()}>
+        <TabsList aria-label={t("warningLanguages")} className="flex flex-wrap gap-2">
+          {([['en','English'],['si','සිංහල'],['ta','தமிழ்']] as const).map(([language,label]) => <TabsTrigger key={language} value={language} lang={language} className="min-h-11 rounded-full border border-line-strong px-4 data-[state=active]:bg-ink data-[state=active]:text-white focus-visible:outline-3 focus-visible:outline-offset-2">{label}</TabsTrigger>)}
+        </TabsList>
+        {(['en','si','ta'] as const).map((language) => <TabsContent key={language} value={language} lang={language} className="mt-4">{item.warning[language] || t("notAvailable")}</TabsContent>)}
+      </Tabs>
       <p>{t("stepStop")}</p>
       <dl className="spec">
         {[
           [t("service"), serviceLabel(item.service_id)],
           [
             t("tactics"),
-            item.tactics.map((value) => value.replaceAll("_", " ")).join(", "),
+            item.tactics.map((value) => t("tacticLabel_" + value, { defaultValue: value.replaceAll("_", " ") })).join(", "),
           ],
           [t("reports"), String(item.report_count)],
           [
             t("firstReported"),
-            new Date(item.first_reported).toLocaleDateString(i18n.language),
+            formatDate(item.first_reported, i18n.language) ?? t("notAvailable"),
           ],
           [
             t("reviewed"),
             item.approved_at
-              ? new Date(item.approved_at).toLocaleDateString(i18n.language)
+              ? formatDate(item.approved_at, i18n.language) ?? t("notAvailable")
               : null,
           ],
         ].map(([label, value]) =>
@@ -75,13 +80,13 @@ export function RadarSection() {
           <p>{t("radarBody")}</p>
         </div>
         <div>
+          {latest?.some((item) => item.demo === true) && <p>{t("sampleCampaignNotice")}</p>}
           {latest?.map((x) => (
             <Link
               key={x.id}
               to={"/alerts?campaign=" + encodeURIComponent(x.id)}
             >
               {x.title}
-              {x.demo && <small> · {t("demoSynthetic")}</small>}
               {x.demo === undefined && (
                 <small> · {t("campaignSourceUnknown")}</small>
               )}

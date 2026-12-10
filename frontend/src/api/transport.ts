@@ -20,7 +20,23 @@ export async function request<S extends z.ZodType>(
   // A helper answer can wait in the backend's Gemini pacing queue.
   const timer = setTimeout(abort, path.endsWith("/follow-up") ? 120000 : 20000);
   try {
-    const idToken = token ? await token() : undefined;
+    // Token refresh can stall before fetch starts. Bound it by the same
+    // cancellation/deadline as the HTTP request and remove the listener on settle.
+    let tokenAbort: () => void = () => {};
+    const idToken = token
+      ? await new Promise<string>((resolve, reject) => {
+          const cancelled = () =>
+            reject(new DOMException("Aborted", "AbortError"));
+          tokenAbort = cancelled;
+          controller.signal.addEventListener("abort", cancelled, {
+            once: true,
+          });
+          if (controller.signal.aborted) cancelled();
+          else void token().then(resolve, reject);
+        }).finally(() =>
+          controller.signal.removeEventListener("abort", tokenAbort),
+        )
+      : undefined;
     const json = body !== undefined && !(body instanceof FormData);
     const response = await fetch(base + path, {
       method: body === undefined ? "GET" : "POST",

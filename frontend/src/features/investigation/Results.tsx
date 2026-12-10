@@ -6,7 +6,6 @@ import {
   CircleHelp,
   ExternalLink,
   OctagonAlert,
-  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -107,7 +106,7 @@ export function Results({
     result.verdict === "high_risk"
       ? OctagonAlert
       : result.verdict === "consistent"
-        ? ShieldCheck
+        ? CircleCheck
         : CircleHelp;
   const findings = [...result.findings].sort(
     (a, b) => priority[a.status] - priority[b.status],
@@ -137,6 +136,7 @@ export function Results({
           {demo && <span>· {t("synthetic")}</span>}
         </span>
         <h2>{t(result.verdict)}</h2>
+        <p className="font-semibold">{t(result.verdict === "high_risk" ? "verdictPlainHighRisk" : result.verdict === "consistent" ? "verdictPlainConsistent" : "verdictPlainUnverified")}</p>
         <p>
           {t(
             result.verdict === "high_risk"
@@ -179,9 +179,6 @@ export function Results({
           </Link>
         </div>
       </section>
-      {!demo && result.serviceId && (
-        <RelatedChannels serviceId={result.serviceId} urls={result.urls} />
-      )}
       {result.campaigns?.map((x) => (
         <section className="notice" key={x.id}>
           <Link to={"/alerts?campaign=" + encodeURIComponent(x.id)}>
@@ -226,9 +223,9 @@ export function Results({
           );
         })}
       </section>
-      <section className="report-section">
-        <Evidence items={result.evidence} />
-      </section>
+      {!demo && result.serviceId && (
+        <RelatedChannels serviceId={result.serviceId} urls={result.urls} />
+      )}
       {!!result.urls.length && (
         <section className="report-section">
           <h2>{t("linkChecks")}</h2>
@@ -237,6 +234,7 @@ export function Results({
           </p>
           {result.urls.map((u, i) => (
             <div key={i}>
+              <p className="my-3 font-semibold text-body">{threatText(u.threat.status)}</p>
               {u.threat.status === "known_threat" && (
                 <p className="notice error">
                   <OctagonAlert size={17} />
@@ -291,6 +289,9 @@ export function Results({
           ))}
         </section>
       )}
+      <section className="report-section">
+        <Evidence items={result.evidence} />
+      </section>
       <section className="report-section">
         <h2>{t("limits")}</h2>
         <ul>

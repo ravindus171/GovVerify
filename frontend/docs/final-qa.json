@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-10",
+  "fixes": [
+    "HTTP cancellation and deadline now include Firebase token refresh",
+    "Reviewer sign-out awaits completion and handles failures; unauthorized access clears protected state",
+    "Unsafe follow-up fallback respects Sinhala and Tamil",
+    "Generated explanations reject missing target script and unrelated Indic script; prompts translate headings"
+  ],
+  "live_verified": [
+    "Quick mode completed with Gemini Sinhala explanation",
+    "Detailed mode: official domain and live Google Web Risk no_threat_found; clarification resumed to completed result",
+    "Sinhala follow-up HTTP 200",
+    "Report draft generated in result drawer",
+    "PDF downloaded with optional private content excluded",
+    "Approved synthetic alert appears publicly with disclosure; unauthorized admin API returns 401",
+    "Authenticated reviewer restoration displayed actual 7 pending, 1 approved, 0 rejected",
+    "Screenshot fixture upload, keyboard redaction, undo, apply, cancel edit, removal",
+    "Service search and service detail; recovery guidance; FAQ expansion",
+    "Homepage overflow checks: 390, 768, 1440 pixels; Sinhala and Tamil mobile"
+  ],
+  "connectivity": {
+    "backend": "http://127.0.0.1:8000/api/health returns 200 outside sandbox",
+    "citizen": "http://[::1]:5173 returns 200; IPv4 citizen port not reachable outside sandbox",
+    "sandbox": "local HTTP fails from sandbox; native Chrome and IPv6 in-app browser provide working paths"
+  },
+  "limitations": [
+    "Native reviewer window minimized and browser input interrupted; final sign-out/cancel and moderation mutations not verified live",
+    "No campaign approval, rejection, visibility mutation, reset, seed or deletion performed",
+    "All three verdicts and expired/unavailable paths covered by automated tests, not all reproduced with live providers",
+    "Full native-speaker review outstanding, especially verdicts, privacy, recovery and safe follow-up fallback",
+    "Live generated text can still contain lexical errors; script guard does not establish translation accuracy",
+    "Downloaded PDF is raster text; existing screen-reader limitation remains disclosed"
+  ],
+  "native_review_keys": [
+    "verdictPlainHighRisk",
+    "verdictPlainUnverified",
+    "verdictPlainConsistent",
+    "sampleRiskCopy",
+    "sampleUnknownCopy",
+    "sampleConsistentCopy",
+    "safetyNoSecrets",
+    "safetyNoMessages",
+    "whyAskScreenshot",
+    "Backend/app/api/investigations.py safe_answers"
+  ],
+  "validation": {
+    "frontend": "31 contract tests; typecheck; lint; citizen/reviewer/demo builds passed",
+    "backend": "Final full suite: 317 passed in 90.25s; Ruff passed for modified Python files. One existing Starlette TestClient deprecation warning.",
+    "warnings": "Starlette TestClient httpx deprecation; existing Rollup annotation and PDF split-import warnings"
+  },
+  "modified_this_pass": [
+    "frontend/src/api/transport.ts",
+    "frontend/src/reviewer/ReviewPortal.tsx",
+    "frontend/tests/backend-contract.test.mjs",
+    "Backend/app/api/investigations.py",
+    "Backend/app/agents/helper.py",
+    "Backend/app/agents/workflow.py",
+    "Backend/app/safety/output_guard.py",
+    "Backend/tests/test_api.py",
+    "Backend/tests/test_safety.py",
+    "Backend/tests/test_agents.py",
+    "frontend/docs/final-qa.json"
+  ],
+  "remaining_browser_blocker": {
+    "surface": "Native Chrome reviewer at http://localhost:5174/",
+    "operation": "app.getAXState()",
+    "error": "window is minimized; call activate_window, refresh with get_window, then retry get_window_state",
+    "resolution": "Restore the authenticated Chrome window and return browser control; no token extraction or authentication bypass used"
+  }
+}

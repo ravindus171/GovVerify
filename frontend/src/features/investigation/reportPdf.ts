@@ -179,7 +179,7 @@ export async function generateReport(
     ctx.fillRect(0, 0, width, 48);
     ctx.font = "600 16px " + family;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("GovVerify", margin, 30);
+    ctx.fillText("sentriq", margin, 30);
     if (s.status === "partial") {
       ctx.font = "400 10px " + family;
       ctx.fillStyle = "#ffb366";
@@ -255,7 +255,7 @@ export async function generateReport(
     c.fillStyle = "#0b1b3f";
     c.font = "400 9px " + family;
     c.fillText(
-      "GovVerify · " + (i + 1) + " / " + pages.length,
+      "sentriq · " + (i + 1) + " / " + pages.length,
       margin,
       height - 26,
     );

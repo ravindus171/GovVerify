@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   Banknote,
   ChevronRight,
+  CircleCheck,
   CircleHelp,
   CreditCard,
   Fingerprint,
@@ -57,7 +58,7 @@ export function Emergency() {
         <div>
           <span className="section-kicker">
             <LifeBuoy size={17} />
-            {t("precautions")}
+            {t("navHelp")}
           </span>
           <h1>{t("emergency")}</h1>
           <p>{t("emIntro")}</p>
@@ -91,7 +92,7 @@ export function Emergency() {
                 >
                   <Icon size={18} />
                   {t(k)}
-                  <ChevronRight size={16} />
+                  {k === scenario ? <CircleCheck size={16} className="scenario-selected" aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                 </button>
               );
             })}
@@ -151,7 +152,7 @@ export function Emergency() {
                         ) : (
                           <span>{c.phone}</span>
                         ))}
-                      {c.email && <span>{c.email}</span>}
+                      {c.email && (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) ? <a href={"mailto:" + c.email}>{c.email}</a> : <span>{c.email}</span>)}
                       {c.url && webUrl(c.url) && (
                         <a
                           href={c.url}
@@ -171,7 +172,7 @@ export function Emergency() {
                     {t("report")}
                   </Link>
                 )}
-                {data.sources.length > 0 && <Evidence items={data.sources} />}
+                {data.sources.length > 0 && <details className="disclosure"><summary>{t("evidence")} ({data.sources.length})</summary><Evidence items={data.sources} /></details>}
               </>
             )}
           </section>

@@ -59,7 +59,8 @@ def fake_ai(monkeypatch, extracted=None, extract_error=None, explain_error=None)
         calls["explain"] += 1
         if explain_error:
             raise explain_error
-        return f"[{language}] {verdict.label}"
+        translated = {"si": "ඉහළ අවදානම ", "ta": "அதிக ஆபத்து "}.get(language, "")
+        return f"[{language}] {translated}{verdict.label}"
 
     monkeypatch.setattr(workflow, "extract_claims", fake_extract)
     monkeypatch.setattr(workflow, "explain", fake_explain)

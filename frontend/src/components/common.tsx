@@ -96,7 +96,7 @@ export function Disclosure({
     <details className="disclosure" open={open || undefined}>
       <summary>
         {title}
-        <ChevronDown size={17} />
+        <ChevronDown size={17} aria-hidden="true" />
       </summary>
       <div>{children}</div>
     </details>
@@ -121,16 +121,14 @@ export function References({
                 className="ref cited"
                 type="button"
                 key={id}
-                aria-label={
-                  id + " · " + source.title + " · " + t(source.freshness)
-                }
+                  aria-label={source.title + (source.freshness === "unknown" ? "" : " · " + t(source.freshness))}
                 onClick={() => {
                   const record = document.getElementById("evidence-" + id);
                   record?.focus({ preventScroll: true });
                   record?.scrollIntoView({ block: "center" });
                 }}
               >
-                {id}
+                  {source.title}
                 <span className="cite-tip" aria-hidden="true">
                   {source.title} · {t(source.freshness)}
                 </span>
@@ -174,12 +172,12 @@ export function Evidence({ items }: { items: EvidenceSource[] }) {
             className="source"
           >
             <div className="source-title">
-              <span className="ref">{e.id}</span>
               <strong>{e.title}</strong>
-              <span className="pill">{t(e.freshness)}</span>
+                {e.freshness !== "unknown" && <span className="pill">{t(e.freshness)}</span>}
             </div>
             <p>{e.excerpt}</p>
             <Disclosure title={t("details")}>
+                <p><code>{e.id}</code></p>
               <dl className="spec">
                 {[
                   [t("publisher"), e.publisher],

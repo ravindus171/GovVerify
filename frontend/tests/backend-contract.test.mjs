@@ -1157,3 +1157,35 @@ test("resource recovery is bounded and excludes authentication and invalid data"
   ])
     assert.equal(resourceRetryDelay(error, 0), undefined);
 });
+
+test("reviewer cancellation and deadline also bound a stalled token refresh", async (t) => {
+  const { request } = await server.ssrLoadModule("/src/api/transport.ts");
+  const { z } = await server.ssrLoadModule("zod");
+  globalThis.fetch = () =>
+    assert.fail("no HTTP request before token refresh completes");
+  const c = new AbortController();
+  const pending = request(
+    "/api/admin/campaigns",
+    z.unknown(),
+    c.signal,
+    undefined,
+    () => new Promise(() => {}),
+  );
+  c.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const timed = request(
+      "/api/admin/campaigns",
+      z.unknown(),
+      signal(),
+      undefined,
+      () => new Promise(() => {}),
+    );
+    const rejected = assert.rejects(timed, (error) => error.key === "timeout");
+    t.mock.timers.tick(20000);
+    await rejected;
+  } finally {
+    t.mock.timers.reset();
+  }
+});

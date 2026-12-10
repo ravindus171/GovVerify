@@ -209,7 +209,7 @@ export function ImageEditor({
           <button
             ref={attachControl}
             type="button"
-            className="drop"
+            className="drop min-h-12 rounded-control border border-control-line"
             onClick={() => picker.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -260,7 +260,7 @@ export function ImageEditor({
               <p className="muted" id="redact-help">
                 {t("redactHelp")}
               </p>
-              <div className="canvas-stage">
+              <div className="canvas-stage rounded-surface bg-raised p-3">
                 <canvas
                   ref={canvas}
                   width={img.width}

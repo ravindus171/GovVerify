@@ -599,6 +599,7 @@ async def helper(ctx: Context) -> None:
                 disclosures=verdict.disclosures,
                 guidance=guidance,
                 urls=claims["urls"],
+                language=language,
             )
             if problems:  # Gemini drifted from the verdict or invented a contact
                 log.warning("explanation rejected by output guard: %s", problems)

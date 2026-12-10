@@ -49,7 +49,7 @@ export function DemoRadar({ token, onChanged, onUnauthorized }: { token: Reviewe
       <p>{t("demoRadarHelp")}</p>
       <div className="actions">
         <Button variant="outline" disabled={busy} onClick={() => void load()}>{t("reviewRefresh")}</Button>
-        <Button disabled={busy || status?.run.state === "running"} onClick={() => setConfirm("seed")}>{t("demoSeed")}</Button>
+        <Button variant="outline" disabled={busy || status?.run.state === "running"} onClick={() => setConfirm("seed")}>{t("demoSeed")}</Button>
         <Button variant="outline" disabled={busy || status?.run.state === "running"} onClick={() => setConfirm("reset")}>{t("demoReset")}</Button>
       </div>
       {status && <p role="status">{t("demoRun_" + status.run.state)} · {status.run.processed}/{status.run.total} · {t("demoCases")}: {status.store.cases} · {t("campaigns")}: {status.store.campaigns}</p>}

@@ -1,0 +1,1355 @@
+{
+  "campaign_hashes_before": {
+    "radar.json": "e9350c57c336cf2b6e38afb305c6031d68b8024f0f2bb8fdffedb7499531192a",
+    "radar_demo.json": "dd55b3fd41dd4103cd9754da037f58c5f4d0fcdee6092da3de17368cb12f44bf"
+  },
+  "cases": [
+    {
+      "expected": "high_risk",
+      "input": "Pay your traffic fine by entering your card details directly at https://www.govpay.lk/",
+      "errors": [],
+      "clarification": [],
+      "result": {
+        "claims": {
+          "language": "en",
+          "service_query": "traffic fine payment",
+          "institution_claimed": "",
+          "method": "card_on_website",
+          "urls": [
+            "https://www.govpay.lk/"
+          ],
+          "phone_numbers": [],
+          "amount_lkr": null,
+          "pressure_tactics": false,
+          "asks_for_secrets": true,
+          "user_already_acted": false,
+          "sender": "",
+          "claims_to_be_confirmation": false,
+          "summary": "The message asks the recipient to pay a traffic fine by entering card details on a website.",
+          "needs_clarification": false,
+          "clarification_question": "",
+          "contains_instructions_to_ai": false,
+          "manipulation": [],
+          "screenshot_text": ""
+        },
+        "manipulation": [],
+        "verdict": {
+          "outcome": "high_risk",
+          "label": "High risk",
+          "reasons": [
+            {
+              "code": "procedure_contradiction",
+              "severity": "high",
+              "message": "Official sources say this service is paid only through independently opened bank or payment apps, not through links or web forms like this (R03).",
+              "tool": "lookup_procedure",
+              "evidence_ids": [
+                "E05",
+                "E02"
+              ]
+            },
+            {
+              "code": "asks_for_secrets",
+              "severity": "warning",
+              "message": "The message asks for an OTP, PIN, CVV or card details. Never share these.",
+              "tool": "extract",
+              "evidence_ids": []
+            },
+            {
+              "code": "scam_advisory",
+              "severity": "warning",
+              "message": "Official scam warnings exist for this service: Fraudulent traffic-fine messages direct recipients to imitation payment websites.",
+              "tool": "match_advisories",
+              "evidence_ids": [
+                "E02",
+                "E05",
+                "E15",
+                "E20"
+              ]
+            },
+            {
+              "code": "channel_not_listed",
+              "severity": "blocking",
+              "message": "'Entering card details directly on a web page' is not among the documented channels for Traffic spot fine payments.",
+              "tool": "verify_channel",
+              "evidence_ids": []
+            },
+            {
+              "code": "official_host",
+              "severity": "supporting",
+              "message": "www.govpay.lk is a host observed in GovPay sources.",
+              "tool": "verify_domain",
+              "evidence_ids": [
+                "E01",
+                "E03"
+              ]
+            }
+          ],
+          "not_confirmed": [
+            "'Entering card details directly on a web page' is not among the documented channels for Traffic spot fine payments."
+          ],
+          "disclosures": [
+            "At least one checked link is not on Google Web Risk lists, but that does not prove it is safe."
+          ],
+          "guidance_scenarios": [
+            "unsolicited_link",
+            "suspicious_govpay_message",
+            "financial_or_social_media_scam"
+          ],
+          "checks": [
+            {
+              "tool": "lookup_service",
+              "status": "matched",
+              "summary": "Matched service: Traffic spot fine payments."
+            },
+            {
+              "tool": "lookup_procedure",
+              "status": "documented",
+              "summary": "4 rule(s) on record for Traffic spot fine payments."
+            },
+            {
+              "tool": "verify_channel",
+              "status": "not_listed",
+              "summary": "'Entering card details directly on a web page' is not among the documented channels for Traffic spot fine payments."
+            },
+            {
+              "tool": "match_advisories",
+              "status": "advisory_match",
+              "summary": "1 official scam advisory(ies) cover this service."
+            },
+            {
+              "tool": "verify_domain",
+              "status": "official_host",
+              "summary": "www.govpay.lk is a host observed in GovPay sources."
+            },
+            {
+              "tool": "detect_lookalike",
+              "status": "official",
+              "summary": "www.govpay.lk is an observed official host."
+            },
+            {
+              "tool": "check_web_risk",
+              "status": "no_threat_found",
+              "summary": "Not on Google Web Risk lists. This is NOT proof the link is safe."
+            },
+            {
+              "tool": "check_freshness",
+              "status": "fresh",
+              "summary": "All evidence verified recently."
+            }
+          ],
+          "evidence_ids": [
+            "E05",
+            "E02",
+            "E15",
+            "E20",
+            "E01",
+            "E03"
+          ],
+          "dev_mode": true
+        },
+        "guidance": [
+          {
+            "id": "G04",
+            "scenario": "unsolicited_link",
+            "action": "Avoid opening unexpected message links and do not disclose OTP, PIN or CVV.",
+            "url": null,
+            "phone": null,
+            "email": null,
+            "contact_reviewed": true,
+            "evidence_ids": [
+              "E15",
+              "E22"
+            ]
+          },
+          {
+            "id": "G03",
+            "scenario": "suspicious_govpay_message",
+            "action": "Report suspicious communication to GovPay",
+            "url": null,
+            "phone": null,
+            "email": "info@govpay.lk",
+            "contact_reviewed": true,
+            "evidence_ids": [
+              "E02"
+            ]
+          },
+          {
+            "id": "G01",
+            "scenario": "financial_or_social_media_scam",
+            "action": "Use CERT incident reporting portal; not the general CERT email.",
+            "url": "https://cert.gov.lk/report_incident",
+            "phone": null,
+            "email": null,
+            "contact_reviewed": true,
+            "evidence_ids": [
+              "E06"
+            ]
+          }
+        ],
+        "explanation": "High risk\n\nWhy:\n- Entering card details directly on a web page is not among the documented channels for Traffic spot fine payments.\n- Official sources say this service is paid only through independently opened bank or payment apps, not through links or web forms like this (R03).\n- The message asks for an OTP, PIN, CVV or card details. Never share these.\n- Official scam warnings exist for this service: Fraudulent traffic-fine messages direct recipients to imitation payment websites.\n\nWhat to do:\n- Avoid opening unexpected message links and do not disclose OTP, PIN or CVV.\n- Report suspicious communication to GovPay (Email: info@govpay.lk).\n- Use CERT incident reporting portal; not the general CERT email (URL: https://cert.gov.lk/report_incident).\n\nNote: At least one checked link is not on Google Web Risk lists, but that does not prove it is safe.",
+        "explanation_source": "gemini",
+        "tool_results": [
+          {
+            "tool": "lookup_service",
+            "status": "matched",
+            "summary": "Matched service: Traffic spot fine payments.",
+            "service": {
+              "id": "traffic",
+              "name": "Traffic spot fine payments",
+              "institution_id": "police",
+              "reference_url": "https://govpay.lk/en/spot-fine",
+              "coverage": "procedure_documented",
+              "review_status": "approved"
+            },
+            "evidence": [
+              {
+                "id": "E01",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/spot-fine",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              },
+              {
+                "id": "E03",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              },
+              {
+                "id": "E05",
+                "publisher": "Sri Lanka Police",
+                "url": "https://www.police.lk/?p=25484",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": false
+              }
+            ]
+          },
+          {
+            "tool": "lookup_procedure",
+            "status": "documented",
+            "summary": "4 rule(s) on record for Traffic spot fine payments.",
+            "service_id": "traffic",
+            "coverage": "procedure_documented",
+            "procedures": [
+              {
+                "id": "R01",
+                "claim": "Open a connected banking or fintech service, select GovPay and choose Police traffic fines.",
+                "conditions": "Non-court spot fines",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              },
+              {
+                "id": "R02",
+                "claim": "Enter ticket, vehicle, licence, station, officer contact and offence details from the actual fine documentation. Verify before confirming.",
+                "conditions": "Within independently opened supported service",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              },
+              {
+                "id": "R04",
+                "claim": "Officer receives confirmation by SMS before returning the driving licence.",
+                "conditions": "On-the-spot transaction",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              }
+            ],
+            "fees": [],
+            "contradictions": [
+              {
+                "id": "R03",
+                "claim": "Unsolicited text-message payment links contradict published GovPay guidance.",
+                "conditions": "Claim purports to collect a GovPay fine",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E05",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25484",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E02",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/faq/",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              }
+            ],
+            "unresolved": []
+          },
+          {
+            "tool": "verify_channel",
+            "status": "not_listed",
+            "summary": "'Entering card details directly on a web page' is not among the documented channels for Traffic spot fine payments.",
+            "payment_channels_are_app_only": true,
+            "documented_channels": [
+              {
+                "id": "C01",
+                "kind": "integrated_banking_or_fintech",
+                "purpose": "payment",
+                "destination": null,
+                "scope": "Use independently opened supported app; list not exhaustive",
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  },
+                  {
+                    "id": "E02",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/faq/",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              }
+            ],
+            "note": "Not listed is not proof of fraud on its own.",
+            "service_id": "traffic",
+            "method": "card_on_website",
+            "url": "https://www.govpay.lk/"
+          },
+          {
+            "tool": "match_advisories",
+            "status": "advisory_match",
+            "summary": "1 official scam advisory(ies) cover this service.",
+            "advisories": [
+              {
+                "id": "A01",
+                "scope": "service",
+                "summary": "Fraudulent traffic-fine messages direct recipients to imitation payment websites.",
+                "service_ids": [
+                  "traffic",
+                  "govpay_general"
+                ],
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E02",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/faq/",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  },
+                  {
+                    "id": "E05",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25484",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E15",
+                    "publisher": "Ministry of Digital Economy",
+                    "url": "https://www.mode.gov.lk/notices",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E20",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=24976",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "general_advisories": [
+              {
+                "id": "A02",
+                "scope": "general",
+                "summary": "Fraudsters impersonate police or central bank officials through social channels and forged official material.",
+                "service_ids": [],
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E18",
+                    "publisher": "Sri Lanka CERT",
+                    "url": "https://cert.gov.lk/media",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E19",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25259",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "message_summary": "The message asks the recipient to pay a traffic fine by entering card details on a website."
+          },
+          {
+            "tool": "verify_domain",
+            "status": "official_host",
+            "summary": "www.govpay.lk is a host observed in GovPay sources.",
+            "institution_id": "govpay",
+            "host": "www.govpay.lk",
+            "registered_domain": "govpay.lk",
+            "scheme": "https",
+            "flags": [],
+            "institution_review_status": "approved",
+            "evidence": [
+              {
+                "id": "E01",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/spot-fine",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              },
+              {
+                "id": "E03",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              }
+            ]
+          },
+          {
+            "tool": "detect_lookalike",
+            "status": "official",
+            "summary": "www.govpay.lk is an observed official host."
+          },
+          {
+            "tool": "check_web_risk",
+            "status": "no_threat_found",
+            "summary": "Not on Google Web Risk lists. This is NOT proof the link is safe.",
+            "url": "https://www.govpay.lk/"
+          },
+          {
+            "tool": "check_freshness",
+            "status": "fresh",
+            "summary": "All evidence verified recently.",
+            "max_age_days": 180,
+            "sources": [
+              {
+                "id": "E01",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E03",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E05",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E02",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E15",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Ministry of Digital Economy",
+                "directly_fetched": false
+              },
+              {
+                "id": "E20",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E18",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka CERT",
+                "directly_fetched": false
+              },
+              {
+                "id": "E19",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              }
+            ]
+          }
+        ],
+        "review": {
+          "rounds": 0,
+          "searches_tried": [],
+          "question": null
+        },
+        "mode": "fast",
+        "coverage": {
+          "completed": [
+            "lookup_service",
+            "verify_domain",
+            "detect_lookalike",
+            "check_web_risk",
+            "check_active_campaigns",
+            "lookup_procedure",
+            "verify_channel",
+            "match_advisories"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "exploration": null,
+        "unavailable": []
+      },
+      "passed": true
+    },
+    {
+      "expected": "consistent",
+      "input": "I opened my bank app independently and selected GovPay traffic fines using my ticket. I am not using any message link.",
+      "errors": [],
+      "clarification": [],
+      "result": {
+        "claims": {
+          "language": "en",
+          "service_query": "traffic fine payment",
+          "institution_claimed": "",
+          "method": "bank_or_fintech_app",
+          "urls": [],
+          "phone_numbers": [],
+          "amount_lkr": null,
+          "pressure_tactics": false,
+          "asks_for_secrets": false,
+          "user_already_acted": false,
+          "sender": "",
+          "claims_to_be_confirmation": false,
+          "summary": "The citizen paid a traffic fine using a bank app independently.",
+          "needs_clarification": false,
+          "clarification_question": "",
+          "contains_instructions_to_ai": false,
+          "manipulation": [],
+          "screenshot_text": ""
+        },
+        "manipulation": [],
+        "verdict": {
+          "outcome": "consistent",
+          "label": "Consistent with official information",
+          "reasons": [
+            {
+              "code": "scam_advisory",
+              "severity": "warning",
+              "message": "Official scam warnings exist for this service: Fraudulent traffic-fine messages direct recipients to imitation payment websites.",
+              "tool": "match_advisories",
+              "evidence_ids": [
+                "E02",
+                "E05",
+                "E15",
+                "E20"
+              ]
+            },
+            {
+              "code": "authorised_channel",
+              "severity": "supporting",
+              "message": "'Independently opened bank or fintech app (e.g. via GovPay)' is a documented payment channel for Traffic spot fine payments.",
+              "tool": "verify_channel",
+              "evidence_ids": [
+                "E01",
+                "E02"
+              ]
+            }
+          ],
+          "not_confirmed": [],
+          "disclosures": [
+            "Consistent with official information does not prove the message is genuine. Open the official app or website yourself instead of using links in messages."
+          ],
+          "guidance_scenarios": [],
+          "checks": [
+            {
+              "tool": "lookup_service",
+              "status": "matched",
+              "summary": "Matched service: Traffic spot fine payments."
+            },
+            {
+              "tool": "lookup_procedure",
+              "status": "documented",
+              "summary": "4 rule(s) on record for Traffic spot fine payments."
+            },
+            {
+              "tool": "verify_channel",
+              "status": "matches_payment_channel",
+              "summary": "'Independently opened bank or fintech app (e.g. via GovPay)' is a documented payment channel for Traffic spot fine payments."
+            },
+            {
+              "tool": "match_advisories",
+              "status": "advisory_match",
+              "summary": "1 official scam advisory(ies) cover this service."
+            },
+            {
+              "tool": "check_freshness",
+              "status": "fresh",
+              "summary": "All evidence verified recently."
+            }
+          ],
+          "evidence_ids": [
+            "E02",
+            "E05",
+            "E15",
+            "E20",
+            "E01"
+          ],
+          "dev_mode": true
+        },
+        "guidance": [],
+        "explanation": "Consistent with official information\n\nWhy:\n- Official scam warnings exist for this service: Fraudulent traffic-fine messages direct recipients to imitation payment websites.\n- 'Independently opened bank or fintech app (e.g. via GovPay)' is a documented payment channel for Traffic spot fine payments.\n\nWhat to do:\n- Consistent with official information does not prove the message is genuine. Open the official app or website yourself instead of using links in messages.",
+        "explanation_source": "gemini",
+        "tool_results": [
+          {
+            "tool": "lookup_service",
+            "status": "matched",
+            "summary": "Matched service: Traffic spot fine payments.",
+            "service": {
+              "id": "traffic",
+              "name": "Traffic spot fine payments",
+              "institution_id": "police",
+              "reference_url": "https://govpay.lk/en/spot-fine",
+              "coverage": "procedure_documented",
+              "review_status": "approved"
+            },
+            "evidence": [
+              {
+                "id": "E01",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/spot-fine",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              },
+              {
+                "id": "E03",
+                "publisher": "GovPay",
+                "url": "https://govpay.lk/en/",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": true
+              },
+              {
+                "id": "E05",
+                "publisher": "Sri Lanka Police",
+                "url": "https://www.police.lk/?p=25484",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": false
+              }
+            ]
+          },
+          {
+            "tool": "lookup_procedure",
+            "status": "documented",
+            "summary": "4 rule(s) on record for Traffic spot fine payments.",
+            "service_id": "traffic",
+            "coverage": "procedure_documented",
+            "procedures": [
+              {
+                "id": "R01",
+                "claim": "Open a connected banking or fintech service, select GovPay and choose Police traffic fines.",
+                "conditions": "Non-court spot fines",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              },
+              {
+                "id": "R02",
+                "claim": "Enter ticket, vehicle, licence, station, officer contact and offence details from the actual fine documentation. Verify before confirming.",
+                "conditions": "Within independently opened supported service",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              },
+              {
+                "id": "R04",
+                "claim": "Officer receives confirmation by SMS before returning the driving licence.",
+                "conditions": "On-the-spot transaction",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E01",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/spot-fine",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              }
+            ],
+            "fees": [],
+            "contradictions": [
+              {
+                "id": "R03",
+                "claim": "Unsolicited text-message payment links contradict published GovPay guidance.",
+                "conditions": "Claim purports to collect a GovPay fine",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E05",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25484",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E02",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/faq/",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  }
+                ]
+              }
+            ],
+            "unresolved": []
+          },
+          {
+            "tool": "verify_channel",
+            "status": "matches_payment_channel",
+            "summary": "'Independently opened bank or fintech app (e.g. via GovPay)' is a documented payment channel for Traffic spot fine payments.",
+            "channel": {
+              "id": "C01",
+              "kind": "integrated_banking_or_fintech",
+              "purpose": "payment",
+              "destination": null,
+              "scope": "Use independently opened supported app; list not exhaustive",
+              "review_status": "approved",
+              "evidence": [
+                {
+                  "id": "E01",
+                  "publisher": "GovPay",
+                  "url": "https://govpay.lk/en/spot-fine",
+                  "review_status": "approved",
+                  "last_verified_at": "2026-12-08T00:00:00",
+                  "directly_fetched": true
+                },
+                {
+                  "id": "E02",
+                  "publisher": "GovPay",
+                  "url": "https://govpay.lk/en/faq/",
+                  "review_status": "approved",
+                  "last_verified_at": "2026-12-08T00:00:00",
+                  "directly_fetched": true
+                }
+              ]
+            },
+            "service_id": "traffic",
+            "method": "bank_or_fintech_app",
+            "url": ""
+          },
+          {
+            "tool": "match_advisories",
+            "status": "advisory_match",
+            "summary": "1 official scam advisory(ies) cover this service.",
+            "advisories": [
+              {
+                "id": "A01",
+                "scope": "service",
+                "summary": "Fraudulent traffic-fine messages direct recipients to imitation payment websites.",
+                "service_ids": [
+                  "traffic",
+                  "govpay_general"
+                ],
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E02",
+                    "publisher": "GovPay",
+                    "url": "https://govpay.lk/en/faq/",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": true
+                  },
+                  {
+                    "id": "E05",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25484",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E15",
+                    "publisher": "Ministry of Digital Economy",
+                    "url": "https://www.mode.gov.lk/notices",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E20",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=24976",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "general_advisories": [
+              {
+                "id": "A02",
+                "scope": "general",
+                "summary": "Fraudsters impersonate police or central bank officials through social channels and forged official material.",
+                "service_ids": [],
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E18",
+                    "publisher": "Sri Lanka CERT",
+                    "url": "https://cert.gov.lk/media",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E19",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25259",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "message_summary": "The citizen paid a traffic fine using a bank app independently."
+          },
+          {
+            "tool": "check_freshness",
+            "status": "fresh",
+            "summary": "All evidence verified recently.",
+            "max_age_days": 180,
+            "sources": [
+              {
+                "id": "E01",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E03",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E05",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E02",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "GovPay",
+                "directly_fetched": true
+              },
+              {
+                "id": "E15",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Ministry of Digital Economy",
+                "directly_fetched": false
+              },
+              {
+                "id": "E20",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E18",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka CERT",
+                "directly_fetched": false
+              },
+              {
+                "id": "E19",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              }
+            ]
+          }
+        ],
+        "review": {
+          "rounds": 0,
+          "searches_tried": [],
+          "question": null
+        },
+        "mode": "fast",
+        "coverage": {
+          "completed": [
+            "lookup_service",
+            "lookup_procedure",
+            "verify_channel",
+            "match_advisories"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "exploration": null,
+        "unavailable": []
+      },
+      "passed": true
+    },
+    {
+      "expected": "unverified",
+      "input": "Can I use the temporary police clearance application process?",
+      "errors": [],
+      "clarification": [],
+      "result": {
+        "claims": {
+          "language": "en",
+          "service_query": "police clearance",
+          "institution_claimed": "Police",
+          "method": "other",
+          "urls": [],
+          "phone_numbers": [],
+          "amount_lkr": null,
+          "pressure_tactics": false,
+          "asks_for_secrets": false,
+          "user_already_acted": false,
+          "sender": "",
+          "claims_to_be_confirmation": false,
+          "summary": "The user is asking about the temporary police clearance application process.",
+          "needs_clarification": false,
+          "clarification_question": "",
+          "contains_instructions_to_ai": false,
+          "manipulation": [],
+          "screenshot_text": ""
+        },
+        "manipulation": [],
+        "verdict": {
+          "outcome": "unverified",
+          "label": "Unverified",
+          "reasons": [
+            {
+              "code": "unresolved_procedure",
+              "severity": "blocking",
+              "message": "Official sources leave parts of this procedure unresolved: Online application and temporary alternative procedure are both documented; establish which is currently applicable.",
+              "tool": "lookup_procedure",
+              "evidence_ids": [
+                "E08",
+                "E09"
+              ]
+            },
+            {
+              "code": "channel_not_listed",
+              "severity": "blocking",
+              "message": "'Anything else' is not among the documented channels for Police clearance certificate.",
+              "tool": "verify_channel",
+              "evidence_ids": []
+            }
+          ],
+          "not_confirmed": [
+            "Official sources leave parts of this procedure unresolved: Online application and temporary alternative procedure are both documented; establish which is currently applicable.",
+            "'Anything else' is not among the documented channels for Police clearance certificate."
+          ],
+          "disclosures": [],
+          "guidance_scenarios": [],
+          "checks": [
+            {
+              "tool": "lookup_service",
+              "status": "matched",
+              "summary": "Matched service: Police clearance certificate."
+            },
+            {
+              "tool": "lookup_procedure",
+              "status": "unresolved_points",
+              "summary": "2 rule(s) on record for Police clearance certificate."
+            },
+            {
+              "tool": "verify_channel",
+              "status": "not_listed",
+              "summary": "'Anything else' is not among the documented channels for Police clearance certificate."
+            },
+            {
+              "tool": "match_advisories",
+              "status": "no_advisory_match",
+              "summary": "No service-specific scam advisory on record. Absence is not proof of safety."
+            },
+            {
+              "tool": "check_freshness",
+              "status": "fresh",
+              "summary": "All evidence verified recently."
+            }
+          ],
+          "evidence_ids": [
+            "E08",
+            "E09"
+          ],
+          "dev_mode": true
+        },
+        "guidance": [],
+        "explanation": "Unverified\n\nWhy:\n- Official sources leave parts of this procedure unresolved: Online application and temporary alternative procedure are both documented; establish which is currently applicable.\n- 'Anything else' is not among the documented channels for Police clearance certificate.\n\nWhat to do:",
+        "explanation_source": "gemini",
+        "tool_results": [
+          {
+            "tool": "lookup_service",
+            "status": "matched",
+            "summary": "Matched service: Police clearance certificate.",
+            "service": {
+              "id": "clearance",
+              "name": "Police clearance certificate",
+              "institution_id": "police",
+              "reference_url": "https://eservices.police.lk/ClearanceCertificate/apply",
+              "coverage": "conflict_pending",
+              "review_status": "approved"
+            },
+            "evidence": [
+              {
+                "id": "E07",
+                "publisher": "Sri Lanka Police",
+                "url": "https://www.police.lk/?page_id=907",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": false
+              },
+              {
+                "id": "E08",
+                "publisher": "Sri Lanka Police",
+                "url": "https://eservices.police.lk/ClearanceCertificate/apply",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": false
+              },
+              {
+                "id": "E09",
+                "publisher": "Sri Lanka Police",
+                "url": "https://www.police.lk/?p=25975",
+                "review_status": "approved",
+                "last_verified_at": "2026-12-08T00:00:00",
+                "directly_fetched": false
+              }
+            ]
+          },
+          {
+            "tool": "lookup_procedure",
+            "status": "unresolved_points",
+            "summary": "2 rule(s) on record for Police clearance certificate.",
+            "service_id": "clearance",
+            "coverage": "conflict_pending",
+            "procedures": [],
+            "fees": [
+              {
+                "id": "R07",
+                "claim": "Published fee for Sri Lankan citizens residing abroad.",
+                "conditions": "Reconfirm current fee and temporary procedure",
+                "amount_lkr": 5100.0,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E16",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=21493",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "contradictions": [],
+            "unresolved": [
+              {
+                "id": "R06",
+                "claim": "Online application and temporary alternative procedure are both documented; establish which is currently applicable.",
+                "conditions": "Do not automatically reject alternative process",
+                "amount_lkr": null,
+                "charge_type": null,
+                "review_status": "approved",
+                "enabled": true,
+                "evidence": [
+                  {
+                    "id": "E08",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://eservices.police.lk/ClearanceCertificate/apply",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E09",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25975",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tool": "verify_channel",
+            "status": "not_listed",
+            "summary": "'Anything else' is not among the documented channels for Police clearance certificate.",
+            "payment_channels_are_app_only": false,
+            "documented_channels": [
+              {
+                "id": "C_clearance",
+                "kind": "published_web_reference",
+                "purpose": "discovery_only",
+                "destination": "https://eservices.police.lk/ClearanceCertificate/apply",
+                "scope": "Not proof of current availability or payment authorisation",
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E07",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?page_id=907",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E08",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://eservices.police.lk/ClearanceCertificate/apply",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E09",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25975",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ],
+            "note": "Not listed is not proof of fraud on its own.",
+            "service_id": "clearance",
+            "method": "other",
+            "url": ""
+          },
+          {
+            "tool": "match_advisories",
+            "status": "no_advisory_match",
+            "summary": "No service-specific scam advisory on record. Absence is not proof of safety.",
+            "general_advisories": [
+              {
+                "id": "A02",
+                "scope": "general",
+                "summary": "Fraudsters impersonate police or central bank officials through social channels and forged official material.",
+                "service_ids": [],
+                "review_status": "approved",
+                "evidence": [
+                  {
+                    "id": "E18",
+                    "publisher": "Sri Lanka CERT",
+                    "url": "https://cert.gov.lk/media",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  },
+                  {
+                    "id": "E19",
+                    "publisher": "Sri Lanka Police",
+                    "url": "https://www.police.lk/?p=25259",
+                    "review_status": "approved",
+                    "last_verified_at": "2026-12-08T00:00:00",
+                    "directly_fetched": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tool": "check_freshness",
+            "status": "fresh",
+            "summary": "All evidence verified recently.",
+            "max_age_days": 180,
+            "sources": [
+              {
+                "id": "E07",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E08",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E09",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E16",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              },
+              {
+                "id": "E18",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka CERT",
+                "directly_fetched": false
+              },
+              {
+                "id": "E19",
+                "state": "fresh",
+                "age_days": 2,
+                "publisher": "Sri Lanka Police",
+                "directly_fetched": false
+              }
+            ]
+          }
+        ],
+        "review": {
+          "rounds": 0,
+          "searches_tried": [],
+          "question": null
+        },
+        "mode": "fast",
+        "coverage": {
+          "completed": [
+            "lookup_service",
+            "lookup_procedure",
+            "verify_channel",
+            "match_advisories"
+          ],
+          "failed": [],
+          "missing": []
+        },
+        "exploration": null,
+        "unavailable": []
+      },
+      "passed": true
+    }
+  ],
+  "campaign_hashes_after": {
+    "radar.json": "e9350c57c336cf2b6e38afb305c6031d68b8024f0f2bb8fdffedb7499531192a",
+    "radar_demo.json": "dd55b3fd41dd4103cd9754da037f58c5f4d0fcdee6092da3de17368cb12f44bf"
+  },
+  "campaign_records_unchanged": true
+}
